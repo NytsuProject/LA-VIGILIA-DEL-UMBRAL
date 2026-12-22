@@ -4,7 +4,7 @@
  */
 import type { Vec2 } from '../core/math';
 
-export type ButtonAction = 'light' | 'heavy' | 'dodge' | 'guard' | 'lockOn' | 'tanido' | 'vial' | 'interact';
+export type ButtonAction = 'light' | 'heavy' | 'dodge' | 'guard' | 'tanido' | 'vial' | 'interact';
 export type MoveAction = 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight';
 /** Modificadores que solo importan mientras se mantienen. */
 export type HoldAction = 'sprint';
@@ -20,8 +20,7 @@ export const KEY_BINDINGS: Readonly<Record<ActionName, readonly string[]>> = {
   light: ['KeyJ'],
   heavy: ['KeyK'],
   dodge: ['Space'],
-  guard: ['KeyL'],
-  lockOn: ['Tab'],
+  guard: ['KeyF'],
   tanido: ['KeyQ'],
   vial: ['KeyR'],
   interact: ['KeyE'],
@@ -42,6 +41,11 @@ export interface InputFrame {
   sprintHeld: boolean;
   /** Pulsaciones nuevas (flanco) desde el paso anterior, en orden. */
   pressed: readonly ButtonAction[];
+  /**
+   * Punto apuntado con el cursor, en coordenadas de MUNDO (lo convierte la escena).
+   * Ausente o null: sin cursor válido, se conserva la última dirección.
+   */
+  aimWorld?: Vec2 | null;
 }
 
 export const EMPTY_INPUT: InputFrame = { move: { x: 0, y: 0 }, guardHeld: false, sprintHeld: false, pressed: [] };

@@ -4,7 +4,7 @@
  */
 import type Phaser from 'phaser';
 import { frameName, WARDEN_ANIMS, WATCHER_ANIMS, type ActorEntity, type WardenAnim, type WatcherAnim } from '../../animation/spec';
-import type { Cardinal } from '../../world/Direction';
+import { DIRECTIONS8, type Direction8 } from '../../world/Direction';
 import { createCanvas, hashSeed } from './canvas';
 import { drawCharacterFrame, FRAME_SIZE } from './characterArt';
 import { ENVIRONMENT_PLACEHOLDERS } from './environmentArt';
@@ -13,7 +13,8 @@ import { UI_PLACEHOLDERS } from './uiArt';
 import { VFX_PLACEHOLDERS } from './vfxArt';
 
 export const PLACEHOLDER_ATLAS: Record<ActorEntity, string> = { watcher: 'ph_watcher', chalkwarden: 'ph_chalkwarden' };
-const DIRECTIONS: readonly Cardinal[] = ['N', 'E', 'S', 'W'];
+/** El Vigía apunta en 360°: placeholders en ocho sectores. El Custodio, en cuatro. */
+const DIRECTIONS: Record<ActorEntity, readonly Direction8[]> = { watcher: DIRECTIONS8, chalkwarden: ['N', 'E', 'S', 'W'] };
 const COLUMNS = 16;
 
 export function createCharacterAtlas(scene: Phaser.Scene, entity: ActorEntity): void {
@@ -21,7 +22,7 @@ export function createCharacterAtlas(scene: Phaser.Scene, entity: ActorEntity): 
   if (scene.textures.exists(key)) return;
   const anims = entity === 'watcher' ? WATCHER_ANIMS : WARDEN_ANIMS;
   const entries = Object.entries(anims).flatMap(([anim, count]) =>
-    DIRECTIONS.flatMap((direction) =>
+    DIRECTIONS[entity].flatMap((direction) =>
       Array.from({ length: count }, (_, index) => ({ anim, direction, index })),
     ),
   );

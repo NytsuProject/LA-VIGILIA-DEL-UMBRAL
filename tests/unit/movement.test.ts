@@ -88,10 +88,14 @@ describe('locomoción', () => {
     expect(h.player.facing.x).toBeGreaterThan(0.7);
   });
 
-  it('corriendo se mira hacia donde se corre, también con objetivo fijado', () => {
-    const h = new Harness();
-    h.press('lockOn').holdMove(-2, -1).holdSprint(true).run(200);
+  it('corriendo se mira hacia donde se corre; al soltar Shift, otra vez al cursor', () => {
+    const h = alone();
+    h.aimToward(1, 0).holdMove(-2, -1).holdSprint(true).run(200);
+    expect(h.player.state).toBe('Sprint');
     expect(h.player.facing.x).toBeLessThan(-0.99);
+    h.holdSprint(false).run(5);
+    expect(h.player.state).toBe('Move');
+    expect(h.player.facing.x).toBeGreaterThan(0.99);
   });
 });
 
@@ -130,7 +134,7 @@ describe('cancelaciones y buffer', () => {
     expect(h.player.state).toBe('LightAttack');
   });
 
-  it('mantener L levanta la guardia al terminar de rodar', () => {
+  it('mantener F levanta la guardia al terminar de rodar', () => {
     const h = alone();
     h.press('dodge').holdGuard(true).untilStateTime(415);
     expect(h.player.state).toBe('Dodge');

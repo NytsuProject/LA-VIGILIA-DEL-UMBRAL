@@ -9,7 +9,7 @@ import { HUD } from '../ui/HUD';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
 import { MenuList } from '../ui/MenuList';
 import { PauseMenu } from '../ui/PauseMenu';
-import { TargetHUD } from '../ui/TargetHUD';
+import { BossHUD } from '../ui/BossHUD';
 import { uiText, UI_COLORS } from '../ui/theme';
 
 const DEATH_DELAY_MS = 1100;
@@ -19,7 +19,7 @@ export class UIScene extends Phaser.Scene {
   private services!: Services;
   private session!: CombatSession;
   private hud!: HUD;
-  private target!: TargetHUD;
+  private boss!: BossHUD;
   private prompt!: InteractionPrompt;
   private pauseMenu!: PauseMenu;
   private vignette!: Phaser.GameObjects.Image;
@@ -38,7 +38,7 @@ export class UIScene extends Phaser.Scene {
 
     this.vignette = this.add.image(0, 0, 'fx_vignette').setOrigin(0).setAlpha(0);
     this.hud = new HUD(this, PLAYER_DATA.vial.charges);
-    this.target = new TargetHUD(this);
+    this.boss = new BossHUD(this);
     this.prompt = new InteractionPrompt(this);
     this.death = this.createDeathScreen();
     this.victory = this.createVictoryBanner();
@@ -50,7 +50,10 @@ export class UIScene extends Phaser.Scene {
     });
     this.applyScale();
 
-    const hint = uiText(this, GAME_WIDTH - 16, GAME_HEIGHT - 14, 'Shift correr · Tab fijar · Esc pausa · F2 depuración', 13, UI_COLORS.muted).setOrigin(1);
+    // Dos líneas: la barra del jefe ocupa el centro inferior.
+    const hint = uiText(this, GAME_WIDTH - 16, GAME_HEIGHT - 14, 'Ratón apuntar · F guardia · Shift correr\nEsc pausa · F2 depuración', 13, UI_COLORS.muted, {
+      align: 'right',
+    }).setOrigin(1);
     this.tweens.add({ targets: hint, alpha: 0.25, delay: 6000, duration: 1200 });
     if (this.session.botStyle) {
       uiText(this, GAME_WIDTH - 16, 16, `Piloto automático: ${this.session.botStyle}`, 14, UI_COLORS.accent).setOrigin(1, 0);
@@ -79,7 +82,7 @@ export class UIScene extends Phaser.Scene {
     const { sim, paused } = this.session;
     const { player, warden } = sim;
     this.hud.update(player, delta);
-    this.target.update(warden, player.lockOn && !warden.isDead, delta);
+    this.boss.update(warden, paused ? 0 : delta);
     const atBrazier = sim.nearBrazier && !player.isDead && player.state !== 'Interact' && !paused;
     const restPrompt = sim.isHunted ? 'El brasero no arde mientras te acechan' : 'E · Descansar en el Brasero del Umbral';
     this.prompt.show(atBrazier ? restPrompt : null);
@@ -131,7 +134,7 @@ export class UIScene extends Phaser.Scene {
   private applyScale(): void {
     const scale = this.services.save.data.settings.uiScale;
     this.hud.container.setScale(scale);
-    this.target.container.setScale(scale);
+    this.boss.container.setScale(scale);
     this.prompt.container.setScale(scale);
   }
 

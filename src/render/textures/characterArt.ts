@@ -2,7 +2,7 @@
  * Dibuja un fotograma placeholder (128×128, pies en 64,116 = equivalente 256×256 con pivote
  * 128,232). No es arte final: solo comunica silueta, facing y estado.
  */
-import type { Cardinal } from '../../world/Direction';
+import type { Direction8 } from '../../world/Direction';
 import { brushStrokes, createCanvas, ellipse, fillShape, line, PALETTE, seededRng, type Point } from './canvas';
 import type { Pose, Vec3 } from './poses';
 
@@ -17,12 +17,27 @@ interface Facing {
   depth: (a: number, b: number) => number;
 }
 
-const FACINGS: Record<Cardinal, Facing> = {
+/** Diagonal proyectada con la misma cámara que los cardinales (no es un espejo de ellos). */
+function diagonal(screenX: 1 | -1, screenY: 1 | -1): Facing {
+  // Dirección de suelo cuya proyección 2:1 queda a 45° en pantalla.
+  const gx = screenX / Math.sqrt(5);
+  const gy = (2 * screenY) / Math.sqrt(5);
+  return { forward: [gx, gy / 2], right: [-gy, gx / 2], depth: (a, b) => a * gy + b * gx };
+}
+
+const FACINGS: Record<Direction8, Facing> = {
   E: { forward: [1, 0], right: [0, 0.45], depth: (_a, b) => b },
-  W: { forward: [-1, 0], right: [0, -0.45], depth: (_a, b) => -b },
+  SE: diagonal(1, 1),
   S: { forward: [0, 0.5], right: [-1, 0], depth: (a) => a },
+  SW: diagonal(-1, 1),
+  W: { forward: [-1, 0], right: [0, -0.45], depth: (_a, b) => -b },
+  NW: diagonal(-1, -1),
   N: { forward: [0, -0.5], right: [1, 0], depth: (a) => -a },
+  NE: diagonal(1, -1),
 };
+
+/** Ancho visible de la cara o la máscara según el giro respecto a la cámara (N: de espaldas). */
+const FACE_HALF_WIDTH: Record<Direction8, number> = { S: 6.5, SE: 5.5, SW: 5.5, E: 4, W: 4, NE: 2.5, NW: 2.5, N: 0 };
 
 export type CharacterKind = 'watcher' | 'warden';
 
@@ -31,7 +46,7 @@ interface Part {
   draw: () => void;
 }
 
-export function drawCharacterFrame(kind: CharacterKind, pose: Pose, direction: Cardinal, seed: number): HTMLCanvasElement {
+export function drawCharacterFrame(kind: CharacterKind, pose: Pose, direction: Direction8, seed: number): HTMLCanvasElement {
   const [canvas, ctx] = createCanvas(FRAME_SIZE, FRAME_SIZE);
   const facing = FACINGS[direction];
   const warden = kind === 'warden';
@@ -75,12 +90,13 @@ export function drawCharacterFrame(kind: CharacterKind, pose: Pose, direction: C
     });
   }
 
-  // Capa / faldón trasero
+  // Capa / faldón trasero (agachado, el borde se apoya en el suelo sin atravesarlo).
+  const hem = (up: number): number => Math.max(2, up - c);
   add(facing.depth(-9, 0) - 1, () => {
     if (warden) {
-      poly([[lean, -shoulderHalf, chestUp], [lean, shoulderHalf, chestUp], [lean - 9, 11, 20 - c], [lean - 3, 3, 24 - c], [lean - 8, -12, 17 - c]], '#2b2a30');
+      poly([[lean, -shoulderHalf, chestUp], [lean, shoulderHalf, chestUp], [lean - 9, 11, hem(20)], [lean - 3, 3, hem(24)], [lean - 8, -12, hem(17)]], '#2b2a30');
     } else {
-      poly([[lean, -shoulderHalf, chestUp + 1], [lean, shoulderHalf, chestUp + 1], [lean - 12, 12, 17 - c], [lean - 8, 1, 27 - c], [lean - 13, -11, 15 - c]], PALETTE.cloak);
+      poly([[lean, -shoulderHalf, chestUp + 1], [lean, shoulderHalf, chestUp + 1], [lean - 12, 12, hem(17)], [lean - 8, 1, hem(27)], [lean - 13, -11, hem(15)]], PALETTE.cloak);
     }
   });
 
@@ -105,7 +121,8 @@ export function drawCharacterFrame(kind: CharacterKind, pose: Pose, direction: C
   // Fragmento de campana (pecho del Vigía) o campanilla rota (cinturón del Custodio)
   const bellAt: Vec3 = warden ? [lean * 0.4 + 7, 6, hipUp - 3] : [lean * 0.85 + 6, 1, chestUp - 13];
   add(facing.depth(bellAt[0], bellAt[1]) + 1, () => {
-    if (direction === 'N') return;
+    // Colgante del pecho: de espaldas (N, NE, NW) no se ve.
+    if (facing.forward[1] < 0) return;
     const [x, y] = project(bellAt);
     fillShape(ctx, [[x - 2, y - 3], [x + 2, y - 3], [x + 4, y + 4], [x + 1, y + 2], [x - 4, y + 4]], PALETTE.bronze);
   });
@@ -128,7 +145,7 @@ export function drawCharacterFrame(kind: CharacterKind, pose: Pose, direction: C
     if (direction !== 'N') {
       // Máscara de bronce partida en la parte superior del rostro.
       const [mx, my] = project([headForward + 5, 0, headUp + 1]);
-      const half = direction === 'S' ? 6.5 : 4;
+      const half = FACE_HALF_WIDTH[direction];
       fillShape(ctx, [[mx - half, my - 4], [mx + half, my - 4], [mx + half - 1, my + 1], [mx + 1, my - 0.5], [mx - 1, my + 2], [mx - half, my + 1]], PALETTE.bronze);
       line(ctx, [mx + 1, my - 4], [mx - 0.5, my + 0.5], PALETTE.bronzeDark, 1);
     }

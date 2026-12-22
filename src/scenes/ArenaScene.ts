@@ -11,16 +11,16 @@ import { CameraRig, type CameraFocus } from '../camera/CameraRig';
 import { FixedStepClock } from '../core/FixedStepClock';
 import { distance, lerp, type Vec2 } from '../core/math';
 import { CHALK_WARDEN_DATA, PLAYER_DATA } from '../data';
+import { aimPointFromView } from '../input/aim';
+import type { InputFrame } from '../input/InputMap';
 import { createBot, type Bot } from '../qa/bots';
 import { ActorView } from '../render/ActorView';
 import { ArenaView } from '../render/ArenaView';
 import { DebugOverlay } from '../render/DebugOverlay';
 import { EffectsView } from '../render/EffectsView';
-import { strokeGroundCircle } from '../render/projection';
 import { TelegraphView } from '../render/TelegraphView';
 import { ArenaSim } from '../sim/ArenaSim';
 import type { SimEvent } from '../sim/events';
-import { DEPTH } from '../world/DepthSorter';
 import { worldToScreen } from '../world/IsometricCoordinates';
 
 /** Distancia en pantalla a la que la cámara encuadra también al Custodio. */
@@ -37,10 +37,9 @@ export class ArenaScene extends Phaser.Scene {
   private telegraph!: TelegraphView;
   private effects!: EffectsView;
   private debug!: DebugOverlay;
-  private lockMarker!: Phaser.GameObjects.Graphics;
   private rig!: CameraRig;
-  /** Medios ciclos de zancada ya marcados con polvo al correr. */
-  private sprintSteps = -1;
+  /** Medios ciclos de zancada ya marcados con polvo al correr (null: no se está corriendo). */
+  private sprintSteps: number | null = null;
 
   constructor() {
     super('Arena');
@@ -58,7 +57,7 @@ export class ArenaScene extends Phaser.Scene {
     );
     this.clock = new FixedStepClock(SIM_STEP_MS);
     this.bot = params.bot ? createBot(params.bot, params.seed) : null;
-    this.sprintSteps = -1;
+    this.sprintSteps = null;
 
     this.cameras.main.setBackgroundColor('#0b0c0e');
     this.arenaView = new ArenaView(this, arena, origins);
@@ -69,7 +68,6 @@ export class ArenaScene extends Phaser.Scene {
     this.effects = new EffectsView(this);
     this.debug = new DebugOverlay(this);
     this.debug.setEnabled(params.debug);
-    this.lockMarker = this.add.graphics().setDepth(DEPTH.GROUND_FX + 5);
 
     // Extensión en pantalla del suelo, con margen para muros, props y HUD.
     const { width, height } = arena;
@@ -101,8 +99,10 @@ export class ArenaScene extends Phaser.Scene {
     } else {
       const { sim } = this.session;
       sim.hitstopScale = save.data.settings.hitstop;
+      // El cursor se lee con la cámara del último fotograma dibujado: lo que ve quien apunta.
+      const aimWorld = this.readAim();
       this.clock.advance(delta, () => {
-        let input = controller.frame();
+        let input: InputFrame = { ...controller.frame(), aimWorld };
         if (this.bot) input = this.bot(sim);
         events.push(...sim.step(input));
       });
@@ -131,7 +131,6 @@ export class ArenaScene extends Phaser.Scene {
     this.wardenView.update(dtMs, wardenFeet, worldToScreen(warden.facing), enemyPose.anim, enemyPose.index);
     this.telegraph.update(warden, wardenFeet);
     this.effects.update(player, playerFeet, warden, wardenFeet);
-    this.drawLockMarker(wardenFeet);
     this.arenaView.update(dtMs, [playerFeet, wardenFeet]);
 
     const center = this.rig.update(dtMs, this.cameraFocus(playerFeet, wardenFeet));
@@ -143,7 +142,7 @@ export class ArenaScene extends Phaser.Scene {
   private sprintDust(feet: Vec2): void {
     const { player } = this.session.sim;
     if (player.state !== 'Sprint') {
-      this.sprintSteps = -1;
+      this.sprintSteps = null;
       return;
     }
     const steps = Math.floor(player.stride / (STRIDE_CYCLE_PX.sprint / 2));
@@ -152,20 +151,22 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private cameraFocus(playerFeet: Vec2, wardenFeet: Vec2): CameraFocus {
-    const { player, warden } = this.session.sim;
+    const { warden } = this.session.sim;
     const near = !warden.isDead && distance(playerFeet, wardenFeet) < FRAMING_RANGE_PX;
-    return { player: playerFeet, threat: near ? wardenFeet : null, lockOn: player.lockOn };
+    return { player: playerFeet, threat: near ? wardenFeet : null };
   }
 
-  private drawLockMarker(wardenFeet: Vec2): void {
-    const { player, warden } = this.session.sim;
-    const g = this.lockMarker;
-    g.clear();
-    if (!player.lockOn || warden.isDead) return;
-    g.lineStyle(2, 0xe0b86a, 0.95);
-    strokeGroundCircle(g, warden.pos, warden.data.radius + 10);
-    const y = wardenFeet.y - 112;
-    g.fillStyle(0xe0b86a, 1).fillTriangle(wardenFeet.x - 6, y - 14, wardenFeet.x + 6, y - 14, wardenFeet.x, y - 5);
+  /**
+   * Punto de mundo bajo el cursor, o null si aún no hay ratón o está fuera del juego (el Vigía
+   * conserva la última dirección). Usa el desplazamiento de la cámara sin la sacudida: el
+   * temblor es visual y no debe desviar la puntería.
+   */
+  private readAim(): Vec2 | null {
+    const pointer = this.input.mousePointer;
+    // `isOver` nace en true: además se exige haber recibido algún evento de ratón.
+    if (!this.input.isOver || (pointer.moveTime === 0 && pointer.downTime === 0)) return null;
+    const { scrollX, scrollY } = this.cameras.main;
+    return aimPointFromView({ x: pointer.x + scrollX, y: pointer.y + scrollY });
   }
 
   private react(event: SimEvent): void {

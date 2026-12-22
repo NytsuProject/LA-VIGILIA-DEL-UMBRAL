@@ -1,6 +1,7 @@
 /** Overlay de depuración (F2): colliders, pies, hurtbox, hitbox activa, dirección y estado. */
 import type Phaser from 'phaser';
-import { degToRad, length, type Vec2 } from '../core/math';
+import { CHEST_HEIGHT_PX } from '../app/constants';
+import { degToRad, length, normalize, type Vec2 } from '../core/math';
 import type { ArenaSim } from '../sim/ArenaSim';
 import { DEPTH } from '../world/DepthSorter';
 import { worldToScreen } from '../world/IsometricCoordinates';
@@ -81,6 +82,13 @@ export class DebugOverlay {
         g.fillStyle(0xff3040, 0.35).fillPoints(points as Phaser.Math.Vector2[], true);
         g.lineStyle(2, 0xff3040, 1).strokePoints(points as Phaser.Math.Vector2[], true);
       }
+    }
+    // Apuntado: desde el pecho, donde se interpreta el cursor.
+    if (player.aim) {
+      const feet = worldToScreen(player.pos);
+      const chest = { x: feet.x, y: feet.y - CHEST_HEIGHT_PX };
+      const to = normalize(worldToScreen(player.aim));
+      g.lineStyle(1.5, 0xffd35f, 1).lineBetween(chest.x, chest.y, chest.x + to.x * 56, chest.y + to.y * 56);
     }
     // Radio de detección y área prevista del ataque anunciado.
     g.lineStyle(1, 0x9aa0ff, 0.3);

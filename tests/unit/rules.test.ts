@@ -15,6 +15,12 @@ describe('datos de balance', () => {
     expect(validateBalance(PLAYER_DATA, CHALK_WARDEN_DATA)).toEqual([]);
   });
 
+  it('cada enemigo declara un rango conocido; el Custodio es jefe', () => {
+    expect(CHALK_WARDEN_DATA.rank).toBe('boss');
+    const broken = { ...CHALK_WARDEN_DATA, rank: 'rey' as never };
+    expect(validateBalance(PLAYER_DATA, broken)).toEqual(['enemy.rank inválido: rey']);
+  });
+
   it('ataques y Custodio conservan los valores aprobados del GDD §7/§9', () => {
     const { light1, heavy } = PLAYER_DATA.attacks;
     const { costs } = PLAYER_DATA.stamina;

@@ -1,6 +1,6 @@
 /**
- * Encuadre fijo isométrico (sin rotación): sigue los pies del jugador y, en combate o con
- * objetivo fijado, se inclina hacia el Custodio sin dejar nunca al jugador cerca del borde.
+ * Encuadre fijo isométrico (sin rotación): sigue los pies del jugador y, con el Custodio cerca,
+ * se inclina hacia él sin dejar nunca al jugador cerca del borde.
  */
 import type { Vec2 } from '../core/math';
 
@@ -15,12 +15,13 @@ export interface CameraFocus {
   player: Vec2;
   /** Posición en pantalla del enemigo vivo, si está a una distancia relevante. */
   threat: Vec2 | null;
-  lockOn: boolean;
 }
 
 /** Cuerpo del personaje sobre los pies: se enfoca el torso, no el suelo. */
 const LOOK_UP = 40;
 const SMOOTHING_MS = 120;
+/** Fracción del camino hacia la amenaza que se desplaza el encuadre. */
+const THREAT_WEIGHT = 0.3;
 
 export class CameraRig {
   center: Vec2;
@@ -33,11 +34,10 @@ export class CameraRig {
     this.center = this.clamp({ x: start.x, y: start.y - LOOK_UP });
   }
 
-  target({ player, threat, lockOn }: CameraFocus): Vec2 {
+  target({ player, threat }: CameraFocus): Vec2 {
     const focus = { x: player.x, y: player.y - LOOK_UP };
     if (threat) {
-      const weight = lockOn ? 0.45 : 0.3;
-      const offset = { x: (threat.x - player.x) * weight, y: (threat.y - player.y) * weight };
+      const offset = { x: (threat.x - player.x) * THREAT_WEIGHT, y: (threat.y - player.y) * THREAT_WEIGHT };
       // El jugador siempre queda dentro del 60 % central de la vista.
       const maxX = this.view.width * 0.3;
       const maxY = this.view.height * 0.22;

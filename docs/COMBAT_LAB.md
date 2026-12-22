@@ -1,8 +1,8 @@
-# Combat Lab (P0–P2)
+# Combat Lab (P0–P2.1)
 
 Prototipo jugable del Atrio de la Campana Muda: El Vigía contra el Custodio de Cal. Todo el arte y el audio son **placeholders generados en código**, listos para sustituirse por los assets del manifiesto.
 
-Reglas de movimiento y combate, medidas antes/después y desviaciones del GDD: [`P2_MOVIMIENTO_Y_COMBATE.md`](P2_MOVIMIENTO_Y_COMBATE.md).
+Reglas de movimiento y combate, medidas antes/después y desviaciones del GDD: [`P2_MOVIMIENTO_Y_COMBATE.md`](P2_MOVIMIENTO_Y_COMBATE.md). Apuntado con ratón, barra de jefe y animación: [`P2.1_APUNTADO_Y_HUD.md`](P2.1_APUNTADO_Y_HUD.md).
 
 ## Ejecutar
 
@@ -20,12 +20,12 @@ npm run preview   # sirve dist/ en http://localhost:4173
 | Acción | Tecla / ratón |
 |---|---|
 | Moverse (8 direcciones) | WASD |
+| Apuntar (hacia dónde mira el Vigía) | Ratón |
 | Correr (gasta Aliento) | Shift + WASD |
 | Ataque ligero (hasta 3 encadenados) | J o clic izquierdo |
 | Ataque fuerte | K o clic derecho |
 | Esquiva (rodamiento) | Espacio |
-| Guardia (se puede andar); al pulsar, ventana de parry | L |
-| Fijar / soltar objetivo | Tab |
+| Guardia (se puede andar); al pulsar, ventana de parry | F |
 | Tañido (100 Eco) | Q |
 | Vial de Ceniza | R |
 | Interactuar (Brasero) | E |
@@ -51,7 +51,7 @@ npm run test:e2e          # sobre el build servido en /vigilia/
 
 Para usar otro Chromium: `CHROMIUM_PATH=/ruta/al/binario` y, si hacen falta flags, `CHROMIUM_ARGS="..."`.
 
-Estado a 2026-12-22: tipos sin errores, 112 pruebas Vitest y 6 e2e en verde. Las e2e y las capturas se hicieron en Chromium sin GPU (WebGL por software).
+Estado a 2026-12-22: tipos sin errores, 133 pruebas Vitest y 8 e2e en verde. Las e2e y las capturas se hicieron en Chromium sin GPU (WebGL por software).
 
 ## Estructura
 
@@ -87,10 +87,10 @@ Copiar los archivos en `public/assets/` (cualquier subcarpeta) con el nombre del
 1. **Brasero** cerca de la entrada, fuera del radio de detección del Custodio: el GDD no fija su posición.
 2. **No se descansa mientras el Custodio está despierto**: el GDD §10 no lo dice; sin esto el brasero rellena vida en pleno combate.
 3. **Velocidad uniforme sobre el suelo**: en pantalla son 180 px/s en horizontal y 90 en vertical. Si los 180 px/s del GDD eran píxeles de pantalla, cambiar `speedSpace` a `"screen"` en `player.json`.
-4. **Tañido**: el Custodio cuenta como enemigo estándar, así que lo interrumpe 0,6 s y no suma Temple. El Eco se gasta al lanzarlo aunque un golpe lo corte.
+4. **Tañido**: el Custodio cuenta como enemigo estándar, así que lo interrumpe 0,6 s y no suma Temple (su `rank: boss` solo decide la barra del HUD). El Eco se gasta al lanzarlo aunque un golpe lo corte.
 5. **Vial** interrumpido: no gasta carga.
 6. **Cadena** de hasta 3 ligeros (o ligero → fuerte) desde 90 ms de recuperación.
-7. **Valores que el GDD no define** (todos en JSON): detección 400, giro 240°/s, enfriamientos de corte 0,9 s y estocada 2,2 s, estocada de presión tras 2 bloqueos, recuperación tras parry 0,85 s, hitstun 0,25 s con 1,2 s de inmunidad, guardia de 180° al 40 % de velocidad, rearme del parry 0,3 s, carrera, cancelaciones, pasos y empujes (detalle en el documento de P2).
+7. **Valores que el GDD no define** (todos en JSON): detección 400, giro 240°/s, enfriamientos de corte 0,9 s y estocada 2,2 s, estocada de presión tras 2 bloqueos, recuperación tras parry 0,85 s, hitstun 0,25 s con 1,2 s de inmunidad, guardia de 180° al 40 % de velocidad, rearme del parry 0,3 s, carrera, cancelaciones, pasos y empujes (detalle en el documento de P2), zona muerta del cursor de 14 px y cursor leído a la altura del pecho (documento de P2.1).
 8. Añadido `ENV-ATRIUM-OVERHEAD_ARCH` (P2) al manifiesto para probar la capa Overhead.
 
 ## Balance: machacar botones gana
@@ -104,7 +104,7 @@ GDD §9 pide que el Custodio castigue la impaciencia. Con los valores aprobados 
 | Daño ×1,5 | 13/20 | 20/20 | 20/20 |
 | Aturdimiento al recibir golpes 0 ms (hoy 250) | 20/20 | 20/20 | 20/20 |
 
-Antes de P2 eran: actuales 17 · 20 · 20; vida 200: 6 · 20 · 0; daño ×1,5: 9 · 20 · 0. Ahora subir el daño ya no hunde al bot que esquiva (también se le ajustó la lógica, así que no es una comparación limpia): es la opción más prometedora para probar a mano. Los bots no son personas (el de parry reacciona con precisión perfecta), así que no se ha cambiado ningún valor.
+Antes de P2 eran: actuales 17 · 20 · 20; vida 200: 6 · 20 · 0; daño ×1,5: 9 · 20 · 0. Con P2.1 (los bots apuntan con el "cursor") las cifras no cambian. Ahora subir el daño ya no hunde al bot que esquiva (también se le ajustó la lógica, así que no es una comparación limpia): es la opción más prometedora para probar a mano. Los bots no son personas (el de parry reacciona con precisión perfecta), así que no se ha cambiado ningún valor.
 
 ## Pendiente o sin verificar
 
@@ -115,4 +115,4 @@ Antes de P2 eran: actuales 17 · 20 · 20; vida 200: 6 · 20 · 0; daño ×1,5: 
 
 ## Capturas
 
-En [`docs/evidence/`](evidence/) (vídeos antes/después de P2 en [`evidence/p2/`](evidence/p2/)); las de P1 (con los controles antiguos) se tomaron del build servido en una subruta: menú, atrio, pausa, profundidad y capa Overhead, brasero, objetivo fijado, avisos de corte y estocada, parry, Temple roto, victoria, depuración y muerte.
+En [`docs/evidence/`](evidence/): vídeos y capturas de P2.1 en [`evidence/p21/`](evidence/p21/), y antes/después de P2 en [`evidence/p2/`](evidence/p2/). Las de P1 (con los controles antiguos) se tomaron del build servido en una subruta: menú, atrio, pausa, profundidad y capa Overhead, brasero, objetivo fijado, avisos de corte y estocada, parry, Temple roto, victoria, depuración y muerte.

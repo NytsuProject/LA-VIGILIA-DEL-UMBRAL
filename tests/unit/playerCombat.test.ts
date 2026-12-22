@@ -302,16 +302,6 @@ describe('habilidades y recursos', () => {
     expect(h.count('rest')).toBe(0);
     expect(h.player.health.current).toBeLessThan(100);
   });
-
-  it('fijar objetivo mantiene la orientación hacia el enemigo al moverse', () => {
-    const h = new Harness();
-    h.press('lockOn');
-    expect(h.player.lockOn).toBe(true);
-    h.holdMove(-1, 0).run(300);
-    expect(h.player.facing.x).toBeGreaterThan(0.9);
-    h.press('lockOn');
-    expect(h.player.lockOn).toBe(false);
-  });
 });
 
 describe('muerte y reinicio', () => {

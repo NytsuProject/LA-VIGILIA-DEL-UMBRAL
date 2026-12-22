@@ -1,6 +1,7 @@
 /**
  * Pilotos automáticos para repetir encuentros (pruebas headless y `?bot=` en el navegador).
- * Solo producen InputFrame: juegan con las mismas reglas que un jugador.
+ * Solo producen InputFrame: juegan con las mismas reglas que un jugador (apuntan con el
+ * "cursor" al Custodio).
  */
 import { add, distance, normalize, sub, type Vec2 } from '../core/math';
 import { createRng } from '../core/rng';
@@ -30,7 +31,8 @@ export function createBot(style: BotStyle, seed = 7): Bot {
     let guardHeld = false;
     const sprintHeld = false;
     const { player, warden } = sim;
-    if (sim.status !== 'fighting') return { move, guardHeld, sprintHeld, pressed };
+    const frame = (): InputFrame => ({ move, guardHeld, sprintHeld, pressed, aimWorld: warden.pos });
+    if (sim.status !== 'fighting') return frame();
 
     const approach = (): void => {
       move = screenDirection(steerTowards(player.pos, warden.pos, player.data.radius, sim.arena.obstacles));
@@ -38,9 +40,9 @@ export function createBot(style: BotStyle, seed = 7): Bot {
     // El jugador empieza fuera del radio de detección: todos se acercan hasta despertarlo.
     if (warden.state === 'Dormant') {
       approach();
-      return { move, guardHeld, sprintHeld, pressed };
+      return frame();
     }
-    if (style === 'idle') return { move, guardHeld, sprintHeld, pressed };
+    if (style === 'idle') return frame();
 
     const dist = distance(player.pos, warden.pos);
     const toWarden = sub(warden.pos, player.pos);
@@ -48,7 +50,7 @@ export function createBot(style: BotStyle, seed = 7): Bot {
       if (sim.timeMs < nextPressAt) return;
       pressed.push(action);
       nextPressAt = sim.timeMs + cooldownMs;
-      // Reapunta al atacar, como haría un jugador sin objetivo fijado.
+      // WASD hacia el Custodio al atacar: cancela antes la recuperación (P2). Apunta el cursor.
       if (action === 'light' || action === 'heavy') move = screenDirection(toWarden);
     };
     const attack = warden.currentAttack;
@@ -108,6 +110,6 @@ export function createBot(style: BotStyle, seed = 7): Bot {
     // Curarse si está herido y el enemigo no amenaza.
     if (player.health.current <= 45 && player.vialCharges > 0 && dist > 200 && msToImpact === null) press('vial', 900);
     if (player.echo >= player.data.tanido.cost && dist < 120) press('tanido', 600);
-    return { move, guardHeld, sprintHeld, pressed };
+    return frame();
   };
 }

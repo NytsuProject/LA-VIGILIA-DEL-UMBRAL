@@ -61,5 +61,5 @@
   "tanido": { "cost": 100, "radius": 160, "startupMs": 150, "recoveryMs": 300, "interruptMs": 600 },
   "vial": { "charges": 3, "heal": 45, "drinkMs": 650 },
   "interact": { "durationMs": 600, "range": 100 },
-  "lockOn": { "acquireRange": 600, "breakRange": 760 }
+  "aim": { "deadZonePx": 14 }
 }

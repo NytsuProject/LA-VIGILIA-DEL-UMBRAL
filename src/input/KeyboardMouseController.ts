@@ -1,6 +1,7 @@
 /**
- * Traduce teclado y ratón a acciones (InputMap). Cada pulsación se entrega exactamente a un
- * paso de simulación; la repetición de tecla del sistema se ignora. No depende de Phaser.
+ * Traduce teclado y botones del ratón a acciones (InputMap). Cada pulsación se entrega
+ * exactamente a un paso de simulación; la repetición de tecla del sistema se ignora. No depende
+ * de Phaser: la posición del cursor la lee la escena (necesita la cámara).
  */
 import {
   KEY_BINDINGS,
@@ -71,8 +72,12 @@ export class KeyboardMouseController {
   keyDown(event: KeyEventLike): void {
     this.syncShift(event);
     // Atajos del navegador (Ctrl/Cmd+R, Ctrl+F…): no son del juego y no se bloquean.
-    // Shift sí es del juego: Shift+Tab fija objetivo y no mueve el foco del navegador.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // Tab no hace nada en el juego; se absorbe para que no saque el foco a mitad de combate.
+    if (event.code === 'Tab') {
+      event.preventDefault?.();
+      return;
+    }
     const action = CODE_TO_ACTION.get(event.code);
     if (!action) return;
     event.preventDefault?.();

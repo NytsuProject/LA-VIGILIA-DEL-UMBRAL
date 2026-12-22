@@ -29,6 +29,7 @@ const sim = (page: Page) =>
       hp: s.player.health.current,
       wardenHp: s.warden.health.current,
       pos: { ...s.player.pos },
+      facing: { ...s.player.facing },
       state: s.player.state,
       paused: handle.paused,
     };
@@ -66,7 +67,7 @@ test('arranca en una subruta, entra desde el menú y responde al teclado', async
   expect(problems).toEqual([]);
 });
 
-test('J, K, ratón, Espacio y L ejecutan ataques, esquiva y guardia', async ({ page }) => {
+test('J, K, ratón, Espacio y F ejecutan ataques, esquiva y guardia', async ({ page }) => {
   const problems = collectProblems(page);
   await enterFromMenu(page);
   const canvas = page.locator('canvas');
@@ -87,24 +88,70 @@ test('J, K, ratón, Espacio y L ejecutan ataques, esquiva y guardia', async ({ p
   }
 
   await expect.poll(state).toBe('Idle');
-  await page.keyboard.down('KeyL');
+  await page.keyboard.down('KeyF');
   await expect.poll(state).toBe('Guard');
-  await page.keyboard.up('KeyL');
+  await page.keyboard.up('KeyF');
   await expect.poll(state).toBe('Idle');
   expect(problems).toEqual([]);
 });
 
-test('Shift corre, Tab fija objetivo y perder el foco no deja teclas pegadas', async ({ page }) => {
+test('el Vigía mira al cursor mientras WASD lo mueve, y el golpe sale hacia allí', async ({ page }) => {
+  const problems = collectProblems(page);
+  await enterFromMenu(page);
+  const box = (await page.locator('canvas').boundingBox())!;
+  const moveMouse = (x: number) => page.mouse.move(box.x + (x / 1280) * box.width, box.y + box.height / 2);
+  /** Dirección a la que mira, en pantalla (misma proyección 2:1 del juego). */
+  const screenFacing = async () => {
+    const { facing } = (await sim(page))!;
+    return { x: facing.x - facing.y, y: (facing.x + facing.y) / 2 };
+  };
+  const looks = (sign: 1 | -1) => async () => {
+    const f = await screenFacing();
+    return f.x * sign > Math.abs(f.y);
+  };
+
+  await moveMouse(1270);
+  await expect.poll(looks(1)).toBe(true);
+  const before = (await sim(page))!.pos;
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await sim(page))!.pos.y).toBeLessThan(before.y - 40);
+  expect(await looks(1)()).toBe(true);
+  await page.keyboard.up('KeyW');
+
+  await moveMouse(10);
+  await expect.poll(looks(-1)).toBe(true);
+  await expect.poll(async () => (await sim(page))!.state).toBe('Idle');
+  await page.keyboard.press('KeyJ');
+  await expect.poll(async () => (await sim(page))!.state).toBe('LightAttack');
+  expect(await looks(-1)()).toBe(true);
+  expect(problems).toEqual([]);
+});
+
+test('la barra del jefe aparece con el encuentro, sin fijar objetivo, y se retira al vencer', async ({ page }) => {
+  const bossBar = () =>
+    page.evaluate(() => {
+      const ui = window.__lvdu!.game.scene.getScene('UI') as unknown as { boss: { container: { visible: boolean } } };
+      return ui.boss.container.visible;
+    });
+
+  await page.goto('./?bot=parrier&seed=3');
+  await expect.poll(async () => (await sim(page))?.time ?? 0).toBeGreaterThan(0);
+  expect(await bossBar()).toBe(false);
+  await expect.poll(bossBar).toBe(true);
+  await expect.poll(async () => (await sim(page))!.status, { timeout: 90_000 }).toBe('won');
+  await expect.poll(bossBar).toBe(false);
+});
+
+test('Shift corre, Tab no roba el foco y perder el foco no deja teclas pegadas', async ({ page }) => {
   const problems = collectProblems(page);
   await enterFromMenu(page);
   const info = () =>
     page.evaluate(() => {
       const { sim: s, paused } = window.__lvdu!;
-      return { state: s.player.state, lockOn: s.player.lockOn, stamina: s.player.stamina.current, paused };
+      return { state: s.player.state, stamina: s.player.stamina.current, paused };
     });
 
   await page.keyboard.press('Tab');
-  await expect.poll(async () => (await info()).lockOn).toBe(true);
   // El foco sigue en el juego: la siguiente tecla llega.
   await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('KeyS');

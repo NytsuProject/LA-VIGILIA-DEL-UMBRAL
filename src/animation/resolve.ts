@@ -1,23 +1,45 @@
 /** Estado lógico + tiempo → fotograma. Funciones puras. */
 import { attackPhase, type AttackTimings } from '../combat/attackPhase';
-import { length } from '../core/math';
+import type { PlayerAttackId } from '../data/types';
 import type { ChalkWarden } from '../entities/ChalkWarden';
 import type { Player } from '../entities/Player';
-import { WARDEN_ANIMS, WATCHER_ANIMS, type Frame, type WardenAnim, type WatcherAnim } from './spec';
+import { STRIDE_AMPLITUDE, WARDEN_ANIMS, WATCHER_ANIMS, type Frame, type WardenAnim, type WatcherAnim } from './spec';
 
-/** Distancia sobre el suelo (px) que recorre un ciclo completo de piernas. */
-export const STRIDE_CYCLE_PX = { walk: 84, sprint: 116, guard_walk: 52 } as const;
+/**
+ * Distancia sobre el suelo (px) de un ciclo completo de piernas: dos apoyos de 2 × amplitud,
+ * así el pie apoyado no patina.
+ */
+export const STRIDE_CYCLE_PX = {
+  walk: 4 * STRIDE_AMPLITUDE.walk,
+  sprint: 4 * STRIDE_AMPLITUDE.sprint,
+  guard_walk: 4 * STRIDE_AMPLITUDE.guard_walk,
+} as const;
 
 const clampIndex = (value: number, count: number): number => Math.min(count - 1, Math.max(0, Math.floor(value)));
 /** Reparte `count` fotogramas a lo largo de una duración. */
 const over = (t: number, duration: number, count: number): number => clampIndex((t / duration) * count, count);
 const loop = (clockMs: number, fps: number, count: number): number => Math.floor((clockMs * fps) / 1000) % count;
-/** Ciclo guiado por la distancia recorrida: los pies no patinan al acelerar o frenar. */
+/** Ciclo guiado por la distancia recorrida (negativa al retroceder). */
 const strideLoop = (distancePx: number, cyclePx: number, count: number): number =>
-  Math.floor((distancePx / cyclePx) * count) % count;
+  ((Math.floor((distancePx / cyclePx) * count) % count) + count) % count;
 
-/** Fotogramas asignados a cada fase para que el impacto coincida con la ventana activa. */
-function byPhase(t: number, timings: AttackTimings, frames: Record<'startup' | 'active' | 'recovery', number[]>): number {
+type AttackFrames = Readonly<Record<'startup' | 'active' | 'recovery', readonly Frame<WatcherAnim>[]>>;
+
+const light = (index: number): Frame<WatcherAnim> => ({ anim: 'light_attack', index });
+const heavy = (index: number): Frame<WatcherAnim> => ({ anim: 'heavy_attack', index });
+
+/** Fotogramas por fase: las poses de impacto solo aparecen dentro de la ventana activa. */
+export const ATTACK_FRAMES: Readonly<Record<PlayerAttackId, AttackFrames>> = {
+  light1: { startup: [light(0), light(1)], active: [light(2), light(3)], recovery: [light(4), light(5)] },
+  // Revés: recorre el arco en sentido contrario, como el VFX volteado.
+  light2: { startup: [light(4), light(4)], active: [light(3), light(2)], recovery: [light(1), light(5)] },
+  // Remate: alza la hoja por encima de la cabeza (poses del fuerte, sin su destello).
+  light3: { startup: [heavy(1), heavy(2)], active: [light(2), light(3)], recovery: [light(4), light(4), light(4), light(5)] },
+  heavy: { startup: [heavy(0), heavy(1), heavy(2), heavy(3)], active: [heavy(4), heavy(5)], recovery: [heavy(6), heavy(7)] },
+};
+
+function attackFrame(t: number, id: PlayerAttackId, timings: AttackTimings): Frame<WatcherAnim> {
+  const frames = ATTACK_FRAMES[id];
   const phase = attackPhase(t, timings);
   if (phase === 'done') return frames.recovery.at(-1)!;
   const offset = phase === 'startup' ? t : phase === 'active' ? t - timings.startupMs : t - timings.startupMs - timings.activeMs;
@@ -26,14 +48,6 @@ function byPhase(t: number, timings: AttackTimings, frames: Record<'startup' | '
   return list[over(offset, duration, list.length)]!;
 }
 
-const LIGHT_FRAMES = {
-  light1: { startup: [0, 1], active: [2, 3], recovery: [4, 5] },
-  // Revés: recorre el arco en sentido contrario, como el VFX volteado.
-  light2: { startup: [4, 4], active: [3, 2], recovery: [1, 5] },
-  // Remate: carga marcada y final sostenido.
-  light3: { startup: [1, 1], active: [2, 3], recovery: [4, 4, 4, 5] },
-};
-const HEAVY_FRAMES = { startup: [0, 1, 2, 3], active: [4, 5], recovery: [6, 7] };
 export const DEATH_ANIM_MS = 900;
 
 export function playerFrame(player: Player): Frame<WatcherAnim> {
@@ -41,22 +55,21 @@ export function playerFrame(player: Player): Frame<WatcherAnim> {
   const frame = (anim: WatcherAnim, index: number): Frame<WatcherAnim> => ({ anim, index });
   const gait = (anim: keyof typeof STRIDE_CYCLE_PX): Frame<WatcherAnim> =>
     frame(anim, strideLoop(player.stride, STRIDE_CYCLE_PX[anim], WATCHER_ANIMS[anim]));
+  const idle = (): Frame<WatcherAnim> => frame('idle', loop(t, 5, WATCHER_ANIMS.idle));
   switch (player.state) {
+    // Anda mientras de verdad se desplaza (también al frenar); parado o contra un muro, no.
     case 'Idle':
-      return frame('idle', loop(t, 5, WATCHER_ANIMS.idle));
     case 'Move':
-      return gait('walk');
+      return player.locomoting ? gait('walk') : idle();
     case 'Sprint':
-      return gait('sprint');
+      return player.locomoting ? gait('sprint') : idle();
     case 'LightAttack':
     case 'HeavyAttack': {
       const id = player.attack?.id ?? 'light1';
-      return id === 'heavy'
-        ? frame('heavy_attack', byPhase(t, player.data.attacks.heavy, HEAVY_FRAMES))
-        : frame('light_attack', byPhase(t, player.data.attacks[id], LIGHT_FRAMES[id]));
+      return attackFrame(t, id, player.data.attacks[id]);
     }
     case 'Dodge': {
-      // Rodamiento en los fotogramas 0–4; el 5 es la recuperación en pie.
+      // Rodamiento en los fotogramas 0–4; el 5 es la recuperación al levantarse.
       const rolling = WATCHER_ANIMS.dodge - 1;
       const { durationMs } = player.data.dodge;
       return frame('dodge', t < durationMs ? over(t, durationMs, rolling) : rolling);
@@ -65,7 +78,7 @@ export function playerFrame(player: Player): Frame<WatcherAnim> {
       return frame('parry', over(t, player.data.parry.windowMs, WATCHER_ANIMS.parry));
     case 'Guard':
       if (player.blockReacting) return frame('guard', 1);
-      return length(player.velocity) > 5 ? gait('guard_walk') : frame('guard', 0);
+      return player.locomoting ? gait('guard_walk') : frame('guard', 0);
     case 'Hitstun':
     case 'Stagger':
       return frame('hit', over(t, 260, WATCHER_ANIMS.hit));

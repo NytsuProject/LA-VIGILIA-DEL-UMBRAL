@@ -80,11 +80,12 @@ export interface PlayerData {
     /** El paso del golpe empieza estos ms antes de la ventana activa. */
     lungeLeadMs: number;
   };
+  /** Cursor más cerca del pecho que este radio (px en pantalla): no cambia la dirección. */
+  aim: { deadZonePx: number };
   echo: { max: number; perParry: number; perPerfectPunish: number; punishWindowMs: number };
   tanido: { cost: number; radius: number; startupMs: number; recoveryMs: number; interruptMs: number };
   vial: { charges: number; heal: number; drinkMs: number };
   interact: { durationMs: number; range: number };
-  lockOn: { acquireRange: number; breakRange: number };
 }
 
 export interface EnemyAttackData {
@@ -104,9 +105,14 @@ export interface EnemyAttackData {
   knockback: number;
 }
 
+/** Solo los jefes tienen barra permanente en el HUD. */
+export const ENEMY_RANKS = ['normal', 'elite', 'boss'] as const;
+export type EnemyRank = (typeof ENEMY_RANKS)[number];
+
 export interface EnemyData {
   id: 'chalk_warden';
   name: string;
+  rank: EnemyRank;
   maxHp: number;
   moveSpeed: number;
   turnRateDegPerSec: number;

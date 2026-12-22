@@ -95,7 +95,7 @@ export class ArenaSim {
     warden.prevPos = warden.pos;
 
     const ctx = this.playerContext();
-    player.queue(input.pressed, ctx, input.move);
+    player.queue(input.pressed, input.move);
     if (this.hitstopMs > 0) {
       this.hitstopMs = Math.max(0, this.hitstopMs - dtMs);
       return this.events;
@@ -110,7 +110,7 @@ export class ArenaSim {
       emit: this.emit,
     });
     this.moveActors(playerStep.displacement, wardenMove, warden.knockback.step(dtMs));
-    player.trackStride(distance(player.prevPos, player.pos));
+    player.trackStride(sub(player.pos, player.prevPos), dtMs);
 
     if (playerStep.tanidoReleased) this.combat.releaseTanido(player, warden, this.emit);
     const hitstop = this.combat.resolve(player, warden, this.playerContext()) * this.hitstopScale;
@@ -122,7 +122,6 @@ export class ArenaSim {
 
   private playerContext(): PlayerContext {
     return {
-      targetPosition: this.warden.isDead ? null : this.warden.pos,
       canInteract: this.canInteract,
       emit: this.emit,
     };
@@ -137,7 +136,6 @@ export class ArenaSim {
   /** Brasero del Umbral: restaura vida y Vial y repone al enemigo (GDD §10). */
   private rest(): void {
     this.player.restore();
-    this.player.lockOn = false;
     this.spawnWarden();
     this.recorder = new MetricsRecorder(this.player.stamina.totalSpent);
     this.emit({ type: 'rest', at: this.player.pos });

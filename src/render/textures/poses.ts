@@ -2,7 +2,7 @@
  * Poses de los placeholders en coordenadas locales (adelante, derecha, arriba), en píxeles
  * de un fotograma de 128×128. Cada animación sigue los conteos del manifiesto.
  */
-import type { WardenAnim, WatcherAnim } from '../../animation/spec';
+import { STRIDE_AMPLITUDE, type WardenAnim, type WatcherAnim } from '../../animation/spec';
 
 export type Vec3 = readonly [forward: number, right: number, up: number];
 
@@ -67,18 +67,19 @@ const WATCHER_HEAVY: readonly Partial_[] = [
   { crouch: 3, lean: 5, hand: [10, 13, 34], blade: [0.6, 0.1, -0.8], footLeft: [6, 0] },
 ];
 
+// 0–4: hecho un ovillo mientras viaja (nunca erguido); 5: se levanta.
 const WATCHER_DODGE: readonly Partial_[] = [
-  { crouch: 10, lean: 9 },
-  { crouch: 21, lean: 15 },
-  { crouch: 26, lean: 17 },
-  { crouch: 23, lean: 13 },
-  { crouch: 14, lean: 8 },
-  { crouch: 6, lean: 3 },
+  { crouch: 17, lean: 13 },
+  { crouch: 27, lean: 17 },
+  { crouch: 31, lean: 18 },
+  { crouch: 28, lean: 16 },
+  { crouch: 20, lean: 12 },
+  { crouch: 8, lean: 4 },
 ].map((p) => ({ ...p, hand: [-6, 13, 32 - p.crouch * 0.4] as Vec3, blade: [-0.85, 0.3, -0.3] as Vec3, footLeft: [9, 0] as const, footRight: [-9, 0] as const }));
 
 /** Carrera: tronco adelantado, zancada larga y hoja arrastrada detrás. */
 const sprintPose = (index: number): Partial_ => {
-  const cycle = walkCycle(index, 6, 15);
+  const cycle = walkCycle(index, 6, STRIDE_AMPLITUDE.sprint);
   const swing = Math.sin((index / 6) * Math.PI * 2);
   const [left, right] = [cycle.footLeft!, cycle.footRight!];
   return {
@@ -109,7 +110,7 @@ export function watcherPose(anim: WatcherAnim, index: number): Pose {
     case 'idle':
       return { ...base, bob: [0, 0.8, 1.6, 0.8][index] ?? 0 };
     case 'walk': {
-      const cycle = walkCycle(index, 6, 10);
+      const cycle = walkCycle(index, 6, STRIDE_AMPLITUDE.walk);
       const swing = Math.sin((index / 6) * Math.PI * 2) * 3;
       return { ...base, ...cycle, lean: 4, hand: [5 - swing, 14, 36], offHand: [2 + swing * 2, -14, 37] };
     }
@@ -117,7 +118,7 @@ export function watcherPose(anim: WatcherAnim, index: number): Pose {
       return { ...base, ...sprintPose(index) };
     case 'guard_walk': {
       // Parte superior de la guardia sobre un paso corto.
-      const step = walkCycle(index, 4, 6);
+      const step = walkCycle(index, 4, STRIDE_AMPLITUDE.guard_walk);
       return { ...watcherPose('guard', 0), footLeft: step.footLeft!, footRight: step.footRight!, bob: step.bob! };
     }
     case 'light_attack':
