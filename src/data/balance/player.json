@@ -1,0 +1,48 @@
+{
+  "maxHp": 100,
+  "moveSpeed": 180,
+  "speedSpace": "ground",
+  "radius": 18,
+  "hurtRadius": 20,
+  "inputBufferMs": 100,
+  "stamina": { "max": 100, "regenPerSec": 18, "regenDelayMs": 700 },
+  "attacks": {
+    "light1": {
+      "kind": "light", "staminaCost": 14, "damage": 22,
+      "startupMs": 160, "activeMs": 80, "recoveryMs": 280,
+      "reach": 104, "arcDeg": 90, "temple": 18, "hitstopMs": 65, "lungeDistance": 0,
+      "chain": { "fromRecoveryMs": 200, "light": "light2", "heavy": "heavy" }
+    },
+    "light2": {
+      "kind": "light", "staminaCost": 14, "damage": 22,
+      "startupMs": 160, "activeMs": 80, "recoveryMs": 280,
+      "reach": 104, "arcDeg": 90, "temple": 18, "hitstopMs": 65, "lungeDistance": 0,
+      "chain": { "fromRecoveryMs": 200, "light": "light3", "heavy": "heavy" }
+    },
+    "light3": {
+      "kind": "light", "staminaCost": 14, "damage": 22,
+      "startupMs": 160, "activeMs": 80, "recoveryMs": 280,
+      "reach": 104, "arcDeg": 90, "temple": 18, "hitstopMs": 65, "lungeDistance": 0,
+      "chain": null
+    },
+    "heavy": {
+      "kind": "heavy", "staminaCost": 30, "damage": 42,
+      "startupMs": 320, "activeMs": 100, "recoveryMs": 550,
+      "reach": 128, "arcDeg": 100, "temple": 35, "hitstopMs": 105, "lungeDistance": 0,
+      "chain": null
+    }
+  },
+  "dodge": {
+    "staminaCost": 24, "durationMs": 360, "distance": 96,
+    "iframesMs": 120, "recoveryMs": 120, "neutralDirection": "back"
+  },
+  "guard": { "damageReduction": 0.7, "arcDeg": 180, "blockstunMs": 150, "moveSpeedMultiplier": 0 },
+  "parry": { "windowMs": 100, "staminaCost": 8, "rearmMs": 300, "hitstopMs": 100 },
+  "guardBreak": { "staggerMs": 900 },
+  "echo": { "max": 100, "perParry": 30, "perPerfectPunish": 10, "punishWindowMs": 450 },
+  "tanido": { "cost": 100, "radius": 160, "startupMs": 150, "recoveryMs": 300, "interruptMs": 600 },
+  "vial": { "charges": 3, "heal": 45, "drinkMs": 650 },
+  "interact": { "durationMs": 600, "range": 100 },
+  "lockOn": { "acquireRange": 600, "breakRange": 760 },
+  "feedback": { "blockHitstopMs": 50 }
+}

@@ -161,6 +161,7 @@ ENV-ATRIUM-FLOOR_EDGE_E,environment,atrium,floor_edge_e,NA,1,128x64 logical / so
 ENV-ATRIUM-FLOOR_EDGE_W,environment,atrium,floor_edge_w,NA,1,128x64 logical / source hi-res,P1,Borde oeste,PENDIENTE
 ENV-ATRIUM-WALL_LOW,environment,atrium,wall_low,NA,1,128x64 logical / source hi-res,P1,Muro bajo,PENDIENTE
 ENV-ATRIUM-WALL_BROKEN,environment,atrium,wall_broken,NA,1,128x64 logical / source hi-res,P1,Muro derrumbado,PENDIENTE
+ENV-ATRIUM-OVERHEAD_ARCH,environment,atrium,overhead_arch,NA,1,PNG RGBA variable,P2,Arco en capa Overhead (propuesto en Combat Lab),PENDIENTE
 PROP-BRAZIER,prop,atrium,brazier,NA,1,PNG RGBA variable,P1,Prop aislada con pivot documentado,PENDIENTE
 PROP-BROKEN_BELL,prop,atrium,broken_bell,NA,1,PNG RGBA variable,P1,Prop aislada con pivot documentado,PENDIENTE
 PROP-COLUMN_BROKEN,prop,atrium,column_broken,NA,1,PNG RGBA variable,P1,Prop aislada con pivot documentado,PENDIENTE

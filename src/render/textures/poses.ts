@@ -1,0 +1,178 @@
+/**
+ * Poses de los placeholders en coordenadas locales (adelante, derecha, arriba), en píxeles
+ * de un fotograma de 128×128. Cada animación sigue los conteos del manifiesto.
+ */
+import type { WardenAnim, WatcherAnim } from '../../animation/spec';
+
+export type Vec3 = readonly [forward: number, right: number, up: number];
+
+export interface Pose {
+  crouch: number;
+  lean: number;
+  bob: number;
+  /** [avance, altura] de cada pie. */
+  footLeft: readonly [number, number];
+  footRight: readonly [number, number];
+  /** Mano del arma. */
+  hand: Vec3;
+  /** Dirección de la hoja (no hace falta normalizar). */
+  blade: Vec3;
+  offHand: Vec3;
+  /** 0..1: desplome. */
+  fall: number;
+  vial?: boolean;
+  flash?: boolean;
+}
+
+type Partial_ = Partial<Pose>;
+
+const WATCHER_REST: Pose = {
+  crouch: 0, lean: 1, bob: 0, footLeft: [2, 0], footRight: [-2, 0],
+  hand: [5, 14, 35], blade: [0.6, 0.2, -0.78], offHand: [2, -14, 36], fall: 0,
+};
+
+const WARDEN_REST: Pose = {
+  crouch: 3, lean: 8, bob: 0, footLeft: [4, 0], footRight: [-4, 0],
+  hand: [8, 17, 33], blade: [0.55, 0.18, -0.82], offHand: [10, -16, 31], fall: 0,
+};
+
+const walkCycle = (index: number, count: number, stride: number): Partial_ => {
+  const phase = (index / count) * Math.PI * 2;
+  return {
+    footLeft: [Math.sin(phase) * stride, Math.max(0, Math.cos(phase)) * 5],
+    footRight: [-Math.sin(phase) * stride, Math.max(0, -Math.cos(phase)) * 5],
+    bob: Math.abs(Math.cos(phase)) * 1.8,
+  };
+};
+
+const seq = (items: readonly Partial_[], index: number): Partial_ => items[Math.min(index, items.length - 1)] ?? {};
+
+const WATCHER_LIGHT: readonly Partial_[] = [
+  { lean: -1, crouch: 3, hand: [-3, 17, 50], blade: [-0.45, 0.75, 0.48] },
+  { lean: -3, crouch: 4, hand: [-8, 15, 56], blade: [-0.75, 0.35, 0.55], footRight: [-7, 0] },
+  { lean: 7, hand: [12, 13, 50], blade: [0.6, 0.8, 0.05], footLeft: [9, 0] },
+  { lean: 10, hand: [18, -3, 44], blade: [0.95, -0.3, -0.05], footLeft: [11, 0] },
+  { lean: 7, hand: [11, -10, 39], blade: [0.25, -0.95, -0.2], footLeft: [9, 0] },
+  { lean: 3, hand: [7, 6, 36], blade: [0.6, 0.1, -0.8], footLeft: [5, 0] },
+];
+
+const WATCHER_HEAVY: readonly Partial_[] = [
+  { crouch: 4, hand: [0, 13, 50], blade: [-0.2, 0.4, 0.9] },
+  { crouch: 6, lean: -4, hand: [-4, 9, 66], blade: [-0.5, 0.1, 0.86], footRight: [-7, 0] },
+  { crouch: 7, lean: -6, hand: [-6, 5, 73], blade: [-0.75, 0, 0.66], footRight: [-9, 0] },
+  { crouch: 8, lean: -7, hand: [-7, 4, 75], blade: [-0.85, 0, 0.52], footRight: [-9, 0], flash: true },
+  { lean: 8, hand: [12, 4, 62], blade: [0.72, 0, 0.68], footLeft: [11, 0] },
+  { crouch: 9, lean: 15, hand: [21, 4, 30], blade: [0.86, 0, -0.5], footLeft: [13, 0] },
+  { crouch: 8, lean: 13, hand: [20, 4, 29], blade: [0.8, 0, -0.6], footLeft: [13, 0] },
+  { crouch: 3, lean: 5, hand: [10, 13, 34], blade: [0.6, 0.1, -0.8], footLeft: [6, 0] },
+];
+
+const WATCHER_DODGE: readonly Partial_[] = [
+  { crouch: 10, lean: 9 },
+  { crouch: 21, lean: 15 },
+  { crouch: 26, lean: 17 },
+  { crouch: 23, lean: 13 },
+  { crouch: 14, lean: 8 },
+  { crouch: 6, lean: 3 },
+].map((p) => ({ ...p, hand: [-6, 13, 32 - p.crouch * 0.4] as Vec3, blade: [-0.85, 0.3, -0.3] as Vec3, footLeft: [9, 0] as const, footRight: [-9, 0] as const }));
+
+const WATCHER_HEAL: readonly Partial_[] = [
+  { offHand: [6, -12, 44] },
+  { offHand: [9, -8, 55], vial: true },
+  { offHand: [9, -3, 66], vial: true, lean: -2 },
+  { offHand: [8, -2, 68], vial: true, lean: -3 },
+  { offHand: [9, -4, 60], vial: true },
+  { offHand: [5, -11, 45] },
+];
+
+export function watcherPose(anim: WatcherAnim, index: number): Pose {
+  const base = WATCHER_REST;
+  switch (anim) {
+    case 'idle':
+      return { ...base, bob: [0, 0.8, 1.6, 0.8][index] ?? 0 };
+    case 'walk': {
+      const cycle = walkCycle(index, 6, 10);
+      const swing = Math.sin((index / 6) * Math.PI * 2) * 3;
+      return { ...base, ...cycle, lean: 4, hand: [5 - swing, 14, 36], offHand: [2 + swing * 2, -14, 37] };
+    }
+    case 'light_attack':
+      return { ...base, ...seq(WATCHER_LIGHT, index) };
+    case 'heavy_attack':
+      return { ...base, ...seq(WATCHER_HEAVY, index) };
+    case 'dodge':
+      return { ...base, ...seq(WATCHER_DODGE, index) };
+    case 'guard':
+      return index === 0
+        ? { ...base, crouch: 4, lean: 3, hand: [13, 8, 47], blade: [0.05, -0.72, 0.69], offHand: [13, -6, 45], footLeft: [7, 0] }
+        : { ...base, crouch: 6, lean: -3, hand: [9, 8, 46], blade: [0.05, -0.72, 0.69], offHand: [9, -6, 44], footLeft: [6, 0] };
+    case 'parry':
+      return index === 0
+        ? { ...base, crouch: 3, lean: 5, hand: [15, 7, 55], blade: [0.15, -0.85, 0.5], footLeft: [8, 0], flash: true }
+        : { ...base, crouch: 2, lean: 6, hand: [19, 2, 57], blade: [0.35, -0.9, 0.28], footLeft: [9, 0] };
+    case 'hit':
+      return { ...base, lean: index === 0 ? -10 : -6, crouch: 2, hand: [-6, 17, 40], blade: [-0.2, 0.6, -0.77], offHand: [-4, -18, 44] };
+    case 'death':
+      return { ...base, fall: [0.12, 0.3, 0.5, 0.72, 0.92, 1][index] ?? 1, lean: -4, hand: [2, 20, 30], blade: [0.7, 0.6, -0.4] };
+    case 'heal':
+      return { ...base, ...seq(WATCHER_HEAL, index) };
+  }
+}
+
+const WARDEN_SLASH_TELEGRAPH: readonly Partial_[] = [
+  { lean: 6, crouch: 4, hand: [-3, 19, 46], blade: [-0.35, 0.9, 0.25] },
+  { lean: 2, crouch: 6, hand: [-10, 21, 52], blade: [-0.7, 0.65, 0.3], footRight: [-8, 0] },
+  { lean: -2, crouch: 8, hand: [-13, 21, 57], blade: [-0.85, 0.45, 0.3], footRight: [-10, 0], flash: true },
+];
+
+const WARDEN_SLASH: readonly Partial_[] = [
+  { lean: 9, hand: [11, 19, 46], blade: [0.45, 0.9, 0.05], footLeft: [9, 0] },
+  { lean: 15, hand: [20, -2, 43], blade: [0.97, -0.2, 0], footLeft: [12, 0] },
+  { lean: 13, hand: [9, -18, 40], blade: [0.15, -0.98, -0.1], footLeft: [11, 0] },
+  { lean: 11, hand: [7, -15, 33], blade: [0.2, -0.7, -0.7], footLeft: [9, 0] },
+  { lean: 9, hand: [7, 4, 31], blade: [0.45, 0, -0.9], footLeft: [7, 0] },
+];
+
+const WARDEN_THRUST_TELEGRAPH: readonly Partial_[] = [
+  { lean: 4, crouch: 5, hand: [-6, 13, 45], blade: [0.98, 0, 0.12] },
+  { lean: -4, crouch: 9, hand: [-14, 11, 47], blade: [1, -0.05, 0.06], footRight: [-10, 0] },
+  { lean: -6, crouch: 11, hand: [-18, 10, 47], blade: [1, -0.08, 0.02], footRight: [-12, 0], flash: true },
+];
+
+const WARDEN_THRUST: readonly Partial_[] = [
+  { lean: 16, hand: [24, 8, 47], blade: [1, -0.05, 0], footLeft: [15, 0] },
+  { lean: 17, hand: [26, 8, 45], blade: [1, -0.05, -0.02], footLeft: [15, 0] },
+  { lean: 15, hand: [20, 9, 42], blade: [0.95, 0, -0.2], footLeft: [13, 0] },
+  { lean: 12, hand: [11, 13, 36], blade: [0.7, 0.1, -0.7], footLeft: [9, 0] },
+  {},
+];
+
+export function wardenPose(anim: WardenAnim, index: number): Pose {
+  const base = WARDEN_REST;
+  switch (anim) {
+    case 'idle':
+      return { ...base, bob: [0, 1.4, 0.7][index] ?? 0 };
+    case 'walk':
+      return { ...base, ...walkCycle(index, 4, 9), lean: 10 };
+    case 'telegraph_slash':
+      return { ...base, ...seq(WARDEN_SLASH_TELEGRAPH, index) };
+    case 'attack_slash':
+      return { ...base, ...seq(WARDEN_SLASH, index) };
+    case 'telegraph_thrust':
+      return { ...base, ...seq(WARDEN_THRUST_TELEGRAPH, index) };
+    case 'attack_thrust':
+      return { ...base, ...seq(WARDEN_THRUST, index) };
+    case 'hit':
+      return { ...base, lean: index === 0 ? -4 : 1, hand: [-2, 19, 39], blade: [0, 0.7, -0.7], offHand: [0, -20, 40] };
+    case 'stagger':
+      return {
+        ...base,
+        lean: [15, 11, 17][index] ?? 14,
+        crouch: [11, 9, 12][index] ?? 10,
+        hand: [13, 15, 22],
+        blade: [0.5, 0.2, -0.85],
+        offHand: [12, -14, 20],
+      };
+    case 'death':
+      return { ...base, fall: [0.15, 0.35, 0.56, 0.8, 1][index] ?? 1, lean: 12, hand: [14, 18, 24], blade: [0.8, 0.5, -0.3] };
+  }
+}
