@@ -24,12 +24,12 @@
     "slash": {
       "telegraphMs": 500, "activeMs": 120, "recoveryMs": 650,
       "reach": 112, "arcDeg": 110, "damage": 18, "guardCost": 16,
-      "hitstunMs": 350, "cooldownMs": 900, "engageRange": 105, "hitstopMs": 80
+      "hitstunMs": 350, "cooldownMs": 900, "engageRange": 105, "hitstopMs": 80, "knockback": 22
     },
     "thrust": {
       "telegraphMs": 620, "activeMs": 100, "recoveryMs": 700,
       "reach": 144, "arcDeg": 35, "damage": 22, "guardCost": 22,
-      "hitstunMs": 400, "cooldownMs": 2200, "engageRange": 140, "hitstopMs": 90
+      "hitstunMs": 400, "cooldownMs": 2200, "engageRange": 140, "hitstopMs": 90, "knockback": 30
     }
   }
 }

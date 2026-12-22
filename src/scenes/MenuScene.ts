@@ -5,11 +5,12 @@ import { MenuList } from '../ui/MenuList';
 import { settingsItems } from '../ui/settingsItems';
 import { uiText, UI_COLORS } from '../ui/theme';
 
-const CONTROLS = [
-  'WASD  moverse          J / clic izq.  ataque ligero     K / clic der.  ataque fuerte',
-  'Espacio  esquivar      L  guardia (al pulsar: parry)    F  fijar objetivo',
-  'Q  Tañido (100 Eco)    R  Vial de Ceniza                E  interactuar      Esc  pausa',
-].join('\n');
+/** Controles en tres columnas (la fuente es proporcional: no se alinea con espacios). */
+const CONTROL_COLUMNS: readonly (readonly [offsetX: number, lines: readonly string[]])[] = [
+  [-360, ['WASD  moverse', 'J / clic izq.  ligero (x3)', 'L  guardia / parry', 'R  Vial de Ceniza']],
+  [-90, ['Shift  correr', 'K / clic der.  fuerte', 'Tab  fijar objetivo', 'E  interactuar']],
+  [180, ['Espacio  rodar', 'Q  Tañido (100 Eco)', '', 'Esc  pausa']],
+];
 
 export class MenuScene extends Phaser.Scene {
   private main!: MenuList;
@@ -52,7 +53,9 @@ export class MenuScene extends Phaser.Scene {
     );
     this.showSettings(false);
 
-    uiText(this, GAME_WIDTH / 2, GAME_HEIGHT - 84, CONTROLS, 15, UI_COLORS.muted, { align: 'left', lineSpacing: 6 }).setOrigin(0.5);
+    for (const [offsetX, lines] of CONTROL_COLUMNS) {
+      uiText(this, GAME_WIDTH / 2 + offsetX, GAME_HEIGHT - 84, lines.join('\n'), 15, UI_COLORS.muted, { lineSpacing: 6 }).setOrigin(0, 0.5);
+    }
 
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       if (event.repeat) return;

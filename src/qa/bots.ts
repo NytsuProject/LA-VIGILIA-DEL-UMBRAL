@@ -2,7 +2,7 @@
  * Pilotos automáticos para repetir encuentros (pruebas headless y `?bot=` en el navegador).
  * Solo producen InputFrame: juegan con las mismas reglas que un jugador.
  */
-import { distance, normalize, sub, type Vec2 } from '../core/math';
+import { add, distance, normalize, sub, type Vec2 } from '../core/math';
 import { createRng } from '../core/rng';
 import type { ButtonAction, InputFrame } from '../input/InputMap';
 import type { ArenaSim } from '../sim/ArenaSim';
@@ -28,8 +28,9 @@ export function createBot(style: BotStyle, seed = 7): Bot {
     const pressed: ButtonAction[] = [];
     let move: Vec2 = STOP;
     let guardHeld = false;
+    const sprintHeld = false;
     const { player, warden } = sim;
-    if (sim.status !== 'fighting') return { move, guardHeld, pressed };
+    if (sim.status !== 'fighting') return { move, guardHeld, sprintHeld, pressed };
 
     const approach = (): void => {
       move = screenDirection(steerTowards(player.pos, warden.pos, player.data.radius, sim.arena.obstacles));
@@ -37,9 +38,9 @@ export function createBot(style: BotStyle, seed = 7): Bot {
     // El jugador empieza fuera del radio de detección: todos se acercan hasta despertarlo.
     if (warden.state === 'Dormant') {
       approach();
-      return { move, guardHeld, pressed };
+      return { move, guardHeld, sprintHeld, pressed };
     }
-    if (style === 'idle') return { move, guardHeld, pressed };
+    if (style === 'idle') return { move, guardHeld, sprintHeld, pressed };
 
     const dist = distance(player.pos, warden.pos);
     const toWarden = sub(warden.pos, player.pos);
@@ -67,22 +68,26 @@ export function createBot(style: BotStyle, seed = 7): Bot {
         else if (player.stamina.current >= 40) press(rng() < 0.25 ? 'heavy' : 'light', 300);
         break;
 
-      case 'dodger':
-        // Pulsa justo antes del impacto para que los 120 ms de i-frames cubran la ventana activa.
-        if (msToImpact !== null && msToImpact <= (warden.attack?.id === 'slash' ? 5 : 10) && respondedSwing !== swingId) {
+      case 'dodger': {
+        // Pulsa para que la ventana central de i-frames empiece justo al llegar el golpe.
+        const lead = player.data.dodge.iframesStartMs + (warden.attack?.id === 'slash' ? 5 : 10);
+        if (msToImpact !== null && msToImpact <= lead && respondedSwing !== swingId) {
           respondedSwing = swingId;
           pressed.push('dodge');
-          // Atrás ante el corte ancho; de lado ante la estocada estrecha.
-          const away = warden.attack?.id === 'slash';
-          move = screenDirection(away ? { x: -toWarden.x, y: -toWarden.y } : { x: -toWarden.y, y: toWarden.x });
+          // Ante el corte ancho rueda en diagonal hacia el flanco: sale del arco y queda a
+          // distancia de castigo. Hacia atrás la voltereta lo aleja demasiado para castigar.
+          const forward = normalize(toWarden);
+          const side = { x: -forward.y, y: forward.x };
+          move = screenDirection(warden.attack?.id === 'slash' ? add(forward, side) : side);
         } else if (exposed) {
           if (dist > 90) approach();
-          // Reserva Aliento para la siguiente esquiva.
-          else if (player.stamina.current >= player.data.dodge.staminaCost + 14) press('light', 200);
+          // Castiga si queda margen: la regeneración devuelve la esquiva antes del siguiente golpe.
+          else if (player.stamina.current >= player.data.stamina.costs.light + 8) press('light', 200);
         } else if (dist > 110 && warden.state !== 'Telegraph') {
           approach();
         }
         break;
+      }
 
       case 'parrier':
         if (msToImpact !== null && msToImpact <= 50 && respondedSwing !== swingId) {
@@ -103,6 +108,6 @@ export function createBot(style: BotStyle, seed = 7): Bot {
     // Curarse si está herido y el enemigo no amenaza.
     if (player.health.current <= 45 && player.vialCharges > 0 && dist > 200 && msToImpact === null) press('vial', 900);
     if (player.echo >= player.data.tanido.cost && dist < 120) press('tanido', 600);
-    return { move, guardHeld, pressed };
+    return { move, guardHeld, sprintHeld, pressed };
   };
 }

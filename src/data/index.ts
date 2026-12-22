@@ -20,10 +20,23 @@ export function validateBalance(player: PlayerData, enemy: EnemyData): string[] 
     }
   };
 
+  const nonNegative = (value: unknown, label: string): void => {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      errors.push(`${label} debe ser un número >= 0 (es ${String(value)})`);
+    }
+  };
+
   positive(player.maxHp, 'player.maxHp');
   positive(player.moveSpeed, 'player.moveSpeed');
+  positive(player.movement.accel, 'player.movement.accel');
+  positive(player.movement.decel, 'player.movement.decel');
+  positive(player.sprint.speedMultiplier, 'player.sprint.speedMultiplier');
+  positive(player.sprint.accel, 'player.sprint.accel');
+  positive(player.sprint.decel, 'player.sprint.decel');
   positive(player.stamina.max, 'player.stamina.max');
   positive(player.stamina.regenPerSec, 'player.stamina.regenPerSec');
+  for (const [id, cost] of Object.entries(player.stamina.costs)) nonNegative(cost, `player.stamina.costs.${id}`);
+  if (player.sprint.minStaminaToStart > player.stamina.max) errors.push('sprint.minStaminaToStart > stamina.max');
   if (player.speedSpace !== 'ground' && player.speedSpace !== 'screen') {
     errors.push(`player.speedSpace inválido: ${String(player.speedSpace)}`);
   }
@@ -33,6 +46,11 @@ export function validateBalance(player: PlayerData, enemy: EnemyData): string[] 
     positive(attack.recoveryMs, `attacks.${id}.recoveryMs`);
     positive(attack.damage, `attacks.${id}.damage`);
     positive(attack.reach, `attacks.${id}.reach`);
+    nonNegative(attack.lungeDistance, `attacks.${id}.lungeDistance`);
+    nonNegative(attack.knockback, `attacks.${id}.knockback`);
+    for (const [action, fromMs] of Object.entries(attack.cancel)) {
+      if (fromMs < 0 || fromMs > attack.recoveryMs) errors.push(`attacks.${id}.cancel.${action} fuera de la recuperación`);
+    }
     if (attack.chain) {
       if (attack.chain.fromRecoveryMs > attack.recoveryMs) {
         errors.push(`attacks.${id}.chain.fromRecoveryMs supera la recuperación`);
@@ -42,7 +60,14 @@ export function validateBalance(player: PlayerData, enemy: EnemyData): string[] 
       }
     }
   }
-  if (player.dodge.iframesMs > player.dodge.durationMs) errors.push('dodge.iframesMs > dodge.durationMs');
+  const { dodge } = player;
+  positive(dodge.durationMs, 'dodge.durationMs');
+  positive(dodge.distance, 'dodge.distance');
+  if (!(dodge.iframesStartMs >= 0 && dodge.iframesStartMs < dodge.iframesEndMs && dodge.iframesEndMs <= dodge.durationMs)) {
+    errors.push('dodge: la ventana de i-frames debe cumplir 0 <= inicio < fin <= duración');
+  }
+  if (dodge.easeOut < 0 || dodge.easeOut > 1) errors.push('dodge.easeOut debe estar entre 0 y 1');
+  for (const [id, ms] of Object.entries(player.feel.hitstopMs)) nonNegative(ms, `feel.hitstopMs.${id}`);
 
   positive(enemy.maxHp, 'enemy.maxHp');
   positive(enemy.moveSpeed, 'enemy.moveSpeed');
@@ -52,6 +77,7 @@ export function validateBalance(player: PlayerData, enemy: EnemyData): string[] 
     positive(attack.activeMs, `enemy.${id}.activeMs`);
     positive(attack.recoveryMs, `enemy.${id}.recoveryMs`);
     positive(attack.damage, `enemy.${id}.damage`);
+    nonNegative(attack.knockback, `enemy.${id}.knockback`);
     // GDD §8: telegraph estándar mínimo 0,45 s.
     if (attack.telegraphMs < 450) errors.push(`enemy.${id}.telegraphMs < 450 ms (mínimo del GDD)`);
   }

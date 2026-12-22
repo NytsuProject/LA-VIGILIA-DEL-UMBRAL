@@ -13,6 +13,7 @@ import { Player, type PlayerContext } from '../entities/Player';
 import type { InputFrame } from '../input/InputMap';
 import { resolveCircle, separateCircles } from '../world/CollisionLayer';
 import type { ArenaModel } from '../world/TilemapLoader';
+import { MetricsRecorder, type CombatMetrics } from './CombatMetrics';
 import type { SimEvent } from './events';
 
 export type ArenaStatus = 'fighting' | 'won' | 'lost';
@@ -33,6 +34,7 @@ export class ArenaSim {
   readonly seed: number;
 
   private ai!: ChalkWardenAI;
+  private recorder = new MetricsRecorder();
   private readonly combat: CombatSystem;
   private events: SimEvent[] = [];
   private readonly emit = (event: SimEvent): void => {
@@ -51,6 +53,11 @@ export class ArenaSim {
   get status(): ArenaStatus {
     if (this.player.isDead) return 'lost';
     return this.warden.isDead ? 'won' : 'fighting';
+  }
+
+  /** Métricas del encuentro en curso (se reinician al reintentar o descansar). */
+  get metrics(): CombatMetrics {
+    return this.recorder.snapshot(this.player);
   }
 
   get nearBrazier(): boolean {
@@ -75,6 +82,7 @@ export class ArenaSim {
     this.player = new Player(options.playerData, arena.playerSpawn, toEnemy);
     this.spawnWarden();
     this.ai = new ChalkWardenAI(createRng(this.seed));
+    this.recorder = new MetricsRecorder();
     this.timeMs = 0;
     this.hitstopMs = 0;
     this.events = [];
@@ -87,7 +95,7 @@ export class ArenaSim {
     warden.prevPos = warden.pos;
 
     const ctx = this.playerContext();
-    player.queue(input.pressed, ctx);
+    player.queue(input.pressed, ctx, input.move);
     if (this.hitstopMs > 0) {
       this.hitstopMs = Math.max(0, this.hitstopMs - dtMs);
       return this.events;
@@ -101,11 +109,13 @@ export class ArenaSim {
       obstacles: this.arena.obstacles,
       emit: this.emit,
     });
-    this.moveActors(playerStep.displacement, wardenMove);
+    this.moveActors(playerStep.displacement, wardenMove, warden.knockback.step(dtMs));
+    player.trackStride(distance(player.prevPos, player.pos));
 
     if (playerStep.tanidoReleased) this.combat.releaseTanido(player, warden, this.emit);
     const hitstop = this.combat.resolve(player, warden, this.playerContext()) * this.hitstopScale;
     this.hitstopMs = Math.max(this.hitstopMs, hitstop);
+    this.recorder.record(this.events, player, this.warden, dtMs);
     if (playerStep.restCompleted) this.rest();
     return this.events;
   }
@@ -129,17 +139,18 @@ export class ArenaSim {
     this.player.restore();
     this.player.lockOn = false;
     this.spawnWarden();
+    this.recorder = new MetricsRecorder(this.player.stamina.totalSpent);
     this.emit({ type: 'rest', at: this.player.pos });
   }
 
-  private moveActors(playerMove: Vec2, wardenMove: Vec2): void {
+  private moveActors(playerMove: Vec2, wardenMove: Vec2, wardenPush: Vec2): void {
     const { player, warden, arena } = this;
     const solve = (pos: Vec2, radius: number): Vec2 => resolveCircle(pos, radius, arena.obstacles, arena.bounds);
     const playerRadius = player.data.radius;
     const wardenRadius = warden.data.radius;
 
     player.pos = solve(add(player.pos, playerMove), playerRadius);
-    warden.pos = solve(add(warden.pos, wardenMove), wardenRadius);
+    warden.pos = solve(add(add(warden.pos, wardenMove), wardenPush), wardenRadius);
     if (player.isDead || warden.isDead) return;
 
     // El Custodio quieto es inamovible; si ambos se mueven, se reparte el empuje.

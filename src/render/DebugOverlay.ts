@@ -1,6 +1,6 @@
 /** Overlay de depuración (F2): colliders, pies, hurtbox, hitbox activa, dirección y estado. */
 import type Phaser from 'phaser';
-import { degToRad, type Vec2 } from '../core/math';
+import { degToRad, length, type Vec2 } from '../core/math';
 import type { ArenaSim } from '../sim/ArenaSim';
 import { DEPTH } from '../world/DepthSorter';
 import { worldToScreen } from '../world/IsometricCoordinates';
@@ -92,10 +92,14 @@ export class DebugOverlay {
     }
 
     const playerFeet = worldToScreen(player.pos);
+    const phase = player.attackPhase ? ` ${player.attackPhase}` : '';
+    const cancels = (['dodge', 'guard', 'move'] as const).filter((into) => player.canCancelAttack(into));
     this.playerText
       .setPosition(playerFeet.x, playerFeet.y + 16)
       .setText(
-        `${player.state} ${Math.round(player.stateTime)}ms${player.invulnerable ? ' i-frames' : ''}\n` +
+        `${player.state} ${Math.round(player.stateTime)}ms${phase}${player.invulnerable ? ' i-frames' : ''}\n` +
+          `v ${length(player.velocity).toFixed(0)} px/s · buffer ${player.bufferedAction ?? '—'}\n` +
+          (player.attack ? `cancela: ${cancels.join(' ') || '—'}\n` : '') +
           `Aliento ${player.stamina.current.toFixed(0)} Eco ${player.echo}`,
       );
     const wardenFeet = worldToScreen(warden.pos);

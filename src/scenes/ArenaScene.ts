@@ -3,7 +3,7 @@
  * entrada → ArenaSim.step → eventos → vistas, audio y HUD.
  */
 import Phaser from 'phaser';
-import { playerFrame, wardenFrame } from '../animation/resolve';
+import { playerFrame, STRIDE_CYCLE_PX, wardenFrame } from '../animation/resolve';
 import { GAME_HEIGHT, GAME_WIDTH, SIM_STEP_MS } from '../app/constants';
 import { getServices, type Services } from '../app/services';
 import { CombatSession } from '../app/session';
@@ -39,7 +39,8 @@ export class ArenaScene extends Phaser.Scene {
   private debug!: DebugOverlay;
   private lockMarker!: Phaser.GameObjects.Graphics;
   private rig!: CameraRig;
-  private animClock = 0;
+  /** Medios ciclos de zancada ya marcados con polvo al correr. */
+  private sprintSteps = -1;
 
   constructor() {
     super('Arena');
@@ -57,7 +58,7 @@ export class ArenaScene extends Phaser.Scene {
     );
     this.clock = new FixedStepClock(SIM_STEP_MS);
     this.bot = params.bot ? createBot(params.bot, params.seed) : null;
-    this.animClock = 0;
+    this.sprintSteps = -1;
 
     this.cameras.main.setBackgroundColor('#0b0c0e');
     this.arenaView = new ArenaView(this, arena, origins);
@@ -119,12 +120,12 @@ export class ArenaScene extends Phaser.Scene {
     const { sim } = this.session;
     const { player, warden } = sim;
     const alpha = this.session.paused ? 1 : this.clock.alpha;
-    if (sim.hitstopMs <= 0) this.animClock += dtMs;
 
     const playerFeet = worldToScreen(lerp(player.prevPos, player.pos, alpha));
     const wardenFeet = worldToScreen(lerp(warden.prevPos, warden.pos, alpha));
-    const pose = playerFrame(player, this.animClock);
-    const enemyPose = wardenFrame(warden, this.animClock);
+    const pose = playerFrame(player);
+    const enemyPose = wardenFrame(warden);
+    this.sprintDust(playerFeet);
 
     this.playerView.update(dtMs, playerFeet, worldToScreen(player.facing), pose.anim, pose.index, player.invulnerable ? 0.55 : 1);
     this.wardenView.update(dtMs, wardenFeet, worldToScreen(warden.facing), enemyPose.anim, enemyPose.index);
@@ -136,6 +137,18 @@ export class ArenaScene extends Phaser.Scene {
     const center = this.rig.update(dtMs, this.cameraFocus(playerFeet, wardenFeet));
     this.cameras.main.centerOn(Math.round(center.x), Math.round(center.y));
     this.debug.draw(sim);
+  }
+
+  /** Una nube de polvo pequeña en cada apoyo mientras se corre. */
+  private sprintDust(feet: Vec2): void {
+    const { player } = this.session.sim;
+    if (player.state !== 'Sprint') {
+      this.sprintSteps = -1;
+      return;
+    }
+    const steps = Math.floor(player.stride / (STRIDE_CYCLE_PX.sprint / 2));
+    if (steps !== this.sprintSteps) this.effects.dust(feet, 0.45);
+    this.sprintSteps = steps;
   }
 
   private cameraFocus(playerFeet: Vec2, wardenFeet: Vec2): CameraFocus {
@@ -199,6 +212,9 @@ export class ArenaScene extends Phaser.Scene {
         break;
       case 'dodge':
         this.effects.dust(playerFeet);
+        break;
+      case 'exhausted':
+        this.effects.label(playerFeet, 'Sin Aliento', '#ff8a70');
         break;
       case 'tanido':
         this.effects.pulse(worldToScreen(event.at), event.radius);
@@ -270,6 +286,7 @@ export class ArenaScene extends Phaser.Scene {
     const session = this.session;
     const debug = this.debug;
     window.__lvdu = {
+      game: this.game,
       get sim() {
         return session.sim;
       },

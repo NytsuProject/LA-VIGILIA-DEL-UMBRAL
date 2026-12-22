@@ -50,7 +50,7 @@ export class UIScene extends Phaser.Scene {
     });
     this.applyScale();
 
-    const hint = uiText(this, GAME_WIDTH - 16, GAME_HEIGHT - 14, 'Esc pausa · F fijar · F2 depuración', 13, UI_COLORS.muted).setOrigin(1);
+    const hint = uiText(this, GAME_WIDTH - 16, GAME_HEIGHT - 14, 'Shift correr · Tab fijar · Esc pausa · F2 depuración', 13, UI_COLORS.muted).setOrigin(1);
     this.tweens.add({ targets: hint, alpha: 0.25, delay: 6000, duration: 1200 });
     if (this.session.botStyle) {
       uiText(this, GAME_WIDTH - 16, 16, `Piloto automático: ${this.session.botStyle}`, 14, UI_COLORS.accent).setOrigin(1, 0);
@@ -115,6 +115,7 @@ export class UIScene extends Phaser.Scene {
   private onSim(events: readonly SimEvent[]): void {
     for (const event of events) {
       if (event.type === 'denied') this.hud.deny(event.reason);
+      if (event.type === 'exhausted') this.hud.flashStamina();
       if (event.type === 'damage' && event.target === 'player') {
         this.tweens.killTweensOf(this.vignette);
         this.vignette.setAlpha(event.heavy ? 0.6 : 0.3);

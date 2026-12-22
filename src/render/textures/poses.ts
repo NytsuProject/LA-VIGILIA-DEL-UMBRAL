@@ -76,6 +76,24 @@ const WATCHER_DODGE: readonly Partial_[] = [
   { crouch: 6, lean: 3 },
 ].map((p) => ({ ...p, hand: [-6, 13, 32 - p.crouch * 0.4] as Vec3, blade: [-0.85, 0.3, -0.3] as Vec3, footLeft: [9, 0] as const, footRight: [-9, 0] as const }));
 
+/** Carrera: tronco adelantado, zancada larga y hoja arrastrada detrás. */
+const sprintPose = (index: number): Partial_ => {
+  const cycle = walkCycle(index, 6, 15);
+  const swing = Math.sin((index / 6) * Math.PI * 2);
+  const [left, right] = [cycle.footLeft!, cycle.footRight!];
+  return {
+    ...cycle,
+    footLeft: [left[0], left[1] * 1.7],
+    footRight: [right[0], right[1] * 1.7],
+    bob: (cycle.bob ?? 0) * 1.6,
+    crouch: 5,
+    lean: 13,
+    hand: [-5 - swing * 3, 15, 36],
+    blade: [-0.9, 0.3, -0.3],
+    offHand: [3 + swing * 9, -13, 40 + Math.abs(swing) * 3],
+  };
+};
+
 const WATCHER_HEAL: readonly Partial_[] = [
   { offHand: [6, -12, 44] },
   { offHand: [9, -8, 55], vial: true },
@@ -94,6 +112,13 @@ export function watcherPose(anim: WatcherAnim, index: number): Pose {
       const cycle = walkCycle(index, 6, 10);
       const swing = Math.sin((index / 6) * Math.PI * 2) * 3;
       return { ...base, ...cycle, lean: 4, hand: [5 - swing, 14, 36], offHand: [2 + swing * 2, -14, 37] };
+    }
+    case 'sprint':
+      return { ...base, ...sprintPose(index) };
+    case 'guard_walk': {
+      // Parte superior de la guardia sobre un paso corto.
+      const step = walkCycle(index, 4, 6);
+      return { ...watcherPose('guard', 0), footLeft: step.footLeft!, footRight: step.footRight!, bob: step.bob! };
     }
     case 'light_attack':
       return { ...base, ...seq(WATCHER_LIGHT, index) };

@@ -54,6 +54,7 @@ export function cueFor(event: SimEvent): SoundId | null {
       return 'heal';
     case 'rest':
       return 'rest';
+    case 'exhausted':
     case 'denied':
       return 'denied';
     default:

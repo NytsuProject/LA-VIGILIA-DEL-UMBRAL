@@ -23,7 +23,9 @@ export type SimEvent =
   | { type: 'tanido'; at: Vec2; radius: number; hit: boolean }
   | { type: 'heal'; amount: number; at: Vec2 }
   | { type: 'rest'; at: Vec2 }
-  | { type: 'denied'; reason: 'stamina' | 'echo' | 'vial' | 'fullHealth' }
+  /** El sprint se cortó porque no queda Aliento. */
+  | { type: 'exhausted'; at: Vec2 }
+  | { type: 'denied'; reason: 'stamina' | 'echo' | 'vial' | 'fullHealth' | 'sprint' }
   | { type: 'lockOn'; active: boolean };
 
 export type SimEventType = SimEvent['type'];

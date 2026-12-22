@@ -2,11 +2,21 @@
  * Traduce teclado y ratón a acciones (InputMap). Cada pulsación se entrega exactamente a un
  * paso de simulación; la repetición de tecla del sistema se ignora. No depende de Phaser.
  */
-import { KEY_BINDINGS, MOUSE_BINDINGS, type ActionName, type ButtonAction, type InputFrame, type MoveAction, type SystemAction } from './InputMap';
+import {
+  KEY_BINDINGS,
+  MOUSE_BINDINGS,
+  type ActionName,
+  type ButtonAction,
+  type HoldAction,
+  type InputFrame,
+  type MoveAction,
+  type SystemAction,
+} from './InputMap';
 
-const MOVE_ACTIONS: readonly string[] = ['moveUp', 'moveDown', 'moveLeft', 'moveRight'];
+/** Acciones que no generan pulsación: se leen como teclas mantenidas. */
+const HELD_ONLY: readonly string[] = ['moveUp', 'moveDown', 'moveLeft', 'moveRight', 'sprint'];
 const SYSTEM_ACTIONS: readonly string[] = ['pause', 'debug'];
-const isMove = (action: ActionName): action is MoveAction => MOVE_ACTIONS.includes(action);
+const isHeldOnly = (action: ActionName): action is MoveAction | HoldAction => HELD_ONLY.includes(action);
 const isSystem = (action: ActionName): action is SystemAction => SYSTEM_ACTIONS.includes(action);
 
 const CODE_TO_ACTION = new Map<string, ActionName>(
@@ -21,6 +31,7 @@ export interface KeyEventLike {
   ctrlKey?: boolean;
   metaKey?: boolean;
   altKey?: boolean;
+  shiftKey?: boolean;
   preventDefault?: () => void;
 }
 export interface MouseEventLike {
@@ -58,7 +69,9 @@ export class KeyboardMouseController {
   }
 
   keyDown(event: KeyEventLike): void {
+    this.syncShift(event);
     // Atajos del navegador (Ctrl/Cmd+R, Ctrl+F…): no son del juego y no se bloquean.
+    // Shift sí es del juego: Shift+Tab fija objetivo y no mueve el foco del navegador.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const action = CODE_TO_ACTION.get(event.code);
     if (!action) return;
@@ -66,11 +79,12 @@ export class KeyboardMouseController {
     if (event.repeat || this.held.has(event.code)) return;
     this.held.add(event.code);
     if (isSystem(action)) this.system.push(action);
-    else if (!isMove(action)) this.pressed.push(action);
+    else if (!isHeldOnly(action)) this.pressed.push(action);
   }
 
   keyUp(event: KeyEventLike): void {
     this.held.delete(event.code);
+    this.syncShift(event);
   }
 
   mouseDown(event: MouseEventLike): void {
@@ -88,6 +102,7 @@ export class KeyboardMouseController {
         y: Number(this.isHeld('moveDown')) - Number(this.isHeld('moveUp')),
       },
       guardHeld: this.isHeld('guard'),
+      sprintHeld: this.isHeld('sprint'),
       pressed: this.pressed.splice(0),
     };
   }
@@ -107,6 +122,14 @@ export class KeyboardMouseController {
     this.held.clear();
     this.pressed.length = 0;
     this.system.length = 0;
+  }
+
+  /**
+   * Algunos navegadores pierden el keyup de Shift (p. ej. al soltar una de las dos teclas Shift).
+   * Si un evento dice que no hay Shift pulsado, el sprint no puede quedarse activo.
+   */
+  private syncShift(event: KeyEventLike): void {
+    if (event.shiftKey === false) for (const code of KEY_BINDINGS.sprint) this.held.delete(code);
   }
 
   private isHeld(action: ActionName): boolean {

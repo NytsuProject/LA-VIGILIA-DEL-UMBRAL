@@ -1,10 +1,12 @@
 /**
  * Aliento. Siempre en [0, max]. La regeneración se pausa `delayMs` desde el último consumo
- * (GDD §7: 18/s tras 0,70 s).
+ * (valores en player.json; la iteración P2 usa 25/s tras 0,80 s).
  */
 export class Stamina {
   private value: number;
   private sinceSpendMs = Number.POSITIVE_INFINITY;
+  /** Aliento gastado desde el inicio o el último reinicio (métricas). */
+  private spent = 0;
 
   constructor(
     readonly max: number,
@@ -16,6 +18,10 @@ export class Stamina {
 
   get current(): number {
     return this.value;
+  }
+
+  get totalSpent(): number {
+    return this.spent;
   }
 
   get isRegenerating(): boolean {
@@ -35,7 +41,9 @@ export class Stamina {
 
   /** Consume lo que se pueda (bloqueos que rompen la guardia). */
   drain(amount: number): void {
+    const before = this.value;
     this.value = Math.max(0, this.value - Math.max(0, amount));
+    this.spent += before - this.value;
     this.sinceSpendMs = 0;
   }
 
@@ -45,6 +53,7 @@ export class Stamina {
     this.value = Math.min(this.max, this.value + (this.regenPerSec * dtMs) / 1000);
   }
 
+  /** Rellena la barra (brasero); lo gastado sigue contando en las métricas. */
   reset(): void {
     this.value = this.max;
     this.sinceSpendMs = Number.POSITIVE_INFINITY;

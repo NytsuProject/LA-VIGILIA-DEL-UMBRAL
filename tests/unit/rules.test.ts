@@ -15,15 +15,26 @@ describe('datos de balance', () => {
     expect(validateBalance(PLAYER_DATA, CHALK_WARDEN_DATA)).toEqual([]);
   });
 
-  it('coinciden con los valores aprobados del GDD §7/§9', () => {
+  it('ataques y Custodio conservan los valores aprobados del GDD §7/§9', () => {
     const { light1, heavy } = PLAYER_DATA.attacks;
-    expect([light1.staminaCost, light1.damage, light1.startupMs, light1.activeMs, light1.recoveryMs]).toEqual([14, 22, 160, 80, 280]);
-    expect([heavy.staminaCost, heavy.damage, heavy.startupMs, heavy.activeMs, heavy.recoveryMs]).toEqual([30, 42, 320, 100, 550]);
-    expect(PLAYER_DATA.dodge).toMatchObject({ staminaCost: 24, durationMs: 360, distance: 96, iframesMs: 120, recoveryMs: 120 });
-    expect(PLAYER_DATA.stamina).toEqual({ max: 100, regenPerSec: 18, regenDelayMs: 700 });
+    const { costs } = PLAYER_DATA.stamina;
+    expect([costs.light, light1.damage, light1.startupMs, light1.activeMs, light1.recoveryMs]).toEqual([14, 22, 160, 80, 280]);
+    expect([costs.heavy, heavy.damage, heavy.startupMs, heavy.activeMs, heavy.recoveryMs]).toEqual([30, 42, 320, 100, 550]);
     expect(CHALK_WARDEN_DATA.maxHp).toBe(120);
     expect(CHALK_WARDEN_DATA.attacks.slash).toMatchObject({ telegraphMs: 500, activeMs: 120, recoveryMs: 650, reach: 112, arcDeg: 110, damage: 18 });
     expect(CHALK_WARDEN_DATA.attacks.thrust).toMatchObject({ telegraphMs: 620, activeMs: 100, recoveryMs: 700, reach: 144, arcDeg: 35, damage: 22 });
+  });
+
+  it('movimiento, esquiva y Aliento usan los valores de la iteración P2', () => {
+    // Desviaciones deliberadas del GDD §7 (docs/P2_MOVIMIENTO_Y_COMBATE.md): esquiva, buffer y regeneración.
+    expect(PLAYER_DATA.inputBufferMs).toBe(120);
+    expect(PLAYER_DATA.dodge).toMatchObject({ durationMs: 420, distance: 140, iframesStartMs: 80, iframesEndMs: 280, recoveryMs: 80 });
+    expect(PLAYER_DATA.stamina).toMatchObject({ max: 100, regenPerSec: 25, regenDelayMs: 800 });
+    expect(PLAYER_DATA.stamina.costs.dodge).toBe(24);
+    const sprintSpeed = PLAYER_DATA.moveSpeed * PLAYER_DATA.sprint.speedMultiplier;
+    expect(sprintSpeed).toBeCloseTo(261);
+    // La esquiva es claramente más rápida que correr.
+    expect((PLAYER_DATA.dodge.distance / PLAYER_DATA.dodge.durationMs) * 1000).toBeGreaterThan(sprintSpeed * 1.2);
   });
 });
 
@@ -114,12 +125,13 @@ describe('hitbox sectorial', () => {
 });
 
 describe('buffer de entrada', () => {
-  it('guarda una sola acción durante 100 ms', () => {
-    const buffer = new InputBuffer(100);
+  it('guarda una sola acción y la caduca', () => {
+    const buffer = new InputBuffer(120);
     buffer.push('light', 0);
-    buffer.push('dodge', 10);
-    expect(buffer.peek(110)).toBe('dodge');
-    expect(buffer.peek(111)).toBeNull();
+    buffer.push('dodge', 10, vec(1, 0));
+    expect(buffer.peek(130)).toEqual({ action: 'dodge', move: vec(1, 0) });
+    expect(buffer.peek(131)).toBeNull();
+    expect(buffer.current).toBeNull();
   });
 });
 

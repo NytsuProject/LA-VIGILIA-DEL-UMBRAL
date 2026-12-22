@@ -4,45 +4,62 @@
   "speedSpace": "ground",
   "radius": 18,
   "hurtRadius": 20,
-  "inputBufferMs": 100,
-  "stamina": { "max": 100, "regenPerSec": 18, "regenDelayMs": 700 },
+  "movement": { "accel": 1800, "decel": 2600 },
+  "sprint": {
+    "speedMultiplier": 1.45, "accel": 600, "decel": 900,
+    "minStaminaToStart": 18, "requireRepressAfterExhaust": true
+  },
+  "inputBufferMs": 120,
+  "stamina": {
+    "max": 100, "regenPerSec": 25, "regenDelayMs": 800,
+    "costs": { "sprintPerSec": 18, "dodge": 24, "light": 14, "heavy": 30, "parry": 8 }
+  },
   "attacks": {
     "light1": {
-      "kind": "light", "staminaCost": 14, "damage": 22,
+      "kind": "light", "damage": 22,
       "startupMs": 160, "activeMs": 80, "recoveryMs": 280,
-      "reach": 104, "arcDeg": 90, "temple": 18, "hitstopMs": 65, "lungeDistance": 0,
-      "chain": { "fromRecoveryMs": 200, "light": "light2", "heavy": "heavy" }
+      "reach": 104, "arcDeg": 90, "temple": 18, "lungeDistance": 10, "knockback": 6,
+      "chain": { "fromRecoveryMs": 90, "light": "light2", "heavy": "heavy" },
+      "cancel": { "dodge": 100, "guard": 120, "move": 180 }
     },
     "light2": {
-      "kind": "light", "staminaCost": 14, "damage": 22,
+      "kind": "light", "damage": 22,
       "startupMs": 160, "activeMs": 80, "recoveryMs": 280,
-      "reach": 104, "arcDeg": 90, "temple": 18, "hitstopMs": 65, "lungeDistance": 0,
-      "chain": { "fromRecoveryMs": 200, "light": "light3", "heavy": "heavy" }
+      "reach": 104, "arcDeg": 90, "temple": 18, "lungeDistance": 12, "knockback": 6,
+      "chain": { "fromRecoveryMs": 90, "light": "light3", "heavy": "heavy" },
+      "cancel": { "dodge": 100, "guard": 120, "move": 180 }
     },
     "light3": {
-      "kind": "light", "staminaCost": 14, "damage": 22,
+      "kind": "light", "damage": 22,
       "startupMs": 160, "activeMs": 80, "recoveryMs": 280,
-      "reach": 104, "arcDeg": 90, "temple": 18, "hitstopMs": 65, "lungeDistance": 0,
-      "chain": null
+      "reach": 104, "arcDeg": 90, "temple": 18, "lungeDistance": 16, "knockback": 10,
+      "chain": null,
+      "cancel": { "dodge": 140, "guard": 160, "move": 220 }
     },
     "heavy": {
-      "kind": "heavy", "staminaCost": 30, "damage": 42,
+      "kind": "heavy", "damage": 42,
       "startupMs": 320, "activeMs": 100, "recoveryMs": 550,
-      "reach": 128, "arcDeg": 100, "temple": 35, "hitstopMs": 105, "lungeDistance": 0,
-      "chain": null
+      "reach": 128, "arcDeg": 100, "temple": 35, "lungeDistance": 22, "knockback": 18,
+      "chain": null,
+      "cancel": { "dodge": 300, "guard": 330, "move": 420 }
     }
   },
   "dodge": {
-    "staminaCost": 24, "durationMs": 360, "distance": 96,
-    "iframesMs": 120, "recoveryMs": 120, "neutralDirection": "back"
+    "durationMs": 420, "distance": 140, "easeOut": 0.7,
+    "iframesStartMs": 80, "iframesEndMs": 280,
+    "recoveryMs": 80, "recoveryMoveMultiplier": 0.5, "neutralDirection": "forward"
   },
-  "guard": { "damageReduction": 0.7, "arcDeg": 180, "blockstunMs": 150, "moveSpeedMultiplier": 0 },
-  "parry": { "windowMs": 100, "staminaCost": 8, "rearmMs": 300, "hitstopMs": 100 },
-  "guardBreak": { "staggerMs": 900 },
+  "guard": { "damageReduction": 0.7, "arcDeg": 180, "blockstunMs": 150, "moveSpeedMultiplier": 0.4, "knockbackScale": 0.35 },
+  "parry": { "windowMs": 100, "rearmMs": 300, "knockback": 10 },
+  "guardBreak": { "staggerMs": 900, "knockbackScale": 1.2 },
+  "feel": {
+    "hitstopMs": { "light": 70, "heavy": 110, "parry": 120, "block": 50 },
+    "knockbackMs": 120,
+    "lungeLeadMs": 60
+  },
   "echo": { "max": 100, "perParry": 30, "perPerfectPunish": 10, "punishWindowMs": 450 },
   "tanido": { "cost": 100, "radius": 160, "startupMs": 150, "recoveryMs": 300, "interruptMs": 600 },
   "vial": { "charges": 3, "heal": 45, "drinkMs": 650 },
   "interact": { "durationMs": 600, "range": 100 },
-  "lockOn": { "acquireRange": 600, "breakRange": 760 },
-  "feedback": { "blockHitstopMs": 50 }
+  "lockOn": { "acquireRange": 600, "breakRange": 760 }
 }
