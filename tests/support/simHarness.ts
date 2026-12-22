@@ -46,7 +46,7 @@ export interface SimOptions {
 export class Harness {
   readonly sim: ArenaSim;
   readonly events: SimEvent[] = [];
-  private held: { move: Vec2; guard: boolean } = { move: { x: 0, y: 0 }, guard: false };
+  private held: { move: Vec2; guard: boolean; sprint: boolean } = { move: { x: 0, y: 0 }, guard: false, sprint: false };
 
   constructor(options: SimOptions = {}) {
     this.sim = new ArenaSim(options.arena ?? openArena(), {
@@ -76,8 +76,18 @@ export class Harness {
     return this;
   }
 
+  holdSprint(sprint: boolean): this {
+    this.held.sprint = sprint;
+    return this;
+  }
+
   private step(pressed: readonly ButtonAction[]): void {
-    const input: InputFrame = { move: this.held.move, guardHeld: this.held.guard, pressed };
+    const input: InputFrame = {
+      move: this.held.move,
+      guardHeld: this.held.guard,
+      sprintHeld: this.held.sprint,
+      pressed,
+    };
     this.events.push(...this.sim.step(input, SIM_STEP_MS));
   }
 

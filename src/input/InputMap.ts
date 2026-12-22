@@ -6,19 +6,22 @@ import type { Vec2 } from '../core/math';
 
 export type ButtonAction = 'light' | 'heavy' | 'dodge' | 'guard' | 'lockOn' | 'tanido' | 'vial' | 'interact';
 export type MoveAction = 'moveUp' | 'moveDown' | 'moveLeft' | 'moveRight';
+/** Modificadores que solo importan mientras se mantienen. */
+export type HoldAction = 'sprint';
 export type SystemAction = 'pause' | 'debug';
-export type ActionName = ButtonAction | MoveAction | SystemAction;
+export type ActionName = ButtonAction | MoveAction | HoldAction | SystemAction;
 
 export const KEY_BINDINGS: Readonly<Record<ActionName, readonly string[]>> = {
   moveUp: ['KeyW'],
   moveDown: ['KeyS'],
   moveLeft: ['KeyA'],
   moveRight: ['KeyD'],
+  sprint: ['ShiftLeft', 'ShiftRight'],
   light: ['KeyJ'],
   heavy: ['KeyK'],
   dodge: ['Space'],
   guard: ['KeyL'],
-  lockOn: ['KeyF'],
+  lockOn: ['Tab'],
   tanido: ['KeyQ'],
   vial: ['KeyR'],
   interact: ['KeyE'],
@@ -35,8 +38,10 @@ export interface InputFrame {
   move: Vec2;
   /** Guardia mantenida. */
   guardHeld: boolean;
+  /** Correr mantenido (Shift). */
+  sprintHeld: boolean;
   /** Pulsaciones nuevas (flanco) desde el paso anterior, en orden. */
   pressed: readonly ButtonAction[];
 }
 
-export const EMPTY_INPUT: InputFrame = { move: { x: 0, y: 0 }, guardHeld: false, pressed: [] };
+export const EMPTY_INPUT: InputFrame = { move: { x: 0, y: 0 }, guardHeld: false, sprintHeld: false, pressed: [] };

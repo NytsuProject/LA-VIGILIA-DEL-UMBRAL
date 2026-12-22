@@ -15,6 +15,22 @@ CHR-WATCHER-WALK-S,character,watcher,walk,S,6,256x256 PNG RGBA,P1,Locomoción,PE
 CHR-WATCHER-WALK-SW,character,watcher,walk,SW,6,256x256 PNG RGBA,P2,Locomoción,PENDIENTE
 CHR-WATCHER-WALK-W,character,watcher,walk,W,6,256x256 PNG RGBA,P1,Locomoción,PENDIENTE
 CHR-WATCHER-WALK-NW,character,watcher,walk,NW,6,256x256 PNG RGBA,P2,Locomoción,PENDIENTE
+CHR-WATCHER-SPRINT-N,character,watcher,sprint,N,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-SPRINT-NE,character,watcher,sprint,NE,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-SPRINT-E,character,watcher,sprint,E,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-SPRINT-SE,character,watcher,sprint,SE,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-SPRINT-S,character,watcher,sprint,S,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-SPRINT-SW,character,watcher,sprint,SW,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-SPRINT-W,character,watcher,sprint,W,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-SPRINT-NW,character,watcher,sprint,NW,6,256x256 PNG RGBA,P2,Correr (Shift); si falta se usa walk,PENDIENTE
+CHR-WATCHER-GUARD_WALK-N,character,watcher,guard_walk,N,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
+CHR-WATCHER-GUARD_WALK-NE,character,watcher,guard_walk,NE,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
+CHR-WATCHER-GUARD_WALK-E,character,watcher,guard_walk,E,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
+CHR-WATCHER-GUARD_WALK-SE,character,watcher,guard_walk,SE,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
+CHR-WATCHER-GUARD_WALK-S,character,watcher,guard_walk,S,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
+CHR-WATCHER-GUARD_WALK-SW,character,watcher,guard_walk,SW,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
+CHR-WATCHER-GUARD_WALK-W,character,watcher,guard_walk,W,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
+CHR-WATCHER-GUARD_WALK-NW,character,watcher,guard_walk,NW,4,256x256 PNG RGBA,P2,Paso en guardia; si falta se usa guard,PENDIENTE
 CHR-WATCHER-LIGHT_ATTACK-N,character,watcher,light_attack,N,6,256x256 PNG RGBA,P1,Ataque rápido,PENDIENTE
 CHR-WATCHER-LIGHT_ATTACK-NE,character,watcher,light_attack,NE,6,256x256 PNG RGBA,P2,Ataque rápido,PENDIENTE
 CHR-WATCHER-LIGHT_ATTACK-E,character,watcher,light_attack,E,6,256x256 PNG RGBA,P1,Ataque rápido,PENDIENTE

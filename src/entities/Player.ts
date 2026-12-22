@@ -1,26 +1,39 @@
 /**
- * Jugador (el Vigía): estados explícitos del GDD §7 + 'Tanido' para el lanzamiento de la
- * habilidad. No hay cancelación universal: un ataque compromete hasta el final de su
- * recuperación salvo la ventana de encadenado documentada en los datos.
+ * Jugador (el Vigía): estados explícitos del GDD §7 + 'Sprint' y 'Tanido'.
+ *
+ * No hay cancelación universal. Un ataque compromete startup y ventana activa; en la
+ * recuperación solo se puede cortar en las ventanas de `attacks.*.chain` y `attacks.*.cancel`.
+ * La esquiva solo admite ataque o guardia cuando termina el rodamiento (nunca otra esquiva).
+ * Reglas completas en docs/P2_MOVIMIENTO_Y_COMBATE.md.
  */
 import { attackPhase, type AttackPhase } from '../combat/attackPhase';
+import type { HitOutcome } from '../combat/DamageResolver';
+import { Health } from '../combat/Health';
 import type { Hitbox } from '../combat/Hitbox';
 import type { Hurtbox } from '../combat/Hurtbox';
-import { Health } from '../combat/Health';
-import type { HitOutcome } from '../combat/DamageResolver';
+import { Knockback } from '../combat/Knockback';
 import { Stamina } from '../combat/Stamina';
 import { Swing } from '../combat/Swing';
 import { StateMachine } from '../ai/StateMachine';
-import { degToRad, distance, length, normalize, scale, sub, ZERO, type Vec2 } from '../core/math';
-import type { PlayerAttackData, PlayerAttackId, PlayerData } from '../data/types';
-import { InputBuffer } from '../input/InputBuffer';
+import { add, degToRad, distance, length, normalize, scale, sub, ZERO, type Vec2 } from '../core/math';
+import type { CancelWindows, PlayerAttackData, PlayerAttackId, PlayerData } from '../data/types';
+import { InputBuffer, type BufferedAction } from '../input/InputBuffer';
 import type { ButtonAction, InputFrame } from '../input/InputMap';
-import { easeOutQuad, movementVelocity, screenDirectionToWorld } from '../movement/Movement';
+import {
+  approach,
+  easeOutQuad,
+  locomotionRate,
+  movementVelocity,
+  rollProgress,
+  screenDirectionToWorld,
+  type LocomotionRates,
+} from '../movement/Movement';
 import type { EventSink } from '../sim/events';
 
 export type PlayerState =
   | 'Idle'
   | 'Move'
+  | 'Sprint'
   | 'LightAttack'
   | 'HeavyAttack'
   | 'Dodge'
@@ -55,18 +68,31 @@ export interface PlayerStrike {
   attack: PlayerAttackData;
 }
 
+/** Origen del golpe recibido, para el retroceso. */
+export interface HitSource {
+  from: Vec2;
+  knockback: number;
+}
+
 const NO_STEP: PlayerStep = { displacement: ZERO, tanidoReleased: false, restCompleted: false };
 
 export class Player {
   pos: Vec2;
   prevPos: Vec2;
   facing: Vec2;
+  /** Velocidad de locomoción en curso (mundo, px/s). */
+  velocity: Vec2 = ZERO;
   readonly health: Health;
   readonly stamina: Stamina;
+  readonly knockback = new Knockback();
   readonly fsm = new StateMachine<PlayerState>('Idle');
   echo = 0;
   vialCharges: number;
   lockOn = false;
+  /** Distancia caminada o corrida desde que empezó la locomoción (sincroniza los pies). */
+  stride = 0;
+  /** Aliento agotado corriendo: hay que soltar Shift antes de volver a correr. */
+  sprintLocked = false;
   /** Dirección de la esquiva en curso (mundo). */
   dodgeDirection: Vec2 = ZERO;
   attack: { id: PlayerAttackId; swing: Swing } | null = null;
@@ -78,6 +104,7 @@ export class Player {
   private parryRearmMs = 0;
   private parrySucceeded = false;
   private tanidoFired = false;
+  private wantedSprint = false;
   private perfectDodgeSwing: number | null = null;
   private punishWindow: { swingId: number; remainingMs: number } | null = null;
 
@@ -107,9 +134,10 @@ export class Player {
     return this.health.isDead;
   }
 
-  /** i-frames: solo los primeros 120 ms de la esquiva. */
+  /** i-frames: ventana central de la esquiva, independiente de la animación. */
   get invulnerable(): boolean {
-    return this.fsm.state === 'Dodge' && this.fsm.time < this.data.dodge.iframesMs;
+    const { iframesStartMs, iframesEndMs } = this.data.dodge;
+    return this.fsm.state === 'Dodge' && this.fsm.time >= iframesStartMs && this.fsm.time < iframesEndMs;
   }
 
   get parryActive(): boolean {
@@ -124,8 +152,30 @@ export class Player {
     return this.attack ? attackPhase(this.fsm.time, this.data.attacks[this.attack.id]) : null;
   }
 
+  /** Guardia recibiendo un golpe (retroceso del bloqueo). */
+  get blockReacting(): boolean {
+    return this.fsm.state === 'Guard' && this.blockstunMs > 0;
+  }
+
   get punishWindowOpen(): boolean {
     return this.punishWindow !== null;
+  }
+
+  /** Acción pendiente en el buffer (depuración). */
+  get bufferedAction(): ButtonAction | null {
+    return this.buffer.current?.action ?? null;
+  }
+
+  /** ¿La recuperación del ataque en curso ya admite cortarla con esta acción? */
+  canCancelAttack(into: keyof CancelWindows): boolean {
+    if (!this.attack || !this.fsm.is('LightAttack', 'HeavyAttack')) return false;
+    const data = this.data.attacks[this.attack.id];
+    return this.fsm.time >= data.startupMs + data.activeMs + data.cancel[into];
+  }
+
+  /** La simulación informa del desplazamiento real (tras colisiones). */
+  trackStride(moved: number): void {
+    this.stride = this.fsm.is('Move', 'Sprint', 'Guard', 'ParryWindow') ? this.stride + moved : 0;
   }
 
   hurtbox(): Hurtbox {
@@ -145,11 +195,11 @@ export class Player {
   }
 
   /** Registra pulsaciones (también durante hitstop). Solo se conserva la última. */
-  queue(pressed: readonly ButtonAction[], ctx: PlayerContext): void {
+  queue(pressed: readonly ButtonAction[], ctx: PlayerContext, move: Vec2 = ZERO): void {
     if (this.fsm.state === 'Dead') return;
     for (const action of pressed) {
       if (action === 'lockOn') this.toggleLockOn(ctx);
-      else this.buffer.push(action, this.clock);
+      else this.buffer.push(action, this.clock, move);
     }
   }
 
@@ -158,13 +208,14 @@ export class Player {
     this.fsm.tick(dtMs);
     if (this.fsm.state === 'Dead') return NO_STEP;
     this.clock += dtMs;
-    this.stamina.update(dtMs);
     this.blockstunMs = Math.max(0, this.blockstunMs - dtMs);
     this.parryRearmMs = Math.max(0, this.parryRearmMs - dtMs);
     if (this.punishWindow) {
       this.punishWindow.remainingMs -= dtMs;
       if (this.punishWindow.remainingMs < 0) this.punishWindow = null;
     }
+    if (!input.sprintHeld) this.sprintLocked = false;
+    const moving = length(input.move) > 0;
 
     let tanidoReleased = false;
     let restCompleted = false;
@@ -176,7 +227,10 @@ export class Player {
         if (this.attackPhase === 'done') this.enterNeutral();
         break;
       case 'Dodge':
-        if (this.fsm.time >= this.data.dodge.durationMs + this.data.dodge.recoveryMs) this.endDodge();
+        if (this.fsm.time >= this.data.dodge.durationMs + this.data.dodge.recoveryMs) {
+          this.leaveDodge();
+          this.enterNeutral();
+        }
         break;
       case 'ParryWindow':
         if (this.fsm.time >= this.data.parry.windowMs) {
@@ -212,32 +266,61 @@ export class Player {
         }
         if (this.fsm.time >= this.data.tanido.startupMs + this.data.tanido.recoveryMs) this.enterNeutral();
         break;
+      case 'Sprint':
+        if (!input.sprintHeld || !moving) this.enterNeutral();
+        break;
       default:
         break;
     }
 
     // 2. Acción en buffer.
+    const pending = this.buffer.current;
     const buffered = this.buffer.peek(this.clock);
-    if (buffered && this.tryAction(buffered, input, ctx)) this.buffer.clear();
-
-    // 3. Estados neutrales según la entrada mantenida.
-    const moving = length(input.move) > 0;
-    if (this.fsm.is('Idle', 'Move')) {
-      if (input.guardHeld) this.fsm.go('Guard');
-      else if (moving && this.fsm.state === 'Idle') this.fsm.go('Move');
-      else if (!moving && this.fsm.state === 'Move') this.fsm.go('Idle');
+    if (buffered) {
+      if (this.tryAction(buffered, input, ctx)) this.buffer.clear();
+    } else if (pending && this.fsm.state === 'Sprint' && isOffensive(pending.action)) {
+      // Correr bloquea los ataques: se avisa en vez de tragarse la pulsación en silencio.
+      ctx.emit({ type: 'denied', reason: 'sprint' });
     }
 
+    // 3. La entrada mantenida corta la cola de la recuperación en sus ventanas.
+    if ((moving && this.canCancelAttack('move')) || (input.guardHeld && this.canCancelAttack('guard'))) {
+      this.enterNeutral();
+    } else if (input.guardHeld && this.fsm.state === 'Dodge' && this.fsm.time >= this.data.dodge.durationMs) {
+      this.leaveDodge();
+      this.enterNeutral();
+    }
+
+    // 4. Estados neutrales según la entrada mantenida.
+    const wantsSprint = input.sprintHeld && moving && this.fsm.is('Idle', 'Move', 'Sprint') && !input.guardHeld;
+    if (wantsSprint && !this.wantedSprint && !this.sprintLocked && !this.canSprint()) {
+      ctx.emit({ type: 'denied', reason: 'stamina' });
+    }
+    this.wantedSprint = wantsSprint;
+    if (this.fsm.is('Idle', 'Move', 'Sprint')) {
+      if (input.guardHeld) this.fsm.go('Guard');
+      else {
+        const next: PlayerState = !moving ? 'Idle' : wantsSprint && this.canSprint() ? 'Sprint' : 'Move';
+        if (next !== this.fsm.state) this.fsm.go(next);
+      }
+    }
+    if (this.fsm.state === 'Sprint') this.drainSprint(dtMs, ctx);
+
     this.updateLockOn(ctx);
-    const displacement = this.updateMovement(dtMs, input);
+    const displacement = add(this.updateMovement(dtMs, input), this.knockback.step(dtMs));
     this.updateFacing(input, ctx);
+    // Después de gastar: mientras se corre no hay regeneración.
+    this.stamina.update(dtMs);
 
     return { displacement, tanidoReleased, restCompleted };
   }
 
   /** Aplica el resultado de un golpe enemigo ya resuelto. */
-  receiveHit(outcome: HitOutcome, swingId: number, hitstunMs: number, ctx: PlayerContext): void {
+  receiveHit(outcome: HitOutcome, swingId: number, hitstunMs: number, ctx: PlayerContext, source?: HitSource): void {
     if (this.fsm.state === 'Dead') return;
+    const push = (scaleBy: number): void => {
+      if (source) this.knockback.apply(sub(this.pos, source.from), source.knockback * scaleBy, this.data.feel.knockbackMs);
+    };
     switch (outcome.kind) {
       case 'dodged':
         if (this.perfectDodgeSwing !== swingId) {
@@ -257,6 +340,8 @@ export class Player {
         this.stamina.drain(outcome.staminaCost);
         this.health.damage(outcome.damage);
         this.blockstunMs = this.data.guard.blockstunMs;
+        this.velocity = ZERO;
+        push(this.data.guard.knockbackScale);
         if (this.fsm.state !== 'Guard') this.fsm.go('Guard');
         ctx.emit({ type: 'block', at: this.pos });
         ctx.emit({ type: 'damage', target: 'player', amount: outcome.damage, at: this.pos, heavy: false });
@@ -265,12 +350,14 @@ export class Player {
         this.stamina.drain(outcome.staminaCost);
         this.health.damage(outcome.damage);
         this.stun('Stagger', this.data.guardBreak.staggerMs);
+        push(this.data.guardBreak.knockbackScale);
         ctx.emit({ type: 'guardBreak', at: this.pos });
         ctx.emit({ type: 'damage', target: 'player', amount: outcome.damage, at: this.pos, heavy: true });
         break;
       case 'hit':
         this.health.damage(outcome.damage);
         this.stun('Hitstun', hitstunMs);
+        push(1);
         ctx.emit({ type: 'damage', target: 'player', amount: outcome.damage, at: this.pos, heavy: true });
         break;
     }
@@ -292,12 +379,31 @@ export class Player {
     this.health.reset();
     this.stamina.reset();
     this.vialCharges = this.data.vial.charges;
+    this.sprintLocked = false;
+    this.velocity = ZERO;
+    this.knockback.clear();
+  }
+
+  private canSprint(): boolean {
+    if (this.sprintLocked) return false;
+    if (this.fsm.state === 'Sprint') return this.stamina.current > 0;
+    return this.stamina.current >= this.data.sprint.minStaminaToStart;
+  }
+
+  private drainSprint(dtMs: number, ctx: PlayerContext): void {
+    this.stamina.drain((this.data.stamina.costs.sprintPerSec * dtMs) / 1000);
+    if (this.stamina.current > 1e-9) return;
+    this.sprintLocked = this.data.sprint.requireRepressAfterExhaust;
+    this.fsm.go('Move');
+    ctx.emit({ type: 'exhausted', at: this.pos });
   }
 
   private die(ctx: PlayerContext): void {
     this.attack = null;
     this.buffer.clear();
     this.lockOn = false;
+    this.velocity = ZERO;
+    this.knockback.clear();
     this.fsm.go('Dead');
     ctx.emit({ type: 'death', actor: 'player', at: this.pos });
   }
@@ -307,6 +413,7 @@ export class Player {
     this.buffer.clear();
     this.punishWindow = null;
     this.perfectDodgeSwing = null;
+    this.velocity = ZERO;
     this.stunMs = ms;
     this.fsm.go(state);
   }
@@ -316,40 +423,47 @@ export class Player {
     this.fsm.go('Idle');
   }
 
-  private endDodge(): void {
-    if (this.perfectDodgeSwing !== null) {
-      this.punishWindow = { swingId: this.perfectDodgeSwing, remainingMs: this.data.echo.punishWindowMs };
-      this.perfectDodgeSwing = null;
-    }
-    this.enterNeutral();
+  /** Toda salida de la esquiva (normal o cortada) abre la ventana de castigo si fue perfecta. */
+  private leaveDodge(): void {
+    if (this.perfectDodgeSwing === null) return;
+    this.punishWindow = { swingId: this.perfectDodgeSwing, remainingMs: this.data.echo.punishWindowMs };
+    this.perfectDodgeSwing = null;
   }
 
   /** Devuelve true si la acción se consumió (ejecutada o rechazada por recursos). */
-  private tryAction(action: ButtonAction, input: InputFrame, ctx: PlayerContext): boolean {
-    const neutral = this.fsm.is('Idle', 'Move');
+  private tryAction(entry: BufferedAction, input: InputFrame, ctx: PlayerContext): boolean {
+    const { action } = entry;
+    const { costs } = this.data.stamina;
+    const sprinting = this.fsm.is('Sprint');
+    const neutral = this.fsm.is('Idle', 'Move', 'Sprint');
     const free = neutral || (this.fsm.is('Guard') && this.blockstunMs <= 0);
+    const rollEnded = this.fsm.state === 'Dodge' && this.fsm.time >= this.data.dodge.durationMs;
     switch (action) {
       case 'light':
       case 'heavy': {
-        const next = this.nextAttack(action, free);
+        if (sprinting) return false;
+        const next = this.nextAttack(action, free || rollEnded);
         if (!next) return false;
-        if (!this.stamina.trySpend(this.data.attacks[next].staminaCost)) {
+        if (!this.stamina.trySpend(costs[this.data.attacks[next].kind])) {
           ctx.emit({ type: 'denied', reason: 'stamina' });
           return true;
         }
+        if (rollEnded) this.leaveDodge();
         this.startAttack(next, input, ctx);
         return true;
       }
       case 'dodge':
-        if (!free) return false;
-        if (!this.stamina.trySpend(this.data.dodge.staminaCost)) {
+        if (!free && !this.canCancelAttack('dodge')) return false;
+        if (!this.stamina.trySpend(costs.dodge)) {
           ctx.emit({ type: 'denied', reason: 'stamina' });
           return true;
         }
-        this.startDodge(input, ctx);
+        this.startDodge(entry, input, ctx);
         return true;
       case 'guard':
-        if (!free) return false;
+        if (!free && !rollEnded && !this.canCancelAttack('guard')) return false;
+        if (rollEnded) this.leaveDodge();
+        this.attack = null;
         if (this.parryRearmMs <= 0) {
           this.parrySucceeded = false;
           this.fsm.go('ParryWindow');
@@ -358,7 +472,7 @@ export class Player {
         }
         return true;
       case 'tanido':
-        if (!free) return false;
+        if (!free || sprinting) return false;
         if (this.echo < this.data.tanido.cost) {
           ctx.emit({ type: 'denied', reason: 'echo' });
           return true;
@@ -394,16 +508,21 @@ export class Player {
   private startAttack(id: PlayerAttackId, input: InputFrame, ctx: PlayerContext): void {
     if (this.lockOn && ctx.targetPosition) this.faceTowards(ctx.targetPosition);
     else if (length(input.move) > 0) this.facing = screenDirectionToWorld(input.move);
+    // Solo se conserva la inercia hacia delante: el golpe frena sin resbalar de lado.
+    const forward = Math.max(0, this.velocity.x * this.facing.x + this.velocity.y * this.facing.y);
+    this.velocity = scale(this.facing, forward);
     const data = this.data.attacks[id];
     this.attack = { id, swing: new Swing() };
     this.fsm.go(data.kind === 'light' ? 'LightAttack' : 'HeavyAttack');
     ctx.emit({ type: 'playerAttack', attack: id, kind: data.kind, at: this.pos, facing: this.facing });
   }
 
-  private startDodge(input: InputFrame, ctx: PlayerContext): void {
-    const directed = length(input.move) > 0;
+  private startDodge(entry: BufferedAction, input: InputFrame, ctx: PlayerContext): void {
+    // Dirección mantenida ahora; si ya se soltó, la que había al pulsar.
+    const move = length(input.move) > 0 ? input.move : entry.move;
+    const directed = length(move) > 0;
     const neutralSign = this.data.dodge.neutralDirection === 'back' ? -1 : 1;
-    this.dodgeDirection = directed ? screenDirectionToWorld(input.move) : scale(this.facing, neutralSign);
+    this.dodgeDirection = directed ? screenDirectionToWorld(move) : scale(this.facing, neutralSign);
     if (this.lockOn && ctx.targetPosition) this.faceTowards(ctx.targetPosition);
     else if (directed) this.facing = this.dodgeDirection;
     this.attack = null;
@@ -413,39 +532,70 @@ export class Player {
   }
 
   private updateMovement(dtMs: number, input: InputFrame): Vec2 {
-    const { dodge, guard, moveSpeed, speedSpace } = this.data;
+    const { dodge, guard, sprint, moveSpeed, speedSpace } = this.data;
+    const walk = (factor: number): Vec2 => movementVelocity(input.move, moveSpeed * factor, speedSpace);
+    const accelerate = (target: Vec2): Vec2 => {
+      const rates: LocomotionRates = {
+        walkSpeed: length(movementVelocity(input.move, moveSpeed, speedSpace)) || moveSpeed,
+        accel: this.data.movement.accel,
+        decel: this.data.movement.decel,
+        sprintAccel: sprint.accel,
+        sprintDecel: sprint.decel,
+      };
+      this.velocity = approach(this.velocity, target, (locomotionRate(this.velocity, target, rates) * dtMs) / 1000);
+      return scale(this.velocity, dtMs / 1000);
+    };
+
     switch (this.fsm.state) {
       case 'Move':
-        return scale(movementVelocity(input.move, moveSpeed, speedSpace), dtMs / 1000);
+        return accelerate(walk(1));
+      case 'Sprint':
+        return accelerate(walk(sprint.speedMultiplier));
       case 'Guard':
-        return scale(movementVelocity(input.move, moveSpeed * guard.moveSpeedMultiplier, speedSpace), dtMs / 1000);
+        return accelerate(this.blockstunMs > 0 ? ZERO : walk(guard.moveSpeedMultiplier));
+      case 'ParryWindow':
+        return accelerate(walk(guard.moveSpeedMultiplier));
       case 'Dodge': {
         const t = this.fsm.time;
-        if (t > dodge.durationMs) return ZERO;
-        const from = easeOutQuad(Math.max(0, t - dtMs) / dodge.durationMs);
-        const to = easeOutQuad(t / dodge.durationMs);
-        return scale(this.dodgeDirection, dodge.distance * (to - from));
+        if (t > dodge.durationMs) return accelerate(walk(dodge.recoveryMoveMultiplier));
+        const from = rollProgress(Math.max(0, t - dtMs) / dodge.durationMs, dodge.easeOut);
+        const to = rollProgress(t / dodge.durationMs, dodge.easeOut);
+        const step = scale(this.dodgeDirection, dodge.distance * (to - from));
+        // La velocidad con la que termina el rodamiento se hereda (sin parón seco).
+        if (t > 0) this.velocity = scale(step, 1000 / dtMs);
+        return step;
       }
       case 'LightAttack':
-      case 'HeavyAttack': {
-        // Desplazamiento opcional durante la ventana activa (0 en el balance inicial).
-        const data = this.attack ? this.data.attacks[this.attack.id] : null;
-        if (!data || data.lungeDistance === 0 || this.attackPhase !== 'active') return ZERO;
-        return scale(this.facing, (data.lungeDistance * dtMs) / data.activeMs);
-      }
-      default:
+      case 'HeavyAttack':
+        return add(accelerate(ZERO), this.lunge(dtMs));
+      case 'Hitstun':
+      case 'Stagger':
+        this.velocity = ZERO;
         return ZERO;
+      default:
+        return accelerate(ZERO);
     }
   }
 
+  /** Paso corto hacia delante que empieza poco antes del impacto. */
+  private lunge(dtMs: number): Vec2 {
+    if (!this.attack) return ZERO;
+    const data = this.data.attacks[this.attack.id];
+    if (data.lungeDistance === 0) return ZERO;
+    const start = Math.max(0, data.startupMs - this.data.feel.lungeLeadMs);
+    const span = data.startupMs + data.activeMs - start;
+    const progress = (t: number): number => easeOutQuad((t - start) / span);
+    return scale(this.facing, data.lungeDistance * (progress(this.fsm.time) - progress(this.fsm.time - dtMs)));
+  }
+
   private updateFacing(input: InputFrame, ctx: PlayerContext): void {
-    if (this.lockOn && ctx.targetPosition && this.fsm.is('Idle', 'Move', 'Guard', 'ParryWindow', 'Dodge')) {
-      this.faceTowards(ctx.targetPosition);
+    const moving = length(input.move) > 0;
+    // Corriendo se mira hacia donde se corre, también con objetivo fijado.
+    if (this.lockOn && ctx.targetPosition && this.fsm.state !== 'Sprint') {
+      if (this.fsm.is('Idle', 'Move', 'Guard', 'ParryWindow', 'Dodge')) this.faceTowards(ctx.targetPosition);
       return;
     }
-    if (!this.lockOn && length(input.move) > 0 && this.fsm.is('Move', 'Guard')) {
-      this.facing = screenDirectionToWorld(input.move);
-    }
+    if (moving && this.fsm.is('Move', 'Guard', 'Sprint')) this.facing = screenDirectionToWorld(input.move);
   }
 
   private faceTowards(target: Vec2): void {
@@ -469,3 +619,5 @@ export class Player {
     }
   }
 }
+
+const isOffensive = (action: ButtonAction): boolean => action === 'light' || action === 'heavy' || action === 'tanido';

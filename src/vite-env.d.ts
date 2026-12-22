@@ -8,6 +8,8 @@ declare module 'virtual:asset-index' {
 
 /** Manija de QA (?qa=1 o ?bot=): solo lectura, para las pruebas e2e. */
 interface LvduQaHandle {
+  /** Para avanzar fotogramas a mano en capturas (game.loop.sleep + game.step). */
+  readonly game: import('phaser').Game;
   readonly sim: import('./sim/ArenaSim').ArenaSim;
   readonly paused: boolean;
   readonly debug: boolean;

@@ -47,23 +47,29 @@ describe('ataques', () => {
     expect(h.count('dodge')).toBe(0);
   });
 
-  it('una pulsación dentro de los 100 ms finales se ejecuta al terminar', () => {
+  it('una pulsación en los 120 ms previos a la ventana espera y se ejecuta', () => {
     const h = new Harness();
-    h.press('light').untilStateTime(440).press('dodge');
-    h.run(75);
+    // La esquiva puede cortar el ligero a partir de 160 + 80 + 100 = 340 ms.
+    h.press('light').untilStateTime(230).press('dodge');
+    h.untilStateTime(335);
+    expect(h.player.state).toBe('LightAttack');
+    h.run(5);
     expect(h.player.state).toBe('Dodge');
   });
 
   it('encadena ligero → ligero → ligero solo en la ventana documentada, pagando Aliento', () => {
     const h = new Harness();
-    h.press('light').untilStateTime(340).press('light');
+    // La cadena abre a 160 + 80 + 90 = 330 ms: una pulsación a 230 ms ya queda guardada.
+    h.press('light').untilStateTime(230).press('light');
     h.until(() => h.count('playerAttack') === 2);
     expect(h.player.attack?.id).toBe('light2');
     expect(h.player.stateTime).toBe(0);
-    h.untilStateTime(340).press('light');
-    h.until(() => h.count('playerAttack') === 3);
+    h.untilStateTime(360).press('light');
     expect(h.player.attack?.id).toBe('light3');
     expect(h.player.stamina.current).toBeCloseTo(100 - 14 * 3, 0);
+    // El tercero no encadena: el siguiente golpe espera a terminar.
+    h.untilStateTime(400).press('light').run(5);
+    expect(h.count('playerAttack')).toBe(3);
   });
 
   it('una pulsación demasiado temprana caduca (no se apilan acciones)', () => {
@@ -90,34 +96,52 @@ describe('ataques', () => {
 });
 
 describe('esquiva', () => {
-  it('dura 360 + 120 ms, recorre ~96 px y cuesta 24', () => {
-    const h = new Harness({});
+  it('dura 420 + 80 ms, recorre ~140 px y cuesta 24', () => {
+    const h = new Harness();
     h.warden.pos = { x: 1000, y: 0 };
     const start = h.player.pos;
     h.holdMove(-1, 0).press('dodge').holdMove(0, 0);
     expect(h.player.stamina.current).toBe(76);
-    h.run(355);
+    h.run(495);
     expect(h.player.state).toBe('Dodge');
-    h.run(125);
+    h.run(5);
     expect(h.player.state).toBe('Idle');
-    expect(Math.hypot(h.player.pos.x - start.x, h.player.pos.y - start.y)).toBeCloseTo(96, 0);
+    const travelled = Math.hypot(h.player.pos.x - start.x, h.player.pos.y - start.y);
+    expect(travelled).toBeGreaterThanOrEqual(140);
+    expect(travelled).toBeLessThan(145);
   });
 
-  it('los i-frames duran solo los primeros 120 ms', () => {
+  it('los i-frames son centrales: de 80 a 280 ms', () => {
     const h = new Harness();
     h.press('dodge');
+    expect(h.player.invulnerable).toBe(false);
+    h.run(75);
+    expect(h.player.invulnerable).toBe(false);
+    h.run(5);
     expect(h.player.invulnerable).toBe(true);
-    h.run(115);
+    h.run(195);
     expect(h.player.invulnerable).toBe(true);
     h.run(5);
     expect(h.player.invulnerable).toBe(false);
     expect(h.player.state).toBe('Dodge');
   });
 
-  it('sin dirección retrocede', () => {
+  it('sin dirección rueda hacia donde mira', () => {
     const h = new Harness();
-    h.press('dodge').run(480);
-    expect(h.player.pos.x).toBeLessThan(-90);
+    h.warden.pos = { x: 1000, y: 0 };
+    h.press('dodge').run(500);
+    expect(h.player.pos.x).toBeGreaterThan(135);
+    expect(Math.abs(h.player.pos.y)).toBeLessThan(1e-6);
+  });
+
+  it('usa la dirección mantenida al pulsar aunque se suelte antes de ejecutarse', () => {
+    const h = new Harness();
+    h.warden.pos = { x: 1000, y: 0 };
+    h.press('light').untilStateTime(300);
+    h.holdMove(-2, -1).press('dodge').holdMove(0, 0);
+    h.until(() => h.player.state === 'Dodge');
+    h.run(500);
+    expect(h.player.pos.x).toBeLessThan(-100);
   });
 });
 
@@ -185,10 +209,10 @@ describe('defensa', () => {
 
   it('una esquiva perfecta evita el golpe y permite castigar por +10 Eco', () => {
     const h = new Harness();
-    // Los 120 ms de i-frames cubren los 120 ms activos del corte.
-    h.forceAttack('slash').run(impactAt - 5);
+    // Pulsando 85 ms antes del impacto, los i-frames (80–280 ms) cubren los 120 ms activos.
+    h.forceAttack('slash').run(impactAt - 85);
     // (2, 1) en pantalla apunta al enemigo (+x del mundo).
-    h.holdMove(2, 1).press('dodge').holdMove(0, 0).run(120);
+    h.holdMove(2, 1).press('dodge').holdMove(0, 0).run(210);
     expect(h.count('perfectDodge')).toBe(1);
     expect(h.player.health.current).toBe(100);
     h.until(() => h.player.state === 'Idle');
@@ -198,25 +222,29 @@ describe('defensa', () => {
     expect(h.player.echo).toBe(10);
   });
 
-  it('esquivar hacia atrás saca del alcance aunque los i-frames terminen', () => {
+  it('rodar hacia atrás saca del alcance aunque los i-frames ya hayan terminado', () => {
     const h = new Harness();
-    h.forceAttack('slash').run(impactAt - 40);
-    h.press('dodge').run(400);
+    h.forceAttack('slash').run(impactAt - 300);
+    // (-2, -1) en pantalla se aleja del enemigo (-x del mundo).
+    h.holdMove(-2, -1).press('dodge').holdMove(0, 0).run(500);
+    expect(h.count('perfectDodge')).toBe(0);
     expect(h.player.health.current).toBe(100);
   });
 
   it('si el golpe sigue activo al acabar los i-frames, alcanza', () => {
     const h = new Harness();
-    h.forceAttack('slash').run(impactAt - 40);
-    h.holdMove(1, 0).press('dodge').holdMove(0, 0).run(200);
+    // Los i-frames terminan en mitad de la ventana activa (500–620 ms).
+    h.forceAttack('slash').run(impactAt - 200);
+    h.holdMove(2, 1).press('dodge').holdMove(0, 0).run(400);
     expect(h.count('perfectDodge')).toBe(1);
     expect(h.player.health.current).toBe(82);
   });
 
   it('esquivar demasiado pronto no evita el golpe (no hay invulnerabilidad total)', () => {
     const h = new Harness();
-    h.forceAttack('slash').run(impactAt - 250);
-    h.holdMove(1, 0).press('dodge').holdMove(0, 0).run(400);
+    h.forceAttack('slash').run(impactAt - 400);
+    h.holdMove(2, 1).press('dodge').holdMove(0, 0).run(600);
+    expect(h.count('perfectDodge')).toBe(0);
     expect(h.player.health.current).toBe(82);
   });
 });
@@ -298,7 +326,7 @@ describe('muerte y reinicio', () => {
     expect(h.player.pos.x).toBe(x);
     expect(h.count('playerAttack')).toBe(0);
     // El reloj del estado avanza para que la animación de muerte progrese.
-    expect(playerFrame(h.player, 0).index).toBeGreaterThan(0);
+    expect(playerFrame(h.player).index).toBeGreaterThan(0);
     h.sim.restart();
     expect(h.sim.status).toBe('fighting');
     expect([h.player.health.current, h.player.stamina.current, h.player.echo, h.player.vialCharges]).toEqual([100, 100, 0, 3]);
@@ -313,7 +341,7 @@ describe('muerte y reinicio', () => {
     expect(h.sim.status).toBe('won');
     expect(h.count('death', (e) => e.actor === 'warden')).toBe(1);
     h.run(DEATH_ANIM_MS);
-    expect(wardenFrame(h.warden, 0).index).toBe(WARDEN_ANIMS.death - 1);
+    expect(wardenFrame(h.warden).index).toBe(WARDEN_ANIMS.death - 1);
   });
 });
 

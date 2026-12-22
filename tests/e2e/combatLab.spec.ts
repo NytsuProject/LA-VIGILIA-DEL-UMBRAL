@@ -94,6 +94,34 @@ test('J, K, ratón, Espacio y L ejecutan ataques, esquiva y guardia', async ({ p
   expect(problems).toEqual([]);
 });
 
+test('Shift corre, Tab fija objetivo y perder el foco no deja teclas pegadas', async ({ page }) => {
+  const problems = collectProblems(page);
+  await enterFromMenu(page);
+  const info = () =>
+    page.evaluate(() => {
+      const { sim: s, paused } = window.__lvdu!;
+      return { state: s.player.state, lockOn: s.player.lockOn, stamina: s.player.stamina.current, paused };
+    });
+
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => (await info()).lockOn).toBe(true);
+  // El foco sigue en el juego: la siguiente tecla llega.
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.down('KeyS');
+  await expect.poll(async () => (await info()).state).toBe('Sprint');
+  await expect.poll(async () => (await info()).stamina).toBeLessThan(100);
+
+  // Pérdida de foco con Shift y S pulsadas: pausa y suelta todo.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(async () => (await info()).paused).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await info()).paused).toBe(false);
+  await expect.poll(async () => (await info()).state).toBe('Idle');
+  await page.keyboard.up('KeyS');
+  await page.keyboard.up('ShiftLeft');
+  expect(problems).toEqual([]);
+});
+
 test('Esc pausa la simulación y la reanuda', async ({ page }) => {
   await enterFromMenu(page);
   await page.keyboard.press('Escape');

@@ -88,9 +88,15 @@ export class HUD {
     ]);
   }
 
+  /** Aliento agotado corriendo: parpadea la barra (el texto ya aparece junto al Vigía). */
+  flashStamina(): void {
+    this.stamina.flash();
+  }
+
   /** Aviso breve cuando una acción se rechaza por falta de recursos. */
-  deny(reason: 'stamina' | 'echo' | 'vial' | 'fullHealth'): void {
+  deny(reason: 'stamina' | 'echo' | 'vial' | 'fullHealth' | 'sprint'): void {
     const messages = {
+      sprint: 'Suelta Shift para atacar',
       stamina: 'Sin Aliento',
       echo: 'Eco insuficiente',
       vial: 'Vial vacío',

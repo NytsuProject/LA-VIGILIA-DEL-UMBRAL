@@ -52,8 +52,8 @@ export class EffectsView {
     this.flare('vfx_combat_parry_spark', at, scale, 240);
   }
 
-  dust(at: Vec2): void {
-    this.flare('vfx_combat_dodge_dust', at, 0.9, 320, 1.5);
+  dust(at: Vec2, scale = 0.9): void {
+    this.flare('vfx_combat_dodge_dust', at, scale, 320, scale * 1.65);
   }
 
   pulse(at: Vec2, radius: number): void {

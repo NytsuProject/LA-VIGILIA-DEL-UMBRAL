@@ -41,6 +41,30 @@ describe('KeyboardMouseController', () => {
     expect(second.guardHeld).toBe(false);
   });
 
+  it('Shift es correr mantenido y no genera pulsaciones', () => {
+    const controller = new KeyboardMouseController();
+    press(controller, 'ShiftLeft');
+    press(controller, 'KeyW');
+    expect(controller.frame()).toMatchObject({ sprintHeld: true, pressed: [] });
+    controller.keyUp({ code: 'ShiftLeft', shiftKey: false });
+    expect(controller.frame().sprintHeld).toBe(false);
+  });
+
+  it('un keyup de Shift perdido no deja el sprint pegado', () => {
+    const controller = new KeyboardMouseController();
+    press(controller, 'ShiftRight');
+    controller.keyDown({ code: 'KeyA', shiftKey: false });
+    expect(controller.frame().sprintHeld).toBe(false);
+  });
+
+  it('Tab fija objetivo (también con Shift) sin mover el foco del navegador', () => {
+    const controller = new KeyboardMouseController();
+    let prevented = 0;
+    controller.keyDown({ code: 'Tab', shiftKey: true, preventDefault: () => (prevented += 1) });
+    expect(prevented).toBe(1);
+    expect(controller.frame().pressed).toEqual(['lockOn']);
+  });
+
   it('pausa y depuración van por el canal de sistema, no a la simulación', () => {
     const controller = new KeyboardMouseController();
     press(controller, 'Escape');
@@ -68,7 +92,7 @@ describe('KeyboardMouseController', () => {
     keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyA' }));
     keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Space' }));
     keys.dispatchEvent(new Event('blur'));
-    expect(controller.frame()).toEqual({ move: { x: 0, y: 0 }, guardHeld: false, pressed: [] });
+    expect(controller.frame()).toEqual({ move: { x: 0, y: 0 }, guardHeld: false, sprintHeld: false, pressed: [] });
     controller.detach();
     keys.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyA' }));
     expect(controller.frame().move).toEqual({ x: 0, y: 0 });

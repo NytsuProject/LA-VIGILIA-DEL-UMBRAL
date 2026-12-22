@@ -4,6 +4,7 @@
  */
 import type { Hitbox } from '../combat/Hitbox';
 import type { Hurtbox } from '../combat/Hurtbox';
+import { Knockback } from '../combat/Knockback';
 import { Health } from '../combat/Health';
 import { Poise } from '../combat/Poise';
 import { Swing } from '../combat/Swing';
@@ -25,6 +26,12 @@ export type WardenState =
   | 'Stagger'
   | 'Dead';
 
+export interface Push {
+  direction: Vec2;
+  distance: number;
+  durationMs: number;
+}
+
 export interface WardenStrike {
   hitbox: Hitbox;
   swing: Swing;
@@ -38,6 +45,7 @@ export class ChalkWarden {
   facing: Vec2;
   readonly health: Health;
   readonly poise: Poise;
+  readonly knockback = new Knockback();
   readonly fsm = new StateMachine<WardenState>('Dormant');
   attack: { id: EnemyAttackId; swing: Swing } | null = null;
   readonly cooldowns: Record<EnemyAttackId, number> = { slash: 0, thrust: 0 };
@@ -123,14 +131,17 @@ export class ChalkWarden {
   }
 
   /** Golpe del jugador. Devuelve true si rompió el Temple. */
-  takeHit(damage: number, temple: number, emit: EventSink): boolean {
+  takeHit(damage: number, temple: number, emit: EventSink, push?: Push): boolean {
     if (this.isDead) return false;
     this.health.damage(damage);
     if (this.health.isDead) {
       this.die(emit);
       return false;
     }
-    if (this.applyPressure(temple, emit)) return true;
+    const broke = this.applyPressure(temple, emit);
+    // Comprometido en un ataque no retrocede: su alcance y geometría no cambian.
+    if (push && !this.isCommitted) this.knockback.apply(push.direction, push.distance, push.durationMs);
+    if (broke) return true;
     const flinchable = !this.isCommitted && this.fsm.state !== 'Stagger' && this.flinchImmunityMs <= 0;
     if (flinchable) {
       this.flinchImmunityMs = this.data.flinchImmunityMs;
@@ -140,10 +151,11 @@ export class ChalkWarden {
   }
 
   /** Parry del jugador: corta el ataque, abre una recuperación larga y suma Temple. */
-  parried(emit: EventSink): void {
+  parried(emit: EventSink, push?: Push): void {
     if (this.isDead) return;
     this.consecutiveBlocks = 0;
     this.beginRecovery(this.data.parriedRecoveryMs);
+    if (push) this.knockback.apply(push.direction, push.distance, push.durationMs);
     this.applyPressure(this.data.poise.parryGain, emit);
   }
 

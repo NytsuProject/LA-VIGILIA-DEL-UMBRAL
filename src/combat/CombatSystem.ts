@@ -2,7 +2,7 @@
  * Único punto donde se resuelve daño. Un swing alcanza a cada objetivo como máximo una vez.
  * Devuelve el hitstop (ms) que debe aplicar la simulación.
  */
-import { angleBetween, distance, sub } from '../core/math';
+import { angleBetween, distance, sub as subtract } from '../core/math';
 import type { ChalkWarden, WardenStrike } from '../entities/ChalkWarden';
 import type { Player, PlayerContext, PlayerStrike } from '../entities/Player';
 import type { EventSink } from '../sim/events';
@@ -45,29 +45,36 @@ export class CombatSystem {
   }
 
   private applyEnemyStrike(player: Player, warden: ChalkWarden, strike: WardenStrike, ctx: PlayerContext): number {
-    const { guard, parry, feedback } = player.data;
+    const { guard, parry, stamina, feel } = player.data;
     const outcome = resolveDefense(
       {
         invulnerable: player.invulnerable,
         parryActive: player.parryActive,
         guardActive: player.guardActive,
-        angleToAttacker: angleBetween(player.facing, sub(warden.pos, player.pos)),
+        angleToAttacker: angleBetween(player.facing, subtract(warden.pos, player.pos)),
         stamina: player.stamina.current,
       },
       { damage: strike.attack.damage, guardCost: strike.attack.guardCost },
-      { guardArcDeg: guard.arcDeg, damageReduction: guard.damageReduction, parryStaminaCost: parry.staminaCost },
+      { guardArcDeg: guard.arcDeg, damageReduction: guard.damageReduction, parryStaminaCost: stamina.costs.parry },
     );
     // Una esquiva no "consume" el swing: si sigue activo tras los i-frames, puede alcanzar.
     if (outcome.kind !== 'dodged') strike.swing.markResolved('player');
-    player.receiveHit(outcome, strike.swing.id, strike.attack.hitstunMs, ctx);
+    player.receiveHit(outcome, strike.swing.id, strike.attack.hitstunMs, ctx, {
+      from: warden.pos,
+      knockback: strike.attack.knockback,
+    });
 
     switch (outcome.kind) {
       case 'parried':
-        warden.parried(ctx.emit);
-        return parry.hitstopMs;
+        warden.parried(ctx.emit, {
+          direction: subtract(warden.pos, player.pos),
+          distance: parry.knockback,
+          durationMs: feel.knockbackMs,
+        });
+        return feel.hitstopMs.parry;
       case 'blocked':
         warden.consecutiveBlocks += 1;
-        return feedback.blockHitstopMs;
+        return feel.hitstopMs.block;
       case 'dodged':
         warden.consecutiveBlocks = 0;
         return 0;
@@ -80,13 +87,18 @@ export class CombatSystem {
   private applyPlayerStrike(player: Player, warden: ChalkWarden, strike: PlayerStrike, emit: EventSink): number {
     strike.swing.markResolved('warden');
     const punishedSwing = warden.state === 'Recovery' ? warden.attack?.swing.id : undefined;
-    const { damage, temple, hitstopMs, kind } = strike.attack;
+    const { damage, temple, knockback, kind } = strike.attack;
+    const { feel } = player.data;
     emit({ type: 'damage', target: 'warden', amount: damage, at: warden.pos, heavy: kind === 'heavy' });
-    warden.takeHit(damage, temple, emit);
+    warden.takeHit(damage, temple, emit, {
+      direction: subtract(warden.pos, player.pos),
+      distance: knockback,
+      durationMs: feel.knockbackMs,
+    });
     if (punishedSwing !== undefined && player.consumePunish(punishedSwing)) {
       player.gainEcho(player.data.echo.perPerfectPunish);
       emit({ type: 'punishBonus', amount: player.data.echo.perPerfectPunish, at: player.pos });
     }
-    return hitstopMs;
+    return feel.hitstopMs[kind];
   }
 }

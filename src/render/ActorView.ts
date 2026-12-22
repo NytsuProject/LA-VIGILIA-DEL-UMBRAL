@@ -10,6 +10,9 @@ import { DEPTH, depthForFeet } from '../world/DepthSorter';
 import { cardinalFor, sectorFromScreenVector, type Cardinal } from '../world/Direction';
 import { PLACEHOLDER_ATLAS } from './textures';
 
+/** Si falta el arte final de una animación, se usa este antes que el placeholder. */
+const ANIM_FALLBACK: Readonly<Record<string, string>> = { sprint: 'walk', guard_walk: 'guard' };
+
 export class ActorView {
   readonly sprite: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Ellipse;
@@ -59,15 +62,24 @@ export class ActorView {
   }
 
   private applyFrame(facingOnScreen: Vec2, anim: string, index: number): void {
-    const { textures } = this.scene;
-    const exact = frameName(this.entity, anim, sectorFromScreenVector(facingOnScreen), index);
-    const cardinal = frameName(this.entity, anim, this.direction, index);
-    const real = textures.exists(exact) ? exact : textures.exists(cardinal) ? cardinal : null;
+    const fallback = ANIM_FALLBACK[anim];
+    const real =
+      this.finalFrame(facingOnScreen, anim, index) ??
+      (fallback ? this.finalFrame(facingOnScreen, fallback, fallback === 'guard' ? 0 : index) : null);
     if (real) {
       this.sprite.setTexture(real);
       this.sprite.setScale(CHARACTER_CANVAS_PX / this.sprite.height);
     } else {
-      this.sprite.setTexture(PLACEHOLDER_ATLAS[this.entity], cardinal).setScale(1);
+      this.sprite.setTexture(PLACEHOLDER_ATLAS[this.entity], frameName(this.entity, anim, this.direction, index)).setScale(1);
     }
+  }
+
+  /** PNG final del fotograma (8 direcciones si las hay; si no, cardinal) o null. */
+  private finalFrame(facingOnScreen: Vec2, anim: string, index: number): string | null {
+    const { textures } = this.scene;
+    const exact = frameName(this.entity, anim, sectorFromScreenVector(facingOnScreen), index);
+    if (textures.exists(exact)) return exact;
+    const cardinal = frameName(this.entity, anim, this.direction, index);
+    return textures.exists(cardinal) ? cardinal : null;
   }
 }

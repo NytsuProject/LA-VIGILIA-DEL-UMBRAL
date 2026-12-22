@@ -7,6 +7,8 @@ import type { Direction8 } from '../world/Direction';
 export const WATCHER_ANIMS = {
   idle: 4,
   walk: 6,
+  sprint: 6,
+  guard_walk: 4,
   light_attack: 6,
   heavy_attack: 8,
   dodge: 6,
