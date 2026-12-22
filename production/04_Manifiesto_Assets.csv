@@ -1,0 +1,195 @@
+﻿asset_id,category,entity,asset_name,direction,frame_count,target_format_size,priority,purpose,status
+CHR-WATCHER-IDLE-N,character,watcher,idle,N,4,256x256 PNG RGBA,P1,Bucle neutral,PENDIENTE
+CHR-WATCHER-IDLE-NE,character,watcher,idle,NE,4,256x256 PNG RGBA,P2,Bucle neutral,PENDIENTE
+CHR-WATCHER-IDLE-E,character,watcher,idle,E,4,256x256 PNG RGBA,P1,Bucle neutral,PENDIENTE
+CHR-WATCHER-IDLE-SE,character,watcher,idle,SE,4,256x256 PNG RGBA,P2,Bucle neutral,PENDIENTE
+CHR-WATCHER-IDLE-S,character,watcher,idle,S,4,256x256 PNG RGBA,P1,Bucle neutral,PENDIENTE
+CHR-WATCHER-IDLE-SW,character,watcher,idle,SW,4,256x256 PNG RGBA,P2,Bucle neutral,PENDIENTE
+CHR-WATCHER-IDLE-W,character,watcher,idle,W,4,256x256 PNG RGBA,P1,Bucle neutral,PENDIENTE
+CHR-WATCHER-IDLE-NW,character,watcher,idle,NW,4,256x256 PNG RGBA,P2,Bucle neutral,PENDIENTE
+CHR-WATCHER-WALK-N,character,watcher,walk,N,6,256x256 PNG RGBA,P1,Locomoción,PENDIENTE
+CHR-WATCHER-WALK-NE,character,watcher,walk,NE,6,256x256 PNG RGBA,P2,Locomoción,PENDIENTE
+CHR-WATCHER-WALK-E,character,watcher,walk,E,6,256x256 PNG RGBA,P1,Locomoción,PENDIENTE
+CHR-WATCHER-WALK-SE,character,watcher,walk,SE,6,256x256 PNG RGBA,P2,Locomoción,PENDIENTE
+CHR-WATCHER-WALK-S,character,watcher,walk,S,6,256x256 PNG RGBA,P1,Locomoción,PENDIENTE
+CHR-WATCHER-WALK-SW,character,watcher,walk,SW,6,256x256 PNG RGBA,P2,Locomoción,PENDIENTE
+CHR-WATCHER-WALK-W,character,watcher,walk,W,6,256x256 PNG RGBA,P1,Locomoción,PENDIENTE
+CHR-WATCHER-WALK-NW,character,watcher,walk,NW,6,256x256 PNG RGBA,P2,Locomoción,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-N,character,watcher,light_attack,N,6,256x256 PNG RGBA,P1,Ataque rápido,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-NE,character,watcher,light_attack,NE,6,256x256 PNG RGBA,P2,Ataque rápido,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-E,character,watcher,light_attack,E,6,256x256 PNG RGBA,P1,Ataque rápido,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-SE,character,watcher,light_attack,SE,6,256x256 PNG RGBA,P2,Ataque rápido,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-S,character,watcher,light_attack,S,6,256x256 PNG RGBA,P1,Ataque rápido,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-SW,character,watcher,light_attack,SW,6,256x256 PNG RGBA,P2,Ataque rápido,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-W,character,watcher,light_attack,W,6,256x256 PNG RGBA,P1,Ataque rápido,PENDIENTE
+CHR-WATCHER-LIGHT_ATTACK-NW,character,watcher,light_attack,NW,6,256x256 PNG RGBA,P2,Ataque rápido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-N,character,watcher,heavy_attack,N,8,256x256 PNG RGBA,P1,Ataque comprometido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-NE,character,watcher,heavy_attack,NE,8,256x256 PNG RGBA,P2,Ataque comprometido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-E,character,watcher,heavy_attack,E,8,256x256 PNG RGBA,P1,Ataque comprometido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-SE,character,watcher,heavy_attack,SE,8,256x256 PNG RGBA,P2,Ataque comprometido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-S,character,watcher,heavy_attack,S,8,256x256 PNG RGBA,P1,Ataque comprometido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-SW,character,watcher,heavy_attack,SW,8,256x256 PNG RGBA,P2,Ataque comprometido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-W,character,watcher,heavy_attack,W,8,256x256 PNG RGBA,P1,Ataque comprometido,PENDIENTE
+CHR-WATCHER-HEAVY_ATTACK-NW,character,watcher,heavy_attack,NW,8,256x256 PNG RGBA,P2,Ataque comprometido,PENDIENTE
+CHR-WATCHER-DODGE-N,character,watcher,dodge,N,6,256x256 PNG RGBA,P1,Esquiva,PENDIENTE
+CHR-WATCHER-DODGE-NE,character,watcher,dodge,NE,6,256x256 PNG RGBA,P2,Esquiva,PENDIENTE
+CHR-WATCHER-DODGE-E,character,watcher,dodge,E,6,256x256 PNG RGBA,P1,Esquiva,PENDIENTE
+CHR-WATCHER-DODGE-SE,character,watcher,dodge,SE,6,256x256 PNG RGBA,P2,Esquiva,PENDIENTE
+CHR-WATCHER-DODGE-S,character,watcher,dodge,S,6,256x256 PNG RGBA,P1,Esquiva,PENDIENTE
+CHR-WATCHER-DODGE-SW,character,watcher,dodge,SW,6,256x256 PNG RGBA,P2,Esquiva,PENDIENTE
+CHR-WATCHER-DODGE-W,character,watcher,dodge,W,6,256x256 PNG RGBA,P1,Esquiva,PENDIENTE
+CHR-WATCHER-DODGE-NW,character,watcher,dodge,NW,6,256x256 PNG RGBA,P2,Esquiva,PENDIENTE
+CHR-WATCHER-GUARD-N,character,watcher,guard,N,2,256x256 PNG RGBA,P1,Guardia,PENDIENTE
+CHR-WATCHER-GUARD-NE,character,watcher,guard,NE,2,256x256 PNG RGBA,P2,Guardia,PENDIENTE
+CHR-WATCHER-GUARD-E,character,watcher,guard,E,2,256x256 PNG RGBA,P1,Guardia,PENDIENTE
+CHR-WATCHER-GUARD-SE,character,watcher,guard,SE,2,256x256 PNG RGBA,P2,Guardia,PENDIENTE
+CHR-WATCHER-GUARD-S,character,watcher,guard,S,2,256x256 PNG RGBA,P1,Guardia,PENDIENTE
+CHR-WATCHER-GUARD-SW,character,watcher,guard,SW,2,256x256 PNG RGBA,P2,Guardia,PENDIENTE
+CHR-WATCHER-GUARD-W,character,watcher,guard,W,2,256x256 PNG RGBA,P1,Guardia,PENDIENTE
+CHR-WATCHER-GUARD-NW,character,watcher,guard,NW,2,256x256 PNG RGBA,P2,Guardia,PENDIENTE
+CHR-WATCHER-PARRY-N,character,watcher,parry,N,2,256x256 PNG RGBA,P1,Desvío perfecto,PENDIENTE
+CHR-WATCHER-PARRY-NE,character,watcher,parry,NE,2,256x256 PNG RGBA,P2,Desvío perfecto,PENDIENTE
+CHR-WATCHER-PARRY-E,character,watcher,parry,E,2,256x256 PNG RGBA,P1,Desvío perfecto,PENDIENTE
+CHR-WATCHER-PARRY-SE,character,watcher,parry,SE,2,256x256 PNG RGBA,P2,Desvío perfecto,PENDIENTE
+CHR-WATCHER-PARRY-S,character,watcher,parry,S,2,256x256 PNG RGBA,P1,Desvío perfecto,PENDIENTE
+CHR-WATCHER-PARRY-SW,character,watcher,parry,SW,2,256x256 PNG RGBA,P2,Desvío perfecto,PENDIENTE
+CHR-WATCHER-PARRY-W,character,watcher,parry,W,2,256x256 PNG RGBA,P1,Desvío perfecto,PENDIENTE
+CHR-WATCHER-PARRY-NW,character,watcher,parry,NW,2,256x256 PNG RGBA,P2,Desvío perfecto,PENDIENTE
+CHR-WATCHER-HIT-N,character,watcher,hit,N,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+CHR-WATCHER-HIT-NE,character,watcher,hit,NE,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+CHR-WATCHER-HIT-E,character,watcher,hit,E,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+CHR-WATCHER-HIT-SE,character,watcher,hit,SE,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+CHR-WATCHER-HIT-S,character,watcher,hit,S,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+CHR-WATCHER-HIT-SW,character,watcher,hit,SW,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+CHR-WATCHER-HIT-W,character,watcher,hit,W,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+CHR-WATCHER-HIT-NW,character,watcher,hit,NW,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+CHR-WATCHER-DEATH-N,character,watcher,death,N,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-DEATH-NE,character,watcher,death,NE,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-DEATH-E,character,watcher,death,E,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-DEATH-SE,character,watcher,death,SE,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-DEATH-S,character,watcher,death,S,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-DEATH-SW,character,watcher,death,SW,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-DEATH-W,character,watcher,death,W,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-DEATH-NW,character,watcher,death,NW,6,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+CHR-WATCHER-HEAL-N,character,watcher,heal,N,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+CHR-WATCHER-HEAL-NE,character,watcher,heal,NE,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+CHR-WATCHER-HEAL-E,character,watcher,heal,E,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+CHR-WATCHER-HEAL-SE,character,watcher,heal,SE,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+CHR-WATCHER-HEAL-S,character,watcher,heal,S,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+CHR-WATCHER-HEAL-SW,character,watcher,heal,SW,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+CHR-WATCHER-HEAL-W,character,watcher,heal,W,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+CHR-WATCHER-HEAL-NW,character,watcher,heal,NW,6,256x256 PNG RGBA,P2,Uso de Vial,PENDIENTE
+ENM-CHALKWARDEN-IDLE-N,enemy,chalk_warden,idle,N,3,256x256 PNG RGBA,P1,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-IDLE-NE,enemy,chalk_warden,idle,NE,3,256x256 PNG RGBA,P2,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-IDLE-E,enemy,chalk_warden,idle,E,3,256x256 PNG RGBA,P1,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-IDLE-SE,enemy,chalk_warden,idle,SE,3,256x256 PNG RGBA,P2,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-IDLE-S,enemy,chalk_warden,idle,S,3,256x256 PNG RGBA,P1,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-IDLE-SW,enemy,chalk_warden,idle,SW,3,256x256 PNG RGBA,P2,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-IDLE-W,enemy,chalk_warden,idle,W,3,256x256 PNG RGBA,P1,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-IDLE-NW,enemy,chalk_warden,idle,NW,3,256x256 PNG RGBA,P2,Espera / alerta,PENDIENTE
+ENM-CHALKWARDEN-WALK-N,enemy,chalk_warden,walk,N,4,256x256 PNG RGBA,P1,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-WALK-NE,enemy,chalk_warden,walk,NE,4,256x256 PNG RGBA,P2,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-WALK-E,enemy,chalk_warden,walk,E,4,256x256 PNG RGBA,P1,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-WALK-SE,enemy,chalk_warden,walk,SE,4,256x256 PNG RGBA,P2,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-WALK-S,enemy,chalk_warden,walk,S,4,256x256 PNG RGBA,P1,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-WALK-SW,enemy,chalk_warden,walk,SW,4,256x256 PNG RGBA,P2,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-WALK-W,enemy,chalk_warden,walk,W,4,256x256 PNG RGBA,P1,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-WALK-NW,enemy,chalk_warden,walk,NW,4,256x256 PNG RGBA,P2,Aproximación,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-N,enemy,chalk_warden,telegraph_slash,N,3,256x256 PNG RGBA,P1,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-NE,enemy,chalk_warden,telegraph_slash,NE,3,256x256 PNG RGBA,P2,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-E,enemy,chalk_warden,telegraph_slash,E,3,256x256 PNG RGBA,P1,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-SE,enemy,chalk_warden,telegraph_slash,SE,3,256x256 PNG RGBA,P2,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-S,enemy,chalk_warden,telegraph_slash,S,3,256x256 PNG RGBA,P1,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-SW,enemy,chalk_warden,telegraph_slash,SW,3,256x256 PNG RGBA,P2,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-W,enemy,chalk_warden,telegraph_slash,W,3,256x256 PNG RGBA,P1,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_SLASH-NW,enemy,chalk_warden,telegraph_slash,NW,3,256x256 PNG RGBA,P2,Preparación corte,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-N,enemy,chalk_warden,attack_slash,N,5,256x256 PNG RGBA,P1,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-NE,enemy,chalk_warden,attack_slash,NE,5,256x256 PNG RGBA,P2,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-E,enemy,chalk_warden,attack_slash,E,5,256x256 PNG RGBA,P1,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-SE,enemy,chalk_warden,attack_slash,SE,5,256x256 PNG RGBA,P2,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-S,enemy,chalk_warden,attack_slash,S,5,256x256 PNG RGBA,P1,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-SW,enemy,chalk_warden,attack_slash,SW,5,256x256 PNG RGBA,P2,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-W,enemy,chalk_warden,attack_slash,W,5,256x256 PNG RGBA,P1,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_SLASH-NW,enemy,chalk_warden,attack_slash,NW,5,256x256 PNG RGBA,P2,Corte horizontal,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-N,enemy,chalk_warden,telegraph_thrust,N,3,256x256 PNG RGBA,P1,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-NE,enemy,chalk_warden,telegraph_thrust,NE,3,256x256 PNG RGBA,P2,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-E,enemy,chalk_warden,telegraph_thrust,E,3,256x256 PNG RGBA,P1,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-SE,enemy,chalk_warden,telegraph_thrust,SE,3,256x256 PNG RGBA,P2,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-S,enemy,chalk_warden,telegraph_thrust,S,3,256x256 PNG RGBA,P1,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-SW,enemy,chalk_warden,telegraph_thrust,SW,3,256x256 PNG RGBA,P2,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-W,enemy,chalk_warden,telegraph_thrust,W,3,256x256 PNG RGBA,P1,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-TELEGRAPH_THRUST-NW,enemy,chalk_warden,telegraph_thrust,NW,3,256x256 PNG RGBA,P2,Preparación estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-N,enemy,chalk_warden,attack_thrust,N,5,256x256 PNG RGBA,P1,Estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-NE,enemy,chalk_warden,attack_thrust,NE,5,256x256 PNG RGBA,P2,Estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-E,enemy,chalk_warden,attack_thrust,E,5,256x256 PNG RGBA,P1,Estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-SE,enemy,chalk_warden,attack_thrust,SE,5,256x256 PNG RGBA,P2,Estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-S,enemy,chalk_warden,attack_thrust,S,5,256x256 PNG RGBA,P1,Estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-SW,enemy,chalk_warden,attack_thrust,SW,5,256x256 PNG RGBA,P2,Estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-W,enemy,chalk_warden,attack_thrust,W,5,256x256 PNG RGBA,P1,Estocada,PENDIENTE
+ENM-CHALKWARDEN-ATTACK_THRUST-NW,enemy,chalk_warden,attack_thrust,NW,5,256x256 PNG RGBA,P2,Estocada,PENDIENTE
+ENM-CHALKWARDEN-HIT-N,enemy,chalk_warden,hit,N,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+ENM-CHALKWARDEN-HIT-NE,enemy,chalk_warden,hit,NE,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+ENM-CHALKWARDEN-HIT-E,enemy,chalk_warden,hit,E,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+ENM-CHALKWARDEN-HIT-SE,enemy,chalk_warden,hit,SE,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+ENM-CHALKWARDEN-HIT-S,enemy,chalk_warden,hit,S,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+ENM-CHALKWARDEN-HIT-SW,enemy,chalk_warden,hit,SW,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+ENM-CHALKWARDEN-HIT-W,enemy,chalk_warden,hit,W,2,256x256 PNG RGBA,P1,Reacción,PENDIENTE
+ENM-CHALKWARDEN-HIT-NW,enemy,chalk_warden,hit,NW,2,256x256 PNG RGBA,P2,Reacción,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-N,enemy,chalk_warden,stagger,N,3,256x256 PNG RGBA,P1,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-NE,enemy,chalk_warden,stagger,NE,3,256x256 PNG RGBA,P2,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-E,enemy,chalk_warden,stagger,E,3,256x256 PNG RGBA,P1,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-SE,enemy,chalk_warden,stagger,SE,3,256x256 PNG RGBA,P2,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-S,enemy,chalk_warden,stagger,S,3,256x256 PNG RGBA,P1,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-SW,enemy,chalk_warden,stagger,SW,3,256x256 PNG RGBA,P2,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-W,enemy,chalk_warden,stagger,W,3,256x256 PNG RGBA,P1,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-STAGGER-NW,enemy,chalk_warden,stagger,NW,3,256x256 PNG RGBA,P2,Aturdimiento,PENDIENTE
+ENM-CHALKWARDEN-DEATH-N,enemy,chalk_warden,death,N,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENM-CHALKWARDEN-DEATH-NE,enemy,chalk_warden,death,NE,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENM-CHALKWARDEN-DEATH-E,enemy,chalk_warden,death,E,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENM-CHALKWARDEN-DEATH-SE,enemy,chalk_warden,death,SE,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENM-CHALKWARDEN-DEATH-S,enemy,chalk_warden,death,S,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENM-CHALKWARDEN-DEATH-SW,enemy,chalk_warden,death,SW,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENM-CHALKWARDEN-DEATH-W,enemy,chalk_warden,death,W,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENM-CHALKWARDEN-DEATH-NW,enemy,chalk_warden,death,NW,5,256x256 PNG RGBA,P2,Muerte,PENDIENTE
+ENV-ATRIUM-FLOOR_INTACT,environment,atrium,floor_intact,NA,1,128x64 logical / source hi-res,P1,Tile diamante suelo,PENDIENTE
+ENV-ATRIUM-FLOOR_CRACKED,environment,atrium,floor_cracked,NA,1,128x64 logical / source hi-res,P1,Tile suelo agrietado,PENDIENTE
+ENV-ATRIUM-FLOOR_CHALK,environment,atrium,floor_chalk,NA,1,128x64 logical / source hi-res,P1,Tile polvo de cal,PENDIENTE
+ENV-ATRIUM-FLOOR_DAMP,environment,atrium,floor_damp,NA,1,128x64 logical / source hi-res,P2,Tile húmedo,PENDIENTE
+ENV-ATRIUM-FLOOR_EDGE_N,environment,atrium,floor_edge_n,NA,1,128x64 logical / source hi-res,P1,Borde norte,PENDIENTE
+ENV-ATRIUM-FLOOR_EDGE_S,environment,atrium,floor_edge_s,NA,1,128x64 logical / source hi-res,P1,Borde sur,PENDIENTE
+ENV-ATRIUM-FLOOR_EDGE_E,environment,atrium,floor_edge_e,NA,1,128x64 logical / source hi-res,P1,Borde este,PENDIENTE
+ENV-ATRIUM-FLOOR_EDGE_W,environment,atrium,floor_edge_w,NA,1,128x64 logical / source hi-res,P1,Borde oeste,PENDIENTE
+ENV-ATRIUM-WALL_LOW,environment,atrium,wall_low,NA,1,128x64 logical / source hi-res,P1,Muro bajo,PENDIENTE
+ENV-ATRIUM-WALL_BROKEN,environment,atrium,wall_broken,NA,1,128x64 logical / source hi-res,P1,Muro derrumbado,PENDIENTE
+PROP-BRAZIER,prop,atrium,brazier,NA,1,PNG RGBA variable,P1,Prop aislada con pivot documentado,PENDIENTE
+PROP-BROKEN_BELL,prop,atrium,broken_bell,NA,1,PNG RGBA variable,P1,Prop aislada con pivot documentado,PENDIENTE
+PROP-COLUMN_BROKEN,prop,atrium,column_broken,NA,1,PNG RGBA variable,P1,Prop aislada con pivot documentado,PENDIENTE
+PROP-SEALED_DOOR,prop,atrium,sealed_door,NA,1,PNG RGBA variable,P1,Prop aislada con pivot documentado,PENDIENTE
+PROP-RUBBLE_SMALL,prop,atrium,rubble_small,NA,1,PNG RGBA variable,P2,Prop aislada con pivot documentado,PENDIENTE
+PROP-MONASTERY_INSCRIPTION,prop,atrium,monastery_inscription,NA,1,PNG RGBA variable,P2,Prop aislada con pivot documentado,PENDIENTE
+PROP-CHECKPOINT_BRAZIER_LIT,prop,atrium,checkpoint_brazier_lit,NA,1,PNG RGBA variable,P2,Prop aislada con pivot documentado,PENDIENTE
+VFX-SLASH_LIGHT,vfx,combat,slash_light,NA,1,PNG RGBA variable,P1,Arco de ataque ligero,PENDIENTE
+VFX-SLASH_HEAVY,vfx,combat,slash_heavy,NA,1,PNG RGBA variable,P2,Arco pesado,PENDIENTE
+VFX-PARRY_SPARK,vfx,combat,parry_spark,NA,1,PNG RGBA variable,P1,Confirmación parry,PENDIENTE
+VFX-HIT_IMPACT,vfx,combat,hit_impact,NA,1,PNG RGBA variable,P1,Impacto,PENDIENTE
+VFX-DODGE_DUST,vfx,combat,dodge_dust,NA,1,PNG RGBA variable,P1,Polvo esquiva,PENDIENTE
+VFX-TAÑIDO_PULSE,vfx,combat,tañido_pulse,NA,1,PNG RGBA variable,P2,Pulso especial,PENDIENTE
+VFX-ENEMY_TELEGRAPH_SLASH,vfx,combat,enemy_telegraph_slash,NA,1,PNG RGBA variable,P1,Indicador corte,PENDIENTE
+VFX-ENEMY_TELEGRAPH_THRUST,vfx,combat,enemy_telegraph_thrust,NA,1,PNG RGBA variable,P1,Indicador estocada,PENDIENTE
+UI-HEALTH_FRAME,ui,hud,health_frame,NA,1,PNG RGBA variable,P1,UI modular sin texto generado,PENDIENTE
+UI-STAMINA_FRAME,ui,hud,stamina_frame,NA,1,PNG RGBA variable,P1,UI modular sin texto generado,PENDIENTE
+UI-ECHO_FRAME,ui,hud,echo_frame,NA,1,PNG RGBA variable,P1,UI modular sin texto generado,PENDIENTE
+UI-VIAL_ICON,ui,hud,vial_icon,NA,1,PNG RGBA variable,P1,UI modular sin texto generado,PENDIENTE
+UI-TARGET_HEALTH_FRAME,ui,hud,target_health_frame,NA,1,PNG RGBA variable,P1,UI modular sin texto generado,PENDIENTE
+UI-TARGET_TEMPLE_FRAME,ui,hud,target_temple_frame,NA,1,PNG RGBA variable,P1,UI modular sin texto generado,PENDIENTE
+UI-INTERACTION_PROMPT,ui,hud,interaction_prompt,NA,1,PNG RGBA variable,P2,UI modular sin texto generado,PENDIENTE
+UI-PAUSE_PANEL,ui,hud,pause_panel,NA,1,PNG RGBA variable,P2,UI modular sin texto generado,PENDIENTE
+AUD-SWORD_LIGHT,audio,sound,sword_light,NA,1,OGG/MP3/WAV según pipeline,P1,SFX corte ligero,PENDIENTE
+AUD-SWORD_HEAVY,audio,sound,sword_heavy,NA,1,OGG/MP3/WAV según pipeline,P2,SFX golpe pesado,PENDIENTE
+AUD-PARRY,audio,sound,parry,NA,1,OGG/MP3/WAV según pipeline,P1,SFX parry,PENDIENTE
+AUD-DODGE,audio,sound,dodge,NA,1,OGG/MP3/WAV según pipeline,P1,SFX esquiva,PENDIENTE
+AUD-PLAYER_HIT,audio,sound,player_hit,NA,1,OGG/MP3/WAV según pipeline,P1,SFX jugador recibe daño,PENDIENTE
+AUD-ENEMY_HIT,audio,sound,enemy_hit,NA,1,OGG/MP3/WAV según pipeline,P1,SFX enemigo recibe daño,PENDIENTE
+AUD-ENEMY_TELEGRAPH,audio,sound,enemy_telegraph,NA,1,OGG/MP3/WAV según pipeline,P1,SFX aviso enemigo,PENDIENTE
+AUD-BRAZIER_AMBIENCE,audio,sound,brazier_ambience,NA,1,OGG/MP3/WAV según pipeline,P2,Ambiente del atrio,PENDIENTE
+AUD-MUSIC_ATRIUM,audio,sound,music_atrium,NA,1,OGG/MP3/WAV según pipeline,P2,Música ambiente,PENDIENTE
