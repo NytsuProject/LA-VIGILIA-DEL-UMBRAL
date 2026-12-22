@@ -1,4 +1,4 @@
-/** Ocho sectores en espacio de PANTALLA (N = arriba) y selección de facing cardinal. */
+/** Ocho sectores en espacio de PANTALLA (N = arriba) y selección de facing para sprites. */
 import { radToDeg, type Vec2 } from '../core/math';
 
 /** Ordenados por ángulo de pantalla (y hacia abajo), empezando en Este. */
@@ -17,6 +17,17 @@ const degreeDistance = (a: number, b: number): number => {
 export function sectorFromScreenVector(v: Vec2): Direction8 {
   const index = Math.round(screenDegrees(v) / 45) % 8;
   return DIRECTIONS8[index] ?? 'S';
+}
+
+/**
+ * Sector de ocho direcciones con histéresis: el anterior se conserva hasta rebasar su borde en
+ * `hysteresisDeg`, así el cursor en una frontera no hace parpadear el sprite.
+ */
+export function sectorFor(screenVector: Vec2, previous: Direction8, hysteresisDeg = 4): Direction8 {
+  if (screenVector.x === 0 && screenVector.y === 0) return previous;
+  const centre = DIRECTIONS8.indexOf(previous) * 45;
+  if (degreeDistance(screenDegrees(screenVector), centre) <= 22.5 + hysteresisDeg) return previous;
+  return sectorFromScreenVector(screenVector);
 }
 
 /**

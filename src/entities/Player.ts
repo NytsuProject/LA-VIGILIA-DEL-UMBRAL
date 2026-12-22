@@ -1,6 +1,10 @@
 /**
  * Jugador (el Vigía): estados explícitos del GDD §7 + 'Sprint' y 'Tanido'.
  *
+ * Mira al cursor y WASD mueve con independencia; corriendo mira hacia donde corre. Los
+ * ataques fijan la dirección al empezar y el rodamiento va en la del movimiento
+ * (docs/P2.1_APUNTADO_Y_HUD.md).
+ *
  * No hay cancelación universal. Un ataque compromete startup y ventana activa; en la
  * recuperación solo se puede cortar en las ventanas de `attacks.*.chain` y `attacks.*.cancel`.
  * La esquiva solo admite ataque o guardia cuando termina el rodamiento (nunca otra esquiva).
@@ -15,7 +19,7 @@ import { Knockback } from '../combat/Knockback';
 import { Stamina } from '../combat/Stamina';
 import { Swing } from '../combat/Swing';
 import { StateMachine } from '../ai/StateMachine';
-import { add, degToRad, distance, length, normalize, scale, sub, ZERO, type Vec2 } from '../core/math';
+import { add, degToRad, dot, length, normalize, scale, sub, ZERO, type Vec2 } from '../core/math';
 import type { CancelWindows, PlayerAttackData, PlayerAttackId, PlayerData } from '../data/types';
 import { InputBuffer, type BufferedAction } from '../input/InputBuffer';
 import type { ButtonAction, InputFrame } from '../input/InputMap';
@@ -29,6 +33,7 @@ import {
   type LocomotionRates,
 } from '../movement/Movement';
 import type { EventSink } from '../sim/events';
+import { worldToScreen } from '../world/IsometricCoordinates';
 
 export type PlayerState =
   | 'Idle'
@@ -47,8 +52,6 @@ export type PlayerState =
   | 'Dead';
 
 export interface PlayerContext {
-  /** Posición del enemigo vivo (objetivo fijable) o null. */
-  targetPosition: Vec2 | null;
   /** ¿Hay un punto de interacción al alcance? */
   canInteract: boolean;
   emit: EventSink;
@@ -75,6 +78,8 @@ export interface HitSource {
 }
 
 const NO_STEP: PlayerStep = { displacement: ZERO, tanidoReleased: false, restCompleted: false };
+/** Retrocede (ciclo de piernas invertido) si se desplaza a más de 110° de donde mira. */
+const BACKPEDAL_COS = Math.cos(degToRad(70));
 
 export class Player {
   pos: Vec2;
@@ -88,8 +93,12 @@ export class Player {
   readonly fsm = new StateMachine<PlayerState>('Idle');
   echo = 0;
   vialCharges: number;
-  lockOn = false;
-  /** Distancia caminada o corrida desde que empezó la locomoción (sincroniza los pies). */
+  /** Dirección de apuntado (mundo, unitaria) según el cursor. null mientras no haya cursor. */
+  aim: Vec2 | null = null;
+  /**
+   * Distancia caminada o corrida desde que empezó la locomoción (sincroniza los pies).
+   * Baja al retroceder, para que el ciclo se reproduzca al revés.
+   */
   stride = 0;
   /** Aliento agotado corriendo: hay que soltar Shift antes de volver a correr. */
   sprintLocked = false;
@@ -105,6 +114,8 @@ export class Player {
   private parrySucceeded = false;
   private tanidoFired = false;
   private wantedSprint = false;
+  /** Rapidez real sobre el suelo en el último paso (tras colisiones y empujes), px/s. */
+  private groundSpeed = 0;
   private perfectDodgeSwing: number | null = null;
   private punishWindow: { swingId: number; remainingMs: number } | null = null;
 
@@ -157,6 +168,12 @@ export class Player {
     return this.fsm.state === 'Guard' && this.blockstunMs > 0;
   }
 
+  /** ¿Da pasos de verdad? Se impulsa y avanza: contra un muro o solo empujado, no. */
+  get locomoting(): boolean {
+    const intended = length(this.velocity);
+    return intended > 1 && this.groundSpeed > intended * 0.25;
+  }
+
   get punishWindowOpen(): boolean {
     return this.punishWindow !== null;
   }
@@ -174,8 +191,13 @@ export class Player {
   }
 
   /** La simulación informa del desplazamiento real (tras colisiones). */
-  trackStride(moved: number): void {
-    this.stride = this.fsm.is('Move', 'Sprint', 'Guard', 'ParryWindow') ? this.stride + moved : 0;
+  trackStride(moved: Vec2, dtMs: number): void {
+    const step = length(moved);
+    this.groundSpeed = (step * 1000) / dtMs;
+    // Al soltar WASD el estado ya es Idle, pero los pies siguen hasta que termina la frenada.
+    const walking = this.fsm.is('Move', 'Sprint', 'Guard', 'ParryWindow') || (this.fsm.state === 'Idle' && this.locomoting);
+    if (!walking) this.stride = 0;
+    else this.stride += dot(moved, this.facing) < -step * BACKPEDAL_COS ? -step : step;
   }
 
   hurtbox(): Hurtbox {
@@ -195,12 +217,9 @@ export class Player {
   }
 
   /** Registra pulsaciones (también durante hitstop). Solo se conserva la última. */
-  queue(pressed: readonly ButtonAction[], ctx: PlayerContext, move: Vec2 = ZERO): void {
+  queue(pressed: readonly ButtonAction[], move: Vec2 = ZERO): void {
     if (this.fsm.state === 'Dead') return;
-    for (const action of pressed) {
-      if (action === 'lockOn') this.toggleLockOn(ctx);
-      else this.buffer.push(action, this.clock, move);
-    }
+    for (const action of pressed) this.buffer.push(action, this.clock, move);
   }
 
   update(dtMs: number, input: InputFrame, ctx: PlayerContext): PlayerStep {
@@ -215,6 +234,8 @@ export class Player {
       if (this.punishWindow.remainingMs < 0) this.punishWindow = null;
     }
     if (!input.sprintHeld) this.sprintLocked = false;
+    // Antes de las acciones: un golpe (también el del buffer) sale hacia el cursor actual.
+    this.updateAim(input.aimWorld ?? null);
     const moving = length(input.move) > 0;
 
     let tanidoReleased = false;
@@ -306,9 +327,8 @@ export class Player {
     }
     if (this.fsm.state === 'Sprint') this.drainSprint(dtMs, ctx);
 
-    this.updateLockOn(ctx);
     const displacement = add(this.updateMovement(dtMs, input), this.knockback.step(dtMs));
-    this.updateFacing(input, ctx);
+    this.updateFacing(input);
     // Después de gastar: mientras se corre no hay regeneración.
     this.stamina.update(dtMs);
 
@@ -401,7 +421,6 @@ export class Player {
   private die(ctx: PlayerContext): void {
     this.attack = null;
     this.buffer.clear();
-    this.lockOn = false;
     this.velocity = ZERO;
     this.knockback.clear();
     this.fsm.go('Dead');
@@ -491,8 +510,6 @@ export class Player {
         if (!neutral) return false;
         if (ctx.canInteract) this.fsm.go('Interact');
         return true;
-      case 'lockOn':
-        return true;
     }
   }
 
@@ -506,7 +523,8 @@ export class Player {
   }
 
   private startAttack(id: PlayerAttackId, input: InputFrame, ctx: PlayerContext): void {
-    if (this.lockOn && ctx.targetPosition) this.faceTowards(ctx.targetPosition);
+    // La dirección se fija al empezar el golpe y no cambia hasta que acaba o se cancela.
+    if (this.aim) this.facing = this.aim;
     else if (length(input.move) > 0) this.facing = screenDirectionToWorld(input.move);
     // Solo se conserva la inercia hacia delante: el golpe frena sin resbalar de lado.
     const forward = Math.max(0, this.velocity.x * this.facing.x + this.velocity.y * this.facing.y);
@@ -518,13 +536,13 @@ export class Player {
   }
 
   private startDodge(entry: BufferedAction, input: InputFrame, ctx: PlayerContext): void {
-    // Dirección mantenida ahora; si ya se soltó, la que había al pulsar.
+    // WASD mantenido ahora; si ya se soltó, el que había al pulsar. No depende del cursor.
     const move = length(input.move) > 0 ? input.move : entry.move;
-    const directed = length(move) > 0;
     const neutralSign = this.data.dodge.neutralDirection === 'back' ? -1 : 1;
-    this.dodgeDirection = directed ? screenDirectionToWorld(move) : scale(this.facing, neutralSign);
-    if (this.lockOn && ctx.targetPosition) this.faceTowards(ctx.targetPosition);
-    else if (directed) this.facing = this.dodgeDirection;
+    // Sin WASD, `neutralDirection` respecto a donde se apunta (o se mira).
+    this.dodgeDirection = length(move) > 0 ? screenDirectionToWorld(move) : scale(this.aim ?? this.facing, neutralSign);
+    // El rodamiento se ve en la dirección en la que viaja.
+    this.facing = this.dodgeDirection;
     this.attack = null;
     this.perfectDodgeSwing = null;
     this.fsm.go('Dodge');
@@ -588,35 +606,23 @@ export class Player {
     return scale(this.facing, data.lungeDistance * (progress(this.fsm.time) - progress(this.fsm.time - dtMs)));
   }
 
-  private updateFacing(input: InputFrame, ctx: PlayerContext): void {
+  /** Cursor cerca del pecho o fuera del juego: se conserva la última dirección válida. */
+  private updateAim(aimWorld: Vec2 | null): void {
+    if (!aimWorld) return;
+    const toAim = sub(aimWorld, this.pos);
+    // Zona muerta circular en pantalla: la distancia que ve quien apunta.
+    const onScreen = length(worldToScreen(toAim));
+    if (Number.isFinite(onScreen) && onScreen >= this.data.aim.deadZonePx) this.aim = normalize(toAim);
+  }
+
+  /** Mira al cursor salvo corriendo, comprometido (ataque, rodamiento) o incapacitado. */
+  private updateFacing(input: InputFrame): void {
+    if (this.fsm.is('LightAttack', 'HeavyAttack', 'Dodge', 'Hitstun', 'Stagger', 'Dead')) return;
     const moving = length(input.move) > 0;
-    // Corriendo se mira hacia donde se corre, también con objetivo fijado.
-    if (this.lockOn && ctx.targetPosition && this.fsm.state !== 'Sprint') {
-      if (this.fsm.is('Idle', 'Move', 'Guard', 'ParryWindow', 'Dodge')) this.faceTowards(ctx.targetPosition);
-      return;
-    }
-    if (moving && this.fsm.is('Move', 'Guard', 'Sprint')) this.facing = screenDirectionToWorld(input.move);
-  }
-
-  private faceTowards(target: Vec2): void {
-    const direction = sub(target, this.pos);
-    if (length(direction) > 1e-6) this.facing = normalize(direction);
-  }
-
-  private toggleLockOn(ctx: PlayerContext): void {
-    if (this.lockOn) this.lockOn = false;
-    else if (ctx.targetPosition && distance(this.pos, ctx.targetPosition) <= this.data.lockOn.acquireRange) {
-      this.lockOn = true;
-    } else return;
-    ctx.emit({ type: 'lockOn', active: this.lockOn });
-  }
-
-  private updateLockOn(ctx: PlayerContext): void {
-    if (!this.lockOn) return;
-    if (!ctx.targetPosition || distance(this.pos, ctx.targetPosition) > this.data.lockOn.breakRange) {
-      this.lockOn = false;
-      ctx.emit({ type: 'lockOn', active: false });
-    }
+    // Corriendo se mira hacia donde se corre (como en P2); sin cursor todavía, al caminar también.
+    const faceMovement = moving && (this.fsm.state === 'Sprint' || (!this.aim && this.fsm.is('Move', 'Guard')));
+    if (faceMovement) this.facing = screenDirectionToWorld(input.move);
+    else if (this.aim) this.facing = this.aim;
   }
 }
 

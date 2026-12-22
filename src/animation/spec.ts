@@ -31,6 +31,12 @@ export const WARDEN_ANIMS = {
   death: 5,
 } as const;
 
+/**
+ * Zancada de los placeholders: cada pie avanza y retrocede esta amplitud (px de fotograma).
+ * El arte final puede tener otra; la cadencia se ajusta aquí.
+ */
+export const STRIDE_AMPLITUDE = { walk: 14, sprint: 20, guard_walk: 6 } as const;
+
 export type WatcherAnim = keyof typeof WATCHER_ANIMS;
 export type WardenAnim = keyof typeof WARDEN_ANIMS;
 

@@ -7,8 +7,8 @@ import { uiText, UI_COLORS } from '../ui/theme';
 
 /** Controles en tres columnas (la fuente es proporcional: no se alinea con espacios). */
 const CONTROL_COLUMNS: readonly (readonly [offsetX: number, lines: readonly string[]])[] = [
-  [-360, ['WASD  moverse', 'J / clic izq.  ligero (x3)', 'L  guardia / parry', 'R  Vial de Ceniza']],
-  [-90, ['Shift  correr', 'K / clic der.  fuerte', 'Tab  fijar objetivo', 'E  interactuar']],
+  [-360, ['WASD  moverse', 'J / clic izq.  ligero (x3)', 'F  guardia / parry', 'R  Vial de Ceniza']],
+  [-90, ['Shift  correr', 'K / clic der.  fuerte', 'Ratón  apuntar', 'E  interactuar']],
   [180, ['Espacio  rodar', 'Q  Tañido (100 Eco)', '', 'Esc  pausa']],
 ];
 

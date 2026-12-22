@@ -1,6 +1,6 @@
 import playerJson from './balance/player.json';
 import chalkWardenJson from './enemies/chalkWarden.json';
-import type { EnemyData, PlayerData } from './types';
+import { ENEMY_RANKS, type EnemyData, type PlayerData } from './types';
 
 // TypeScript tipa los textos de un JSON como `string`: Widen comprueba al compilar que no falten
 // campos ni cambien de tipo. Los valores los revisa validateBalance().
@@ -69,6 +69,9 @@ export function validateBalance(player: PlayerData, enemy: EnemyData): string[] 
   if (dodge.easeOut < 0 || dodge.easeOut > 1) errors.push('dodge.easeOut debe estar entre 0 y 1');
   for (const [id, ms] of Object.entries(player.feel.hitstopMs)) nonNegative(ms, `feel.hitstopMs.${id}`);
 
+  positive(player.aim.deadZonePx, 'player.aim.deadZonePx');
+
+  if (!ENEMY_RANKS.includes(enemy.rank)) errors.push(`enemy.rank inválido: ${String(enemy.rank)}`);
   positive(enemy.maxHp, 'enemy.maxHp');
   positive(enemy.moveSpeed, 'enemy.moveSpeed');
   positive(enemy.turnRateDegPerSec, 'enemy.turnRateDegPerSec');

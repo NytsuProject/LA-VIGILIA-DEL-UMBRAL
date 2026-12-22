@@ -1,7 +1,7 @@
 /** Utilidades para probar la simulación en Node, en milisegundos de juego. */
 import { readFileSync } from 'node:fs';
 import { SIM_STEP_MS } from '../../src/app/constants';
-import { normalize, sub, type Vec2 } from '../../src/core/math';
+import { add, normalize, scale, sub, type Vec2 } from '../../src/core/math';
 import { CHALK_WARDEN_DATA, PLAYER_DATA } from '../../src/data';
 import type { EnemyAttackId, EnemyData, PlayerData } from '../../src/data/types';
 import type { ButtonAction, InputFrame } from '../../src/input/InputMap';
@@ -47,6 +47,8 @@ export class Harness {
   readonly sim: ArenaSim;
   readonly events: SimEvent[] = [];
   private held: { move: Vec2; guard: boolean; sprint: boolean } = { move: { x: 0, y: 0 }, guard: false, sprint: false };
+  /** Punto de mundo apuntado en cada paso; null = sin cursor (se mira al moverse). */
+  private cursor: () => Vec2 | null = () => null;
 
   constructor(options: SimOptions = {}) {
     this.sim = new ArenaSim(options.arena ?? openArena(), {
@@ -81,12 +83,26 @@ export class Harness {
     return this;
   }
 
+  /** Cursor en una dirección de MUNDO respecto al Vigía (lo acompaña, como con la cámara). */
+  aimToward(x: number, y: number): this {
+    const offset = scale(normalize({ x, y }), 100);
+    this.cursor = () => add(this.player.pos, offset);
+    return this;
+  }
+
+  /** Cursor en un punto fijo del mundo, o fuera del juego (null). */
+  aimAt(point: Vec2 | null): this {
+    this.cursor = () => point;
+    return this;
+  }
+
   private step(pressed: readonly ButtonAction[]): void {
     const input: InputFrame = {
       move: this.held.move,
       guardHeld: this.held.guard,
       sprintHeld: this.held.sprint,
       pressed,
+      aimWorld: this.cursor(),
     };
     this.events.push(...this.sim.step(input, SIM_STEP_MS));
   }

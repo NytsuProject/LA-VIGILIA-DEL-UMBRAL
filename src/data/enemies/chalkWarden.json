@@ -1,6 +1,7 @@
 {
   "id": "chalk_warden",
   "name": "Custodio de Cal",
+  "rank": "boss",
   "maxHp": 120,
   "moveSpeed": 150,
   "turnRateDegPerSec": 240,

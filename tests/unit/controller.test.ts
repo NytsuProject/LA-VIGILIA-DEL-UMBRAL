@@ -25,16 +25,16 @@ describe('KeyboardMouseController', () => {
     expect(controller.frame().pressed).toEqual(['light', 'heavy']);
   });
 
-  it('WASD produce un vector de pantalla y L se mantiene como guardia', () => {
+  it('WASD produce un vector de pantalla y F se mantiene como guardia', () => {
     const controller = new KeyboardMouseController();
     press(controller, 'KeyW');
     press(controller, 'KeyD');
-    press(controller, 'KeyL');
+    press(controller, 'KeyF');
     const first = controller.frame();
     expect(first.move).toEqual({ x: 1, y: -1 });
     expect(first.guardHeld).toBe(true);
     expect(first.pressed).toEqual(['guard']);
-    controller.keyUp({ code: 'KeyL' });
+    controller.keyUp({ code: 'KeyF' });
     press(controller, 'KeyS');
     const second = controller.frame();
     expect(second.move).toEqual({ x: 1, y: 0 });
@@ -57,12 +57,14 @@ describe('KeyboardMouseController', () => {
     expect(controller.frame().sprintHeld).toBe(false);
   });
 
-  it('Tab fija objetivo (también con Shift) sin mover el foco del navegador', () => {
+  it('L y Tab ya no hacen nada; Tab se absorbe para no sacar el foco del juego', () => {
     const controller = new KeyboardMouseController();
     let prevented = 0;
+    press(controller, 'KeyL');
     controller.keyDown({ code: 'Tab', shiftKey: true, preventDefault: () => (prevented += 1) });
     expect(prevented).toBe(1);
-    expect(controller.frame().pressed).toEqual(['lockOn']);
+    expect(controller.frame()).toMatchObject({ pressed: [], guardHeld: false });
+    expect(controller.takeSystem()).toEqual([]);
   });
 
   it('pausa y depuración van por el canal de sistema, no a la simulación', () => {

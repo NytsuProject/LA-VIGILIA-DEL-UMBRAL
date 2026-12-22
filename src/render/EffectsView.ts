@@ -1,12 +1,11 @@
 /** Efectos efímeros. Solo consumen eventos y estado: nunca influyen en la simulación. */
 import type Phaser from 'phaser';
+import { CHEST_HEIGHT_PX as CHEST } from '../app/constants';
 import type { Vec2 } from '../core/math';
 import type { Player } from '../entities/Player';
 import type { ChalkWarden } from '../entities/ChalkWarden';
 import { DEPTH, depthForFeet } from '../world/DepthSorter';
 import { GroundDecal } from './TelegraphView';
-
-const CHEST = 40;
 
 export class EffectsView {
   private readonly slash: GroundDecal;
@@ -24,10 +23,14 @@ export class EffectsView {
     if (player.attack) {
       const data = player.data.attacks[player.attack.id];
       const since = player.stateTime - data.startupMs;
-      const span = data.activeMs + 80;
+      const span = data.activeMs + (player.attack.id === 'light3' ? 140 : 80);
       if (since >= 0 && since < span) {
         const key = data.kind === 'light' ? 'vfx_combat_slash_light' : 'vfx_combat_slash_heavy';
-        this.slash.image.setTexture(key).setFlipY(player.attack.id === 'light2');
+        this.slash.image
+          .setTexture(key)
+          .setFlipY(player.attack.id === 'light2')
+          // El remate del combo se distingue por su estela ámbar, que además dura más.
+          .setTint(player.attack.id === 'light3' ? 0xffc86a : 0xffffff);
         const sweep = (since / span - 0.5) * (player.attack.id === 'light2' ? -0.9 : 0.9);
         const angle = Math.atan2(player.facing.y, player.facing.x) + sweep;
         this.slash.show({ x: playerFeet.x, y: playerFeet.y - CHEST }, angle, data.reach, 1 - (since / span) * 0.6);

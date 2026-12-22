@@ -25,8 +25,7 @@ export type SimEvent =
   | { type: 'rest'; at: Vec2 }
   /** El sprint se cortó porque no queda Aliento. */
   | { type: 'exhausted'; at: Vec2 }
-  | { type: 'denied'; reason: 'stamina' | 'echo' | 'vial' | 'fullHealth' | 'sprint' }
-  | { type: 'lockOn'; active: boolean };
+  | { type: 'denied'; reason: 'stamina' | 'echo' | 'vial' | 'fullHealth' | 'sprint' };
 
 export type SimEventType = SimEvent['type'];
 export type EventSink = (event: SimEvent) => void;

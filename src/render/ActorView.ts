@@ -1,13 +1,14 @@
 /**
  * Sprite de un actor. Usa el PNG final (chr_/enm_…) si existe para ese fotograma, con ocho
- * direcciones si las hay; si no, el fotograma placeholder cardinal. Nunca se espeja.
+ * direcciones si las hay (si no, el cardinal). Sin arte final, el placeholder del sector o, si
+ * no está generado, el cardinal. Nunca se espeja.
  */
 import Phaser from 'phaser';
 import { frameName, type ActorEntity } from '../animation/spec';
 import { CHARACTER_CANVAS_PX, CHARACTER_ORIGIN } from '../app/constants';
 import type { Vec2 } from '../core/math';
 import { DEPTH, depthForFeet } from '../world/DepthSorter';
-import { cardinalFor, sectorFromScreenVector, type Cardinal } from '../world/Direction';
+import { cardinalFor, sectorFor, type Cardinal, type Direction8 } from '../world/Direction';
 import { PLACEHOLDER_ATLAS } from './textures';
 
 /** Si falta el arte final de una animación, se usa este antes que el placeholder. */
@@ -16,7 +17,8 @@ const ANIM_FALLBACK: Readonly<Record<string, string>> = { sprint: 'walk', guard_
 export class ActorView {
   readonly sprite: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Ellipse;
-  direction: Cardinal;
+  private sector: Direction8;
+  private cardinal: Cardinal;
   private flashMs = 0;
 
   constructor(
@@ -25,7 +27,8 @@ export class ActorView {
     initialDirection: Cardinal,
     shadowRadius: number,
   ) {
-    this.direction = initialDirection;
+    this.sector = initialDirection;
+    this.cardinal = initialDirection;
     this.shadow = scene.add.ellipse(0, 0, shadowRadius * 2.2, shadowRadius * 1.1, 0x050406, 0.42).setDepth(DEPTH.GROUND_FX);
     this.sprite = scene.add
       .image(0, 0, PLACEHOLDER_ATLAS[entity], frameName(entity, 'idle', initialDirection, 0))
@@ -33,8 +36,9 @@ export class ActorView {
   }
 
   update(dtMs: number, feet: Vec2, facingOnScreen: Vec2, anim: string, index: number, alpha = 1): void {
-    this.direction = cardinalFor(facingOnScreen, this.direction);
-    this.applyFrame(facingOnScreen, anim, index);
+    this.sector = sectorFor(facingOnScreen, this.sector);
+    this.cardinal = cardinalFor(facingOnScreen, this.cardinal);
+    this.applyFrame(anim, index);
     this.sprite.setPosition(feet.x, feet.y).setDepth(depthForFeet(feet.y)).setAlpha(alpha);
     this.shadow.setPosition(feet.x, feet.y);
     if (this.flashMs > 0) {
@@ -61,25 +65,27 @@ export class ActorView {
       .setDepth(sprite.depth - 1);
   }
 
-  private applyFrame(facingOnScreen: Vec2, anim: string, index: number): void {
+  private applyFrame(anim: string, index: number): void {
     const fallback = ANIM_FALLBACK[anim];
     const real =
-      this.finalFrame(facingOnScreen, anim, index) ??
-      (fallback ? this.finalFrame(facingOnScreen, fallback, fallback === 'guard' ? 0 : index) : null);
+      this.finalFrame(anim, index) ?? (fallback ? this.finalFrame(fallback, fallback === 'guard' ? 0 : index) : null);
     if (real) {
       this.sprite.setTexture(real);
       this.sprite.setScale(CHARACTER_CANVAS_PX / this.sprite.height);
-    } else {
-      this.sprite.setTexture(PLACEHOLDER_ATLAS[this.entity], frameName(this.entity, anim, this.direction, index)).setScale(1);
+      return;
     }
+    const atlas = PLACEHOLDER_ATLAS[this.entity];
+    const exact = frameName(this.entity, anim, this.sector, index);
+    const name = this.scene.textures.get(atlas).has(exact) ? exact : frameName(this.entity, anim, this.cardinal, index);
+    this.sprite.setTexture(atlas, name).setScale(1);
   }
 
   /** PNG final del fotograma (8 direcciones si las hay; si no, cardinal) o null. */
-  private finalFrame(facingOnScreen: Vec2, anim: string, index: number): string | null {
+  private finalFrame(anim: string, index: number): string | null {
     const { textures } = this.scene;
-    const exact = frameName(this.entity, anim, sectorFromScreenVector(facingOnScreen), index);
+    const exact = frameName(this.entity, anim, this.sector, index);
     if (textures.exists(exact)) return exact;
-    const cardinal = frameName(this.entity, anim, this.direction, index);
+    const cardinal = frameName(this.entity, anim, this.cardinal, index);
     return textures.exists(cardinal) ? cardinal : null;
   }
 }

@@ -1,5 +1,7 @@
 # P2 · Sensación de movimiento y combate
 
+> **P2.1 cambió los controles:** el Vigía mira al cursor, desaparece el objetivo fijado y la guardia es F. Lo demás sigue vigente. Ver [`P2.1_APUNTADO_Y_HUD.md`](P2.1_APUNTADO_Y_HUD.md).
+
 Iteración sobre el Combat Lab (base `c8bc06e`). Las reglas viven en `src/entities/Player.ts` y los valores en `src/data/`. Aquí están el diagnóstico, las reglas, las medidas y lo que se aparta del GDD.
 
 ## Diagnóstico de la versión anterior
@@ -16,7 +18,7 @@ Medido en `c8bc06e` con la simulación headless (pulsaciones probadas cada 5 ms 
 
 ## Controles
 
-Cambian respecto a P1: **Shift** corre y **Tab** fija objetivo (antes F). La tabla completa está en [`COMBAT_LAB.md`](COMBAT_LAB.md).
+En P2 cambiaron respecto a P1: **Shift** corre y **Tab** fijaba objetivo (antes F). La tabla actual está en [`COMBAT_LAB.md`](COMBAT_LAB.md).
 
 ## Reglas
 
@@ -26,9 +28,9 @@ Cambian respecto a P1: **Shift** corre y **Tab** fija objetivo (antes F). La tab
 - Correr (Shift + WASD): ×1,45 = 261 px/s.
   - Hace falta ≥18 de Aliento para empezar; gasta 18/s y mientras tanto no regenera.
   - Al agotarse se deja de correr, sale «Sin Aliento» y hay que soltar Shift antes de volver a correr.
-  - Se mira hacia donde se corre, incluso con objetivo fijado.
+  - Se mira hacia donde se corre.
   - No se puede atacar ni usar el Tañido (sale «Suelta Shift para atacar»; si se suelta Shift dentro del buffer, el ataque sale). Sí se puede rodar, guardar, beber e interactuar.
-- En guardia se camina al 40 %, orientándose al objetivo si está fijado.
+- En guardia se camina al 40 %.
 - El ciclo de piernas avanza con la distancia recorrida, así los pies no patinan al acelerar o frenar.
 
 ### Aliento
@@ -53,20 +55,20 @@ No hay cancelación universal: la preparación y la ventana activa no se cortan 
 
 - Daño, preparación, ventana activa, recuperación, alcance, arco y Temple son los del GDD.
 - «Encadenar»: ligero → ligero (hasta 3) o ligero → fuerte.
-- «Esquiva» y «Guardia» necesitan la pulsación (o L mantenida para la guardia); «Movimiento» basta con mantener WASD.
+- «Esquiva» y «Guardia» necesitan la pulsación (o F mantenida para la guardia); «Movimiento» basta con mantener WASD.
 - El paso empieza 60 ms antes del impacto. Solo se conserva la inercia hacia delante: atacar mientras te mueves de lado no resbala.
 
 ### Esquiva (rodamiento)
 
 - 420 ms rodando + 80 ms de recuperación (al 50 % de velocidad). Recorre 140 px, frenando hacia el final sin parón seco.
 - Invulnerable de 80 a 280 ms: los primeros 80 ms se puede recibir el golpe.
-- Dirección: la mantenida (o la del momento de pulsar); sin dirección, hacia delante. Con objetivo fijado rueda mirándolo.
+- Dirección: la mantenida (o la del momento de pulsar); sin dirección, hacia delante (desde P2.1, hacia el cursor).
 - Al terminar de rodar (420 ms) ya se puede atacar o guardar; otra esquiva, solo al acabar la recuperación (500 ms).
 - Esquiva perfecta: la ventana de castigo (+10 Eco, GDD §7) se abre al salir de la esquiva, también si se sale atacando.
 
 ### Guardia y parry
 
-- Parry: 100 ms al pulsar L. Si acierta, pasas a guardia libre al instante para castigar y el Custodio retrocede 10 px. Si falla, el siguiente parry se rearma en 300 ms.
+- Parry: 100 ms al pulsar F. Si acierta, pasas a guardia libre al instante para castigar y el Custodio retrocede 10 px. Si falla, el siguiente parry se rearma en 300 ms.
 - Bloqueo: te empuja el 35 % del golpe (≈8 px el corte, ≈11 px la estocada) y deja 150 ms sin responder. Guardia rota: 0,9 s aturdido y empuje ×1,2.
 
 ### Impacto
