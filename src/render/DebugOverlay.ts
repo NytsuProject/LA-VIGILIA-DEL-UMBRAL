@@ -1,0 +1,109 @@
+/** Overlay de depuración (F2): colliders, pies, hurtbox, hitbox activa, dirección y estado. */
+import type Phaser from 'phaser';
+import { degToRad, type Vec2 } from '../core/math';
+import type { ArenaSim } from '../sim/ArenaSim';
+import { DEPTH } from '../world/DepthSorter';
+import { worldToScreen } from '../world/IsometricCoordinates';
+import { sectorPoints, strokeGroundCircle } from './projection';
+
+export class DebugOverlay {
+  private readonly graphics: Phaser.GameObjects.Graphics;
+  private readonly playerText: Phaser.GameObjects.Text;
+  private readonly wardenText: Phaser.GameObjects.Text;
+  private enabled = false;
+
+  constructor(scene: Phaser.Scene) {
+    this.graphics = scene.add.graphics().setDepth(DEPTH.DEBUG);
+    const style: Phaser.Types.GameObjects.Text.TextStyle = {
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      color: '#d7fbe0',
+      backgroundColor: 'rgba(8,10,12,0.72)',
+      padding: { x: 4, y: 2 },
+      align: 'center',
+    };
+    this.playerText = scene.add.text(0, 0, '', style).setOrigin(0.5, 0).setDepth(DEPTH.DEBUG + 1);
+    this.wardenText = scene.add.text(0, 0, '', style).setOrigin(0.5, 0).setDepth(DEPTH.DEBUG + 1);
+    this.setEnabled(false);
+  }
+
+  get visible(): boolean {
+    return this.enabled;
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    for (const object of [this.graphics, this.playerText, this.wardenText]) object.setVisible(enabled);
+    if (!enabled) this.graphics.clear();
+  }
+
+  draw(sim: ArenaSim): void {
+    if (!this.enabled) return;
+    const g = this.graphics;
+    const { arena, player, warden } = sim;
+    g.clear();
+
+    const corners = (minX: number, minY: number, maxX: number, maxY: number): Vec2[] =>
+      [
+        { x: minX, y: minY },
+        { x: maxX, y: minY },
+        { x: maxX, y: maxY },
+        { x: minX, y: maxY },
+      ].map((p) => worldToScreen(p));
+    const outline = (points: Vec2[]): void => {
+      g.beginPath();
+      points.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
+      g.closePath();
+      g.strokePath();
+    };
+
+    g.lineStyle(1.5, 0x5fd3ff, 0.8);
+    outline(corners(arena.bounds.minX, arena.bounds.minY, arena.bounds.maxX, arena.bounds.maxY));
+    g.lineStyle(1.5, 0xffd35f, 0.9);
+    for (const obstacle of arena.obstacles) {
+      if (obstacle.kind === 'circle') strokeGroundCircle(g, obstacle, obstacle.r);
+      else outline(corners(obstacle.minX, obstacle.minY, obstacle.maxX, obstacle.maxY));
+    }
+
+    for (const actor of [player, warden] as const) {
+      const feet = worldToScreen(actor.pos);
+      g.lineStyle(1.5, 0x7dff8a, 0.95);
+      strokeGroundCircle(g, actor.pos, actor.data.radius);
+      g.lineStyle(1, 0xff7de0, 0.7);
+      strokeGroundCircle(g, actor.pos, actor.data.hurtRadius);
+      g.lineStyle(2, 0xffffff, 1).lineBetween(feet.x - 5, feet.y, feet.x + 5, feet.y).lineBetween(feet.x, feet.y - 5, feet.x, feet.y + 5);
+      const ahead = worldToScreen({ x: actor.pos.x + actor.facing.x * 48, y: actor.pos.y + actor.facing.y * 48 });
+      g.lineStyle(2, 0x7dff8a, 1).lineBetween(feet.x, feet.y, ahead.x, ahead.y);
+
+      const strike = actor.activeStrike();
+      if (strike) {
+        const points = sectorPoints(strike.hitbox.origin, Math.atan2(strike.hitbox.direction.y, strike.hitbox.direction.x), strike.hitbox.arcRad, 0, strike.hitbox.reach);
+        g.fillStyle(0xff3040, 0.35).fillPoints(points as Phaser.Math.Vector2[], true);
+        g.lineStyle(2, 0xff3040, 1).strokePoints(points as Phaser.Math.Vector2[], true);
+      }
+    }
+    // Radio de detección y área prevista del ataque anunciado.
+    g.lineStyle(1, 0x9aa0ff, 0.3);
+    strokeGroundCircle(g, warden.pos, warden.data.detectionRadius);
+    const pending = warden.state === 'Telegraph' ? warden.currentAttack : null;
+    if (pending) {
+      const points = sectorPoints(warden.pos, Math.atan2(warden.facing.y, warden.facing.x), degToRad(pending.arcDeg), 0, pending.reach);
+      g.lineStyle(1, 0xff9040, 1).strokePoints(points as Phaser.Math.Vector2[], true);
+    }
+
+    const playerFeet = worldToScreen(player.pos);
+    this.playerText
+      .setPosition(playerFeet.x, playerFeet.y + 16)
+      .setText(
+        `${player.state} ${Math.round(player.stateTime)}ms${player.invulnerable ? ' i-frames' : ''}\n` +
+          `Aliento ${player.stamina.current.toFixed(0)} Eco ${player.echo}`,
+      );
+    const wardenFeet = worldToScreen(warden.pos);
+    this.wardenText
+      .setPosition(wardenFeet.x, wardenFeet.y + 16)
+      .setText(
+        `${warden.state} ${Math.round(warden.stateTime)}ms${warden.attack ? ` (${warden.attack.id})` : ''}\n` +
+          `Temple ${warden.poise.current.toFixed(0)} PV ${warden.health.current}`,
+      );
+  }
+}

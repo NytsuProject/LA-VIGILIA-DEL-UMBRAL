@@ -1,0 +1,171 @@
+/** HUD, avisos, pausa y pantallas de muerte/victoria, con cámara propia (no le afecta el temblor). */
+import Phaser from 'phaser';
+import { GAME_HEIGHT, GAME_WIDTH } from '../app/constants';
+import { getServices, type Services } from '../app/services';
+import type { CombatSession, SessionCommand } from '../app/session';
+import { PLAYER_DATA } from '../data';
+import type { SimEvent } from '../sim/events';
+import { HUD } from '../ui/HUD';
+import { InteractionPrompt } from '../ui/InteractionPrompt';
+import { MenuList } from '../ui/MenuList';
+import { PauseMenu } from '../ui/PauseMenu';
+import { TargetHUD } from '../ui/TargetHUD';
+import { uiText, UI_COLORS } from '../ui/theme';
+
+const DEATH_DELAY_MS = 1100;
+const VICTORY_DELAY_MS = 900;
+
+export class UIScene extends Phaser.Scene {
+  private services!: Services;
+  private session!: CombatSession;
+  private hud!: HUD;
+  private target!: TargetHUD;
+  private prompt!: InteractionPrompt;
+  private pauseMenu!: PauseMenu;
+  private vignette!: Phaser.GameObjects.Image;
+  private death!: { container: Phaser.GameObjects.Container; list: MenuList };
+  private victory!: Phaser.GameObjects.Container;
+  private outcomeMs = 0;
+
+  constructor() {
+    super('UI');
+  }
+
+  create(data: { session: CombatSession }): void {
+    this.services = getServices(this);
+    this.session = data.session;
+    this.outcomeMs = 0;
+
+    this.vignette = this.add.image(0, 0, 'fx_vignette').setOrigin(0).setAlpha(0);
+    this.hud = new HUD(this, PLAYER_DATA.vial.charges);
+    this.target = new TargetHUD(this);
+    this.prompt = new InteractionPrompt(this);
+    this.death = this.createDeathScreen();
+    this.victory = this.createVictoryBanner();
+    this.pauseMenu = new PauseMenu(this, this.services, {
+      resume: () => this.command('resume'),
+      retry: () => this.command('retry'),
+      quit: () => this.command('quit'),
+      settingsChanged: () => this.applyScale(),
+    });
+    this.applyScale();
+
+    const hint = uiText(this, GAME_WIDTH - 16, GAME_HEIGHT - 14, 'Esc pausa · F fijar · F2 depuración', 13, UI_COLORS.muted).setOrigin(1);
+    this.tweens.add({ targets: hint, alpha: 0.25, delay: 6000, duration: 1200 });
+    if (this.session.botStyle) {
+      uiText(this, GAME_WIDTH - 16, 16, `Piloto automático: ${this.session.botStyle}`, 14, UI_COLORS.accent).setOrigin(1, 0);
+    }
+
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => this.onKey(event));
+
+    const onSim = (events: SimEvent[]): void => this.onSim(events);
+    const onPaused = (paused: boolean): void => this.pauseMenu.setVisible(paused);
+    const onRestart = (): void => {
+      this.outcomeMs = 0;
+      this.pauseMenu.setVisible(false);
+      this.hideOutcome();
+    };
+    this.session.bus.on('sim', onSim);
+    this.session.bus.on('paused', onPaused);
+    this.session.bus.on('restarted', onRestart);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.session.bus.off('sim', onSim);
+      this.session.bus.off('paused', onPaused);
+      this.session.bus.off('restarted', onRestart);
+    });
+  }
+
+  override update(_time: number, delta: number): void {
+    const { sim, paused } = this.session;
+    const { player, warden } = sim;
+    this.hud.update(player, delta);
+    this.target.update(warden, player.lockOn && !warden.isDead, delta);
+    const atBrazier = sim.nearBrazier && !player.isDead && player.state !== 'Interact' && !paused;
+    const restPrompt = sim.isHunted ? 'El brasero no arde mientras te acechan' : 'E · Descansar en el Brasero del Umbral';
+    this.prompt.show(atBrazier ? restPrompt : null);
+
+    if (sim.status === 'fighting') {
+      this.outcomeMs = 0;
+      this.hideOutcome();
+      return;
+    }
+    if (!paused) this.outcomeMs += delta;
+    if (sim.status === 'lost' && this.outcomeMs >= DEATH_DELAY_MS && !this.death.container.visible) {
+      this.death.container.setVisible(true);
+      this.death.list.setVisible(true);
+      this.death.list.select(0);
+    }
+    this.victory.setVisible(sim.status === 'won' && this.outcomeMs >= VICTORY_DELAY_MS && !paused);
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    if (event.repeat) return;
+    if (this.pauseMenu.visible) {
+      this.pauseMenu.handleKey(event.code);
+      return;
+    }
+    if (this.death.container.visible) {
+      // Sin Espacio: es la tecla de esquiva y se suele pulsar con prisa.
+      if (event.code !== 'Space') this.death.list.handleKey(event.code);
+      return;
+    }
+    if (this.victory.visible && (event.code === 'Enter' || event.code === 'NumpadEnter')) this.command('retry');
+  }
+
+  private onSim(events: readonly SimEvent[]): void {
+    for (const event of events) {
+      if (event.type === 'denied') this.hud.deny(event.reason);
+      if (event.type === 'damage' && event.target === 'player') {
+        this.tweens.killTweensOf(this.vignette);
+        this.vignette.setAlpha(event.heavy ? 0.6 : 0.3);
+        this.tweens.add({ targets: this.vignette, alpha: 0, duration: 420 });
+      }
+    }
+  }
+
+  private command(command: SessionCommand): void {
+    this.session.bus.emit('command', command);
+  }
+
+  private applyScale(): void {
+    const scale = this.services.save.data.settings.uiScale;
+    this.hud.container.setScale(scale);
+    this.target.container.setScale(scale);
+    this.prompt.container.setScale(scale);
+  }
+
+  private hideOutcome(): void {
+    if (this.death.container.visible) {
+      this.death.container.setVisible(false);
+      this.death.list.setVisible(false);
+    }
+    this.victory.setVisible(false);
+  }
+
+  private createDeathScreen(): { container: Phaser.GameObjects.Container; list: MenuList } {
+    const dim = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x060304, 0.62).setOrigin(0);
+    const title = uiText(this, GAME_WIDTH / 2, 250, 'HAS CAÍDO', 56, UI_COLORS.danger, { strokeThickness: 6 }).setOrigin(0.5);
+    const subtitle = uiText(this, GAME_WIDTH / 2, 310, 'El umbral te devuelve al Atrio.', 18, UI_COLORS.muted).setOrigin(0.5);
+    const list = new MenuList(
+      this,
+      GAME_WIDTH / 2,
+      390,
+      [
+        { label: () => 'Reintentar', activate: () => this.command('retry') },
+        { label: () => 'Salir al menú', activate: () => this.command('quit') },
+      ],
+      44,
+      24,
+    );
+    const container = this.add.container(0, 0, [dim, title, subtitle, list.container]).setVisible(false);
+    list.setVisible(false);
+    return { container, list };
+  }
+
+  private createVictoryBanner(): Phaser.GameObjects.Container {
+    const band = this.add.rectangle(GAME_WIDTH / 2, 150, 640, 96, 0x0b090d, 0.72).setStrokeStyle(1, 0x6f5433);
+    const title = uiText(this, GAME_WIDTH / 2, 132, 'EL CUSTODIO HA CAÍDO', 30, UI_COLORS.accent).setOrigin(0.5);
+    const help = uiText(this, GAME_WIDTH / 2, 172, 'Enter: repetir combate · E en el brasero: descansar · Esc: pausa', 15).setOrigin(0.5);
+    return this.add.container(0, 0, [band, title, help]).setVisible(false);
+  }
+}

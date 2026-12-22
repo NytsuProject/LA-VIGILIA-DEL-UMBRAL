@@ -1,0 +1,144 @@
+/**
+ * Arranque, menú y combate esencial en un navegador real. Lee el estado de la simulación a
+ * través de window.__lvdu (?qa=1 o ?bot=) y espera por estado, nunca por tiempo de pared.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+/** Errores de consola, excepciones y respuestas fallidas (p. ej. rutas rotas en la subruta). */
+function collectProblems(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('requestfailed', (request) => problems.push(`${request.failure()?.errorText} ${request.url()}`));
+  page.on('response', (response) => {
+    if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
+  });
+  return problems;
+}
+
+const sim = (page: Page) =>
+  page.evaluate(() => {
+    const handle = window.__lvdu;
+    if (!handle) return null;
+    const { sim: s } = handle;
+    return {
+      time: s.timeMs,
+      status: s.status,
+      hp: s.player.health.current,
+      wardenHp: s.warden.health.current,
+      pos: { ...s.player.pos },
+      state: s.player.state,
+      paused: handle.paused,
+    };
+  });
+
+/** Confirma "Comenzar vigilia" en el menú y espera a que arranque el Atrio. */
+async function enterFromMenu(page: Page): Promise<void> {
+  await page.goto('./?qa=1');
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect
+    .poll(
+      async () => {
+        if (await sim(page)) return true;
+        await page.keyboard.press('Enter');
+        return false;
+      },
+      { intervals: [1000] },
+    )
+    .toBe(true);
+}
+
+test('arranca en una subruta, entra desde el menú y responde al teclado', async ({ page }) => {
+  const problems = collectProblems(page);
+  await enterFromMenu(page);
+  await expect.poll(async () => (await sim(page))?.time ?? 0).toBeGreaterThan(200);
+  const before = (await sim(page))!;
+  expect(before).toMatchObject({ status: 'fighting', hp: 100, wardenHp: 120 });
+
+  // W (arriba en pantalla) lleva hacia el norte del mundo.
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await sim(page))!.pos.y).toBeLessThan(before.pos.y - 40);
+  await page.keyboard.up('KeyW');
+
+  expect(page.url()).toContain('/vigilia/');
+  expect(problems).toEqual([]);
+});
+
+test('J, K, ratón, Espacio y L ejecutan ataques, esquiva y guardia', async ({ page }) => {
+  const problems = collectProblems(page);
+  await enterFromMenu(page);
+  const canvas = page.locator('canvas');
+  const heard = (id: string) => page.evaluate((cue) => window.__lvdu!.sounds.filter((entry) => entry === cue).length, id);
+  const state = async () => (await sim(page))!.state;
+
+  const actions: [() => Promise<void>, string, number][] = [
+    [() => page.keyboard.press('KeyJ'), 'sword_light', 1],
+    [() => page.keyboard.press('KeyK'), 'sword_heavy', 1],
+    [() => canvas.click(), 'sword_light', 2],
+    [() => canvas.click({ button: 'right' }), 'sword_heavy', 2],
+    [() => page.keyboard.press('Space'), 'dodge', 1],
+  ];
+  for (const [act, cue, times] of actions) {
+    await expect.poll(state).toBe('Idle');
+    await act();
+    await expect.poll(() => heard(cue)).toBe(times);
+  }
+
+  await expect.poll(state).toBe('Idle');
+  await page.keyboard.down('KeyL');
+  await expect.poll(state).toBe('Guard');
+  await page.keyboard.up('KeyL');
+  await expect.poll(state).toBe('Idle');
+  expect(problems).toEqual([]);
+});
+
+test('Esc pausa la simulación y la reanuda', async ({ page }) => {
+  await enterFromMenu(page);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await sim(page))!.paused).toBe(true);
+  const frozen = (await sim(page))!.time;
+  await page.waitForTimeout(800);
+  expect((await sim(page))!.time).toBe(frozen);
+
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await sim(page))!.time).toBeGreaterThan(frozen);
+});
+
+test('combate esencial: el parry derrota al Custodio', async ({ page }) => {
+  const problems = collectProblems(page);
+  await page.goto('./?bot=parrier&seed=3');
+  await expect.poll(async () => (await sim(page))?.status, { timeout: 90_000 }).toBe('won');
+  expect((await sim(page))!.hp).toBeGreaterThan(0);
+  const sounds = await page.evaluate(() => [...window.__lvdu!.sounds]);
+  expect(sounds).toEqual(expect.arrayContaining(['enemy_telegraph_thrust', 'parry', 'death']));
+
+  // Enter en el cartel de victoria vuelve a empezar.
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press('Enter');
+        return (await sim(page))!.status;
+      },
+      { intervals: [500] },
+    )
+    .toBe('fighting');
+  expect(problems).toEqual([]);
+});
+
+test('morir muestra la pantalla de caída y reintentar deja un estado válido', async ({ page }) => {
+  await page.goto('./?bot=idle&seed=2');
+  await expect.poll(async () => (await sim(page))?.status, { timeout: 90_000 }).toBe('lost');
+  // Enter confirma "Reintentar" en cuanto aparece la pantalla de muerte.
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press('Enter');
+        return (await sim(page))!.status;
+      },
+      { intervals: [500] },
+    )
+    .toBe('fighting');
+  expect((await sim(page))!).toMatchObject({ hp: 100, wardenHp: 120 });
+});

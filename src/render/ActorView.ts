@@ -1,0 +1,73 @@
+/**
+ * Sprite de un actor. Usa el PNG final (chr_/enm_…) si existe para ese fotograma, con ocho
+ * direcciones si las hay; si no, el fotograma placeholder cardinal. Nunca se espeja.
+ */
+import Phaser from 'phaser';
+import { frameName, type ActorEntity } from '../animation/spec';
+import { CHARACTER_CANVAS_PX, CHARACTER_ORIGIN } from '../app/constants';
+import type { Vec2 } from '../core/math';
+import { DEPTH, depthForFeet } from '../world/DepthSorter';
+import { cardinalFor, sectorFromScreenVector, type Cardinal } from '../world/Direction';
+import { PLACEHOLDER_ATLAS } from './textures';
+
+export class ActorView {
+  readonly sprite: Phaser.GameObjects.Image;
+  private readonly shadow: Phaser.GameObjects.Ellipse;
+  direction: Cardinal;
+  private flashMs = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly entity: ActorEntity,
+    initialDirection: Cardinal,
+    shadowRadius: number,
+  ) {
+    this.direction = initialDirection;
+    this.shadow = scene.add.ellipse(0, 0, shadowRadius * 2.2, shadowRadius * 1.1, 0x050406, 0.42).setDepth(DEPTH.GROUND_FX);
+    this.sprite = scene.add
+      .image(0, 0, PLACEHOLDER_ATLAS[entity], frameName(entity, 'idle', initialDirection, 0))
+      .setOrigin(CHARACTER_ORIGIN.x, CHARACTER_ORIGIN.y);
+  }
+
+  update(dtMs: number, feet: Vec2, facingOnScreen: Vec2, anim: string, index: number, alpha = 1): void {
+    this.direction = cardinalFor(facingOnScreen, this.direction);
+    this.applyFrame(facingOnScreen, anim, index);
+    this.sprite.setPosition(feet.x, feet.y).setDepth(depthForFeet(feet.y)).setAlpha(alpha);
+    this.shadow.setPosition(feet.x, feet.y);
+    if (this.flashMs > 0) {
+      this.flashMs -= dtMs;
+      if (this.flashMs <= 0) this.sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    }
+  }
+
+  flash(color = 0xffffff, ms = 90): void {
+    this.flashMs = ms;
+    this.sprite.setTint(color).setTintMode(Phaser.TintModes.FILL);
+  }
+
+  /** Copia estática del fotograma actual (estela de la esquiva perfecta). */
+  ghost(tint: number): Phaser.GameObjects.Image {
+    const { sprite } = this;
+    return this.scene.add
+      .image(sprite.x, sprite.y, sprite.texture.key, sprite.frame.name)
+      .setOrigin(sprite.originX, sprite.originY)
+      .setScale(sprite.scaleX, sprite.scaleY)
+      .setTint(tint)
+      .setTintMode(Phaser.TintModes.FILL)
+      .setAlpha(0.45)
+      .setDepth(sprite.depth - 1);
+  }
+
+  private applyFrame(facingOnScreen: Vec2, anim: string, index: number): void {
+    const { textures } = this.scene;
+    const exact = frameName(this.entity, anim, sectorFromScreenVector(facingOnScreen), index);
+    const cardinal = frameName(this.entity, anim, this.direction, index);
+    const real = textures.exists(exact) ? exact : textures.exists(cardinal) ? cardinal : null;
+    if (real) {
+      this.sprite.setTexture(real);
+      this.sprite.setScale(CHARACTER_CANVAS_PX / this.sprite.height);
+    } else {
+      this.sprite.setTexture(PLACEHOLDER_ATLAS[this.entity], cardinal).setScale(1);
+    }
+  }
+}
