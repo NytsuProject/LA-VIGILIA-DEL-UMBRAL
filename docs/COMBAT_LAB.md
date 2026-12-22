@@ -49,6 +49,8 @@ npx playwright install chromium
 npm run test:e2e          # sobre el build servido en /vigilia/
 ```
 
+La CI (`.github/workflows/ci.yml`) ejecuta lo mismo en cada PR y en `main`.
+
 Para usar otro Chromium: `CHROMIUM_PATH=/ruta/al/binario` y, si hacen falta flags, `CHROMIUM_ARGS="..."`.
 
 Estado a 2026-12-22: tipos sin errores, 133 pruebas Vitest y 8 e2e en verde. Las e2e y las capturas se hicieron en Chromium sin GPU (WebGL por software).
