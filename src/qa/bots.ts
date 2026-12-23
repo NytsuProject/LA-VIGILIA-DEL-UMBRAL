@@ -53,12 +53,12 @@ export function escapeDirection(area: Hitbox, player: Vec2, warden: Vec2): Vec2 
 
 /** Alejarse andando: de 16 rumbos, el que deja más lejos al Custodio contando muros y columnas. */
 function retreatDirection(sim: ArenaSim, previous: Vec2): Vec2 {
-  const { player, warden, arena } = sim;
+  const { player, warden, arena, obstacles } = sim;
   let best = previous;
   let bestScore = -Infinity;
   for (let i = 0; i < 16; i += 1) {
     const direction = fromAngle((i / 16) * Math.PI * 2);
-    const spot = resolveCircle(add(player.pos, scale(direction, 120)), player.data.radius, arena.obstacles, arena.bounds);
+    const spot = resolveCircle(add(player.pos, scale(direction, 120)), player.data.radius, obstacles, arena.bounds);
     const midway = scale(add(player.pos, spot), 0.5);
     const throughEnemy = distance(midway, warden.pos) < 60 ? 150 : 0;
     const score = distance(spot, warden.pos) + distance(spot, player.pos) * 0.6 + dot(direction, previous) * 15 - throughEnemy;
@@ -115,7 +115,7 @@ export function createBot(style: BotStyle, seed = 7, skill: Skill = COMPETENT): 
     if (sim.status !== 'fighting') return frame();
 
     const approach = (): void => {
-      move = screenDirection(steerTowards(player.pos, warden.pos, player.data.radius, sim.arena.obstacles));
+      move = screenDirection(steerTowards(player.pos, warden.pos, player.data.radius, sim.obstacles));
     };
     // El jugador empieza fuera del radio de detección: todos se acercan hasta despertarlo.
     if (warden.state === 'Dormant') {

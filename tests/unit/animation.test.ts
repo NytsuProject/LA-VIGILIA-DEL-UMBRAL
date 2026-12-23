@@ -1,9 +1,10 @@
-/** P2.1: fotogramas coherentes con las fases de la simulación (combo, pies, rodamiento). */
+/** Fotogramas coherentes con las fases de la simulación (combo, pies, rodamiento, enemigos). */
 import { describe, expect, it } from 'vitest';
-import { ATTACK_FRAMES, playerFrame } from '../../src/animation/resolve';
-import { WATCHER_ANIMS } from '../../src/animation/spec';
-import type { PlayerAttackId } from '../../src/data/types';
-import { Harness } from '../support/simHarness';
+import { BOSS_ATTACKS, enemyFrame, GUARD_ATTACKS, PLAYER_ATTACKS, playerFrame } from '../../src/animation/resolve';
+import { SHEETS, type Frame } from '../../src/animation/spec';
+import { CHALK_WARDEN_DATA, GUARD_DATA } from '../../src/data';
+import type { EnemyAttackId, EnemyData, PlayerAttackId } from '../../src/data/types';
+import { Harness, passiveEnemy } from '../support/simHarness';
 
 function alone(): Harness {
   const h = new Harness();
@@ -11,19 +12,28 @@ function alone(): Harness {
   return h;
 }
 
-/** Fotogramas en los que la hoja está impactando. */
-const IMPACT = new Set(['light_attack:2', 'light_attack:3', 'heavy_attack:4', 'heavy_attack:5']);
+const within = (index: number, [from, to]: readonly [number, number]): boolean =>
+  index >= Math.min(from, to) && index <= Math.max(from, to);
 
 /** Avanza el golpe actual hasta que termine o encadene, anotando fotograma y fase. */
-function sampleAttack(h: Harness): { frame: string; phase: string | null }[] {
+function sampleAttack(h: Harness): { frame: Frame; phase: string | null }[] {
   const id = h.player.attack?.id;
-  const samples: { frame: string; phase: string | null }[] = [];
+  const samples: { frame: Frame; phase: string | null }[] = [];
   while (h.player.attack?.id === id) {
-    const { anim, index } = playerFrame(h.player);
-    samples.push({ frame: `${anim}:${index}`, phase: h.player.attackPhase });
+    samples.push({ frame: playerFrame(h.player), phase: h.player.attackPhase });
     h.run(5);
   }
   return samples;
+}
+
+function expectImpactOnlyWhenActive(h: Harness): PlayerAttackId {
+  const id = h.player.attack!.id;
+  const { clip, active } = PLAYER_ATTACKS[id];
+  for (const { frame, phase } of sampleAttack(h)) {
+    expect(frame.clip, id).toBe(clip);
+    expect(within(frame.index, active), `${id} ${frame.index} en ${phase}`).toBe(phase === 'active');
+  }
+  return id;
 }
 
 describe('ataques', () => {
@@ -32,29 +42,22 @@ describe('ataques', () => {
     const seen: PlayerAttackId[] = [];
     h.press('light');
     for (const next of ['light', 'light', 'heavy'] as const) {
-      seen.push(h.player.attack!.id);
       h.untilStateTime(230).press(next);
-      for (const { frame, phase } of sampleAttack(h)) {
-        if (IMPACT.has(frame)) expect(phase, `${frame} en ${seen.at(-1)}`).toBe('active');
-        if (phase === 'active') expect(IMPACT.has(frame), `${frame} activa en ${seen.at(-1)}`).toBe(true);
-      }
+      seen.push(expectImpactOnlyWhenActive(h));
       h.player.stamina.reset();
     }
     // Último: el fuerte (light3 no encadena: se deja terminar y se pide aparte).
     h.until(() => h.player.state === 'Idle');
     h.press('heavy');
-    seen.push(h.player.attack!.id);
-    for (const { frame, phase } of sampleAttack(h)) {
-      expect(IMPACT.has(frame), frame).toBe(phase === 'active');
-    }
+    seen.push(expectImpactOnlyWhenActive(h));
     expect(seen).toEqual(['light1', 'light2', 'light3', 'heavy']);
   });
 
-  it('los tres ligeros se distinguen por sus poses de preparación', () => {
-    const startups = (['light1', 'light2', 'light3'] as const).map((id) =>
-      ATTACK_FRAMES[id].startup.map((f) => `${f.anim}:${f.index}`).join(' '),
-    );
-    expect(new Set(startups).size).toBe(3);
+  it('cada golpe usa una animación distinta y sus tramos caben en la hoja', () => {
+    expect(new Set(Object.values(PLAYER_ATTACKS).map((attack) => attack.clip)).size).toBe(4);
+    for (const { clip, startup, active, recovery } of Object.values(PLAYER_ATTACKS)) {
+      for (const index of [...startup, ...active, ...recovery]) expect(index).toBeLessThan(SHEETS.knight.clips[clip]);
+    }
   });
 });
 
@@ -63,9 +66,9 @@ describe('desplazamiento', () => {
     const h = alone();
     h.holdMove(1, 0).run(300).holdMove(0, 0).run(5);
     expect(h.player.state).toBe('Idle');
-    expect(playerFrame(h.player).anim).toBe('walk');
+    expect(playerFrame(h.player).clip).toBe('Run');
     h.run(100);
-    expect(playerFrame(h.player).anim).toBe('idle');
+    expect(playerFrame(h.player).clip).toBe('Idle');
   });
 
   it('empujando contra el borde no anima pasos', () => {
@@ -74,29 +77,83 @@ describe('desplazamiento', () => {
     h.player.pos = { x: minX + h.player.data.radius, y: 0 };
     h.holdMove(-2, -1).run(300);
     expect(h.player.state).toBe('Move');
-    expect(playerFrame(h.player).anim).toBe('idle');
+    expect(playerFrame(h.player).clip).toBe('Idle');
   });
 
-  it('caminando de espaldas al rumbo, el ciclo de piernas va al revés', () => {
+  it('mirando a un lado y moviéndose a otro usa el paso atrás y los laterales', () => {
     const h = alone();
+    // Mira al este del mundo (abajo-derecha en pantalla) y anda hacia el lado contrario.
     h.aimToward(1, 0).holdMove(-2, -1).run(300);
-    expect(h.player.stride).toBeLessThan(-40);
-    const { anim, index } = playerFrame(h.player);
-    expect(anim).toBe('walk');
-    expect(index).toBeGreaterThanOrEqual(0);
-    expect(index).toBeLessThan(WATCHER_ANIMS.walk);
-    h.holdMove(2, 1).run(600);
-    expect(h.player.stride).toBeGreaterThan(0);
+    const back = playerFrame(h.player);
+    expect(back.clip).toBe('StrafeBack');
+    expect(back.index).toBeLessThan(SHEETS.knight.clips.StrafeBack);
+    h.holdMove(-2, 1).run(400);
+    expect(['StrafeLeft', 'StrafeRight']).toContain(playerFrame(h.player).clip);
+    h.holdMove(2, 1).run(400);
+    expect(playerFrame(h.player).clip).toBe('Run');
   });
 
-  it('el rodamiento usa las poses agachadas mientras viaja y la última al levantarse', () => {
+  it('con la guardia alta anda despacio, sin correr', () => {
+    const h = alone();
+    h.aimToward(1, 0).holdGuard(true).holdMove(2, 1).run(400);
+    expect(h.player.state).toBe('Guard');
+    expect(playerFrame(h.player).clip).toBe('Walk');
+  });
+
+  it('el rodamiento recorre el deslizamiento de principio a fin, sin volver atrás', () => {
     const h = alone();
     h.press('dodge');
+    let previous = 0;
     while (h.player.state === 'Dodge') {
-      const { index } = playerFrame(h.player);
-      if (h.player.stateTime < h.player.data.dodge.durationMs) expect(index).toBeLessThan(WATCHER_ANIMS.dodge - 1);
-      else expect(index).toBe(WATCHER_ANIMS.dodge - 1);
+      const { clip, index } = playerFrame(h.player);
+      expect(clip).toBe('Slide');
+      expect(index).toBeGreaterThanOrEqual(previous);
+      previous = index;
       h.run(5);
     }
+    expect(previous).toBeGreaterThan(10);
+  });
+});
+
+describe('enemigos', () => {
+  /** Recorre un ataque completo y comprueba que cada fase usa su tramo. */
+  function checkAttack(data: EnemyData, id: EnemyAttackId, table: typeof BOSS_ATTACKS | typeof GUARD_ATTACKS, sheet: Frame['sheet']): void {
+    const enemy = { ...passiveEnemy(), ...structuredClone(data), detectionRadius: 0, patterns: [] };
+    const h = new Harness({ enemy });
+    h.player.pos = { x: -1500, y: 0 };
+    h.forceAttack(id);
+    const ranges = table[enemy.attacks[id].pose];
+    const seen = new Set<string>();
+    while (h.warden.state === 'Telegraph' || h.warden.state === 'Attack' || h.warden.state === 'Recovery') {
+      const phase = h.warden.state === 'Telegraph' ? 'windup' : h.warden.state === 'Attack' ? 'active' : 'recovery';
+      const frame = enemyFrame(h.warden);
+      expect(frame.sheet).toBe(sheet);
+      expect(frame.clip).toBe(ranges.clip);
+      expect(within(frame.index, ranges[phase]), `${id} ${phase} ${frame.index}`).toBe(true);
+      seen.add(phase);
+      h.run(5);
+    }
+    expect([...seen]).toEqual(['windup', 'active', 'recovery']);
+  }
+
+  it('el Custodio ataca con el mandoble, cada fase en su tramo del tajo', () => {
+    for (const id of Object.keys(CHALK_WARDEN_DATA.attacks) as EnemyAttackId[]) checkAttack(CHALK_WARDEN_DATA, id, BOSS_ATTACKS, 'greatsword');
+  });
+
+  it('los guardias pelean con la hoja del caballero', () => {
+    for (const id of Object.keys(GUARD_DATA.attacks) as EnemyAttackId[]) checkAttack(GUARD_DATA, id, GUARD_ATTACKS, 'knight');
+  });
+
+  it('el molinete gira todo el cuerpo mientras golpea', () => {
+    const h = new Harness();
+    h.player.pos = { x: -1500, y: 0 };
+    h.forceAttack('spin');
+    h.until(() => h.warden.state === 'Attack');
+    const turns: number[] = [];
+    while (h.warden.state === 'Attack') {
+      turns.push(enemyFrame(h.warden).turn ?? 0);
+      h.run(5);
+    }
+    expect(turns.at(-1)).toBeGreaterThan(Math.PI * 1.5);
   });
 });

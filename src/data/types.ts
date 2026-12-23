@@ -191,7 +191,7 @@ export const ENEMY_RANKS = ['normal', 'elite', 'boss'] as const;
 export type EnemyRank = (typeof ENEMY_RANKS)[number];
 
 export interface EnemyData {
-  id: 'chalk_warden';
+  id: string;
   name: string;
   rank: EnemyRank;
   maxHp: number;
@@ -267,6 +267,11 @@ export interface EnemyData {
   flinchImmunityMs: number;
   parriedRecoveryMs: number;
   pressureAfterBlocks: number;
+  /**
+   * Solo guardias: se rinden y vuelven a su puesto si el jugador los aleja más de `radius` px de él
+   * o si lo pierden de vista `giveUpMs`. El jefe no tiene correa.
+   */
+  leash?: { radius: number; giveUpMs: number };
   phases: EnemyPhase[];
   attacks: Record<EnemyAttackId, EnemyAttackData>;
   patterns: EnemyPattern[];

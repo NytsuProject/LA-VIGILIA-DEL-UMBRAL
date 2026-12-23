@@ -1,7 +1,7 @@
 /** Reglas del jugador sobre la simulación completa (GDD §7). */
 import { describe, expect, it } from 'vitest';
-import { DEATH_ANIM_MS, playerFrame, wardenFrame } from '../../src/animation/resolve';
-import { WARDEN_ANIMS } from '../../src/animation/spec';
+import { DEATH_ANIM_MS, enemyFrame, playerFrame } from '../../src/animation/resolve';
+import { SHEETS } from '../../src/animation/spec';
 import { CHALK_WARDEN_DATA } from '../../src/data';
 import { Harness } from '../support/simHarness';
 
@@ -285,15 +285,25 @@ describe('habilidades y recursos', () => {
     expect(h.player.vialCharges).toBe(3);
   });
 
-  it('el brasero restaura y repone al Custodio', () => {
+  it('el brasero restaura y repone al Custodio herido', () => {
     const h = new Harness();
     h.player.health.damage(60);
-    h.warden.health.damage(WARDEN_HP);
+    h.warden.health.damage(300);
     h.press('interact').run(610);
     expect(h.count('rest')).toBe(1);
     expect(h.player.health.current).toBe(100);
     expect(h.warden.health.current).toBe(WARDEN_HP);
+    expect(h.sim.progress.rested).toBe(true);
     expect(h.sim.status).toBe('fighting');
+  });
+
+  it('un Custodio vencido no vuelve al descansar', () => {
+    const h = new Harness();
+    h.warden.health.damage(WARDEN_HP);
+    h.press('interact').run(610);
+    expect(h.count('rest')).toBe(1);
+    expect(h.warden.isDead).toBe(true);
+    expect(h.sim.status).toBe('won');
   });
 
   it('no se puede descansar mientras el Custodio te persigue', () => {
@@ -334,7 +344,7 @@ describe('muerte y reinicio', () => {
     expect(h.sim.status).toBe('won');
     expect(h.count('death', (e) => e.actor === 'warden')).toBe(1);
     h.run(DEATH_ANIM_MS);
-    expect(wardenFrame(h.warden).index).toBe(WARDEN_ANIMS.death - 1);
+    expect(enemyFrame(h.warden)).toMatchObject({ clip: 'Die', index: SHEETS.knight.clips.Die - 1 });
   });
 });
 

@@ -8,6 +8,7 @@
 import type { Vec2 } from '../core/math';
 import type { Bounds, Obstacle } from './CollisionLayer';
 import { CELL_SIZE, TILE_HEIGHT, TILE_WIDTH } from './IsometricCoordinates';
+import { wallsFromRooms, type CellRect } from './rooms';
 
 interface TiledProperty {
   name: string;
@@ -62,6 +63,16 @@ export interface PlacedObject {
   /** Altura en píxeles de pantalla sobre el suelo (capa Overhead). */
   elevation: number;
 }
+export interface EnemySpawn {
+  /** Id de sus datos (`chalk_warden`, `vigil_guard`). */
+  kind: string;
+  world: Vec2;
+}
+/** Pieza suelta del atlas de la mazmorra, apoyada en `world`. */
+export interface SceneryPiece {
+  frame: string;
+  world: Vec2;
+}
 export interface ArenaModel {
   width: number;
   height: number;
@@ -75,6 +86,18 @@ export interface ArenaModel {
   brazier: Vec2 | null;
   props: PlacedObject[];
   overhead: PlacedObject[];
+  /** Salas en celdas (vacío: una sola arena sin muros interiores). */
+  rooms: CellRect[];
+  /** Todos los enemigos del mapa, incluido el jefe. */
+  enemies: EnemySpawn[];
+  /** Zona en la que el jefe puede despertar. null: en cualquier sitio. */
+  bossRoom: Bounds | null;
+  /** Portón que se cierra mientras dura el combate contra el jefe. */
+  gate: Obstacle | null;
+  /** Posición de partida para empezar directamente contra el jefe. */
+  bossEntry: Vec2 | null;
+  chest: Vec2 | null;
+  scenery: SceneryPiece[];
 }
 
 const GID_MASK = 0x1fffffff; // descarta los bits de volteo de Tiled
@@ -138,6 +161,20 @@ export function parseTiledMap(json: unknown): ArenaModel {
   }
   if (!bounds) throw new Error('Falta el objeto "bounds" en la capa Collision');
 
+  const boxOf = (object: TiledObject): Bounds => {
+    const min = toWorld(object.x, object.y);
+    const max = toWorld(object.x + (object.width ?? 0), object.y + (object.height ?? 0));
+    return { minX: min.x, minY: min.y, maxX: max.x, maxY: max.y };
+  };
+  const rooms = (layer('Rooms')?.objects ?? [])
+    .filter((o) => objectType(o) === 'room')
+    .map((o): CellRect => {
+      const rect = { minX: o.x / unit, minY: o.y / unit, maxX: (o.x + (o.width ?? 0)) / unit, maxY: (o.y + (o.height ?? 0)) / unit };
+      if (Object.values(rect).some((value) => !Number.isInteger(value))) throw new Error(`La sala "${o.name}" no cae en celdas enteras`);
+      return rect;
+    });
+  obstacles.push(...wallsFromRooms(rooms, CELL_SIZE));
+
   const placed = (objects: TiledObject[]): PlacedObject[] =>
     objects
       .filter((o) => objectType(o) === 'prop')
@@ -154,8 +191,16 @@ export function parseTiledMap(json: unknown): ArenaModel {
     return found ? toWorld(found.x, found.y) : null;
   };
   const playerSpawn = pointOf('player_spawn');
-  const enemySpawn = pointOf('enemy_spawn');
-  if (!playerSpawn || !enemySpawn) throw new Error('Faltan player_spawn o enemy_spawn');
+  const enemies = gameplay
+    .filter((o) => objectType(o) === 'enemy_spawn')
+    .map((o): EnemySpawn => ({ kind: String(property(o, 'enemy') ?? 'chalk_warden'), world: toWorld(o.x, o.y) }));
+  const enemySpawn = enemies.find((e) => e.kind === 'chalk_warden')?.world;
+  if (!playerSpawn || !enemySpawn) throw new Error('Faltan player_spawn o el enemy_spawn del jefe');
+  const zone = (type: string): Bounds | null => {
+    const found = gameplay.find((o) => objectType(o) === type);
+    return found ? boxOf(found) : null;
+  };
+  const gate = zone('gate');
 
   return {
     width: map.width,
@@ -170,5 +215,14 @@ export function parseTiledMap(json: unknown): ArenaModel {
     brazier: pointOf('brazier'),
     props: placed(gameplay),
     overhead: placed(layer('Overhead')?.objects ?? []),
+    rooms,
+    enemies,
+    bossRoom: zone('boss_room'),
+    gate: gate ? { kind: 'box', id: 'porton', ...gate, wall: true } : null,
+    bossEntry: pointOf('boss_entry'),
+    chest: pointOf('chest'),
+    scenery: gameplay
+      .filter((o) => objectType(o) === 'scenery')
+      .map((o) => ({ frame: String(property(o, 'frame') ?? o.name ?? ''), world: toWorld(o.x, o.y) })),
   };
 }

@@ -1,0 +1,90 @@
+{
+  "id": "vigil_guard",
+  "name": "Guardián del Claustro",
+  "rank": "normal",
+  "maxHp": 150,
+  "moveSpeed": 118,
+  "turnRateDegPerSec": 200,
+  "radius": 20,
+  "hurtRadius": 23,
+  "detectionRadius": 300,
+  "alertMs": 600,
+  "preferredRange": 92,
+  "minRange": 54,
+  "movement": {
+    "strafeSpeedFactor": 0.4,
+    "backstepSpeedFactor": 0.55,
+    "commitRange": 130,
+    "longRangeChance": 0,
+    "decisionMs": [800, 1400],
+    "alignTimeoutMs": 1100,
+    "linkAlignMs": 500,
+    "pursuitSpeedFactor": 1.2,
+    "rushRange": 320,
+    "rushSpeedFactor": 1.35,
+    "chaseDecisionMs": [600, 1000],
+    "chaseLongRangeChance": 0,
+    "flankCounterChance": 0
+  },
+  "anticipation": {
+    "trackMs": 400,
+    "minSpeed": 90,
+    "straightness": 0.8,
+    "maxLeadDeg": 30,
+    "maxLeadPx": 60,
+    "aimToleranceDeg": 8,
+    "orbitDegPerSec": 60,
+    "retreatSpeed": 90
+  },
+  "memory": {
+    "halfLifeMs": 3500,
+    "closeRange": 90,
+    "farRange": 200,
+    "guardRange": 160,
+    "frontDeg": 50,
+    "flankDeg": 110,
+    "recoveries": 6,
+    "rolls": 6
+  },
+  "poise": { "max": 70, "staggerMs": 1400, "resetTo": 20, "decayDelayMs": 2500, "decayPerSec": 12, "parryGain": 45 },
+  "hitstunMs": 320,
+  "flinchImmunityMs": 1100,
+  "parriedRecoveryMs": 1000,
+  "pressureAfterBlocks": 3,
+  "leash": { "radius": 560, "giveUpMs": 3000 },
+  "damageScale": 0.65,
+  "windupExtraMs": 140,
+  "phases": [{ "id": "dominio", "name": "Guardia", "fromHpRatio": 1, "repositionMs": [700, 1300], "adaptStrength": 0.3, "transitionMs": 0 }],
+  "patterns": [
+    {
+      "id": "corte", "name": "Corte",
+      "steps": [{ "move": "slash" }],
+      "weights": { "dominio": 2.4 },
+      "cooldownMs": 1200
+    },
+    {
+      "id": "cruz", "name": "Cortes cruzados",
+      "steps": [
+        { "move": "slash" },
+        { "move": "backslash", "gapMs": 320, "windupMs": 640, "gapStep": 24, "requires": { "maxRange": 170, "maxAngleDeg": 90 } }
+      ],
+      "weights": { "dominio": 1 },
+      "cooldownMs": 5000
+    },
+    {
+      "id": "hendidura", "name": "Hendidura",
+      "steps": [{ "move": "cleave", "leadMs": 250 }],
+      "weights": { "dominio": 1 },
+      "cooldownMs": 4500,
+      "adapt": { "front": 0.6 }
+    },
+    {
+      "id": "caida", "name": "Caída",
+      "steps": [{ "move": "overhead", "windupMs": 1100 }],
+      "weights": { "dominio": 0.6 },
+      "cooldownMs": 6000,
+      "antiGuard": true,
+      "adapt": { "guarding": 1.5 }
+    }
+  ]
+}

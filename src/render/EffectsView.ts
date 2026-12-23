@@ -16,21 +16,24 @@ const AWAKENED = 0xfff1d0;
 
 export class EffectsView {
   private readonly slash: GroundDecal;
-  private readonly wardenSlash: GroundDecal;
+  /** Una estela por enemigo (se crean según hacen falta). */
+  private readonly foeSlashes: GroundDecal[] = [];
   private readonly aura: Phaser.GameObjects.Graphics;
   private auraMs = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.slash = new GroundDecal(scene, 'vfx_combat_slash_light', DEPTH.FX);
-    this.wardenSlash = new GroundDecal(scene, 'vfx_combat_slash_heavy', DEPTH.FX);
     this.aura = scene.add.graphics().setDepth(DEPTH.GROUND_FX + 1);
   }
 
   /** Arcos de corte sincronizados con la fase activa y aura de la segunda fase. */
-  update(player: Player, playerFeet: Vec2, warden: ChalkWarden, wardenFeet: Vec2, dtMs: number): void {
+  update(player: Player, playerFeet: Vec2, enemies: readonly ChalkWarden[], enemyFeet: readonly Vec2[], dtMs: number): void {
     this.slash.hide();
-    this.wardenSlash.hide();
-    this.drawAura(warden, wardenFeet, dtMs);
+    this.aura.clear();
+    const before = this.auraMs;
+    this.auraMs += dtMs;
+    const beat = Math.floor(before / 420) !== Math.floor(this.auraMs / 420);
+    enemies.forEach((enemy, index) => this.drawAura(enemy, enemyFeet[index]!, beat));
     if (player.attack) {
       const data = player.data.attacks[player.attack.id];
       const since = player.stateTime - data.startupMs;
@@ -48,11 +51,13 @@ export class EffectsView {
         this.slash.container.setDepth(depthForFeet(playerFeet.y, player.facing.x + player.facing.y > 0 ? 20 : -1));
       }
     }
-    this.drawWardenArc(warden, wardenFeet);
+    enemies.forEach((enemy, index) => this.drawArc(enemy, enemyFeet[index]!, index));
   }
 
   /** Estela del filo en los abanicos anchos (la estocada y las franjas tienen la suya). */
-  private drawWardenArc(warden: ChalkWarden, feet: Vec2): void {
+  private drawArc(warden: ChalkWarden, feet: Vec2, index: number): void {
+    const slash = (this.foeSlashes[index] ??= new GroundDecal(this.scene, 'vfx_combat_slash_heavy', DEPTH.FX));
+    slash.hide();
     const { attack } = warden;
     if (!attack || warden.state !== 'Attack') return;
     const { area } = attack;
@@ -63,16 +68,13 @@ export class EffectsView {
     const facing = Math.atan2(warden.facing.y, warden.facing.x);
     // El barrido recorre todo su arco; el revés, en sentido contrario.
     const sweep = data.pose === 'sweep' ? (t - 0.5) * (area.arcRad - 1) : (t - 0.5) * (data.pose === 'backslash' ? -1 : 1);
-    this.wardenSlash.image.setFlipY(data.pose === 'backslash').setTint(LIME);
-    this.wardenSlash.show({ x: feet.x, y: feet.y - CHEST }, facing + sweep, area.reach, 0.9 - t * 0.5);
-    this.wardenSlash.container.setDepth(depthForFeet(feet.y, warden.facing.x + warden.facing.y > 0 ? 20 : -1));
+    slash.image.setFlipY(data.pose === 'backslash').setTint(LIME);
+    slash.show({ x: feet.x, y: feet.y - CHEST }, facing + sweep, area.reach, 0.9 - t * 0.5);
+    slash.container.setDepth(depthForFeet(feet.y, warden.facing.x + warden.facing.y > 0 ? 20 : -1));
   }
 
   /** Segunda fase: cal viva a sus pies (bajo los avisos) y motas que suben por el cuerpo. */
-  private drawAura(warden: ChalkWarden, feet: Vec2, dtMs: number): void {
-    this.aura.clear();
-    const before = this.auraMs;
-    this.auraMs += dtMs;
+  private drawAura(warden: ChalkWarden, feet: Vec2, emitMotes: boolean): void {
     if (warden.phase === 0 || warden.isDead) return;
     const { radius } = warden.data;
     this.aura.fillStyle(AWAKENED, 0.18).fillEllipse(feet.x, feet.y, radius * 3, radius * 1.5, 32);
@@ -81,7 +83,7 @@ export class EffectsView {
       const ring = radius * (1.2 + beat * 1.1);
       this.aura.lineStyle(3, AWAKENED, 0.95 * (1 - beat)).strokeEllipse(feet.x, feet.y, ring * 2, ring, 32);
     }
-    if (Math.floor(before / 420) !== Math.floor(this.auraMs / 420)) this.motes(feet, AWAKENED, 3);
+    if (emitMotes) this.motes(feet, AWAKENED, 3);
   }
 
   /** Impacto de un golpe enemigo sobre su área (el abanico ya tiene su estela). */

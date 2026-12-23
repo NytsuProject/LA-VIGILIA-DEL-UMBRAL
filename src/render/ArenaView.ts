@@ -3,8 +3,10 @@ import type Phaser from 'phaser';
 import type { Vec2 } from '../core/math';
 import { DEPTH, depthForFeet } from '../world/DepthSorter';
 import { gridToScreen, worldToGrid, worldToScreen } from '../world/IsometricCoordinates';
+import { contains } from '../world/rooms';
 import type { ArenaModel, PlacedObject, TileInstance } from '../world/TilemapLoader';
-import { layoutEscenario, layoutFloor, RUBBLE, type EscenarioLayout } from './escenarioLayout';
+import { DungeonView } from './DungeonView';
+import { atriumOf, layoutEscenario, layoutFloor, RUBBLE, type EscenarioLayout } from './escenarioLayout';
 import { buttressKey, CHALK_KEY, DOOR_KEY, INSCRIPTION_KEY, slabKey, wallKey, type EscenarioArt } from './textures/escenarioArt';
 
 export type Origins = ReadonlyMap<string, { originX: number; originY: number }>;
@@ -26,6 +28,7 @@ export class ArenaView {
   private readonly brazier: Phaser.GameObjects.Image[] = [];
   private readonly glows: Phaser.GameObjects.Image[] = [];
   private readonly overheads: Phaser.GameObjects.Image[] = [];
+  private readonly dungeon: DungeonView;
   private lit = false;
   private time = 0;
 
@@ -35,9 +38,11 @@ export class ArenaView {
     private readonly origins: Origins,
     private readonly art: EscenarioArt | null = null,
   ) {
-    this.bakeFloor(arena);
+    // La sala del jefe ocupa las capas de casillas del mapa; el resto son salas de la mazmorra.
+    const atrium = atriumOf(arena);
+    this.bakeFloor(atrium);
     // Las ilustraciones de muro van por tramos; un PNG final de muro vuelve a la rejilla del mapa.
-    const layout = art && !arena.walls.some((tile) => art.finals.has(tile.key)) ? layoutEscenario(arena) : null;
+    const layout = art && !atrium.walls.some((tile) => art.finals.has(tile.key)) ? layoutEscenario(atrium) : null;
     if (layout) this.addWalls(layout);
     else for (const tile of arena.walls) this.addWallTile(tile);
 
@@ -50,6 +55,17 @@ export class ArenaView {
       const pos = worldToScreen(object.world);
       this.overheads.push(this.image(object.key, { x: pos.x, y: pos.y - object.elevation }, DEPTH.OVERHEAD));
     }
+    const bossCell = worldToGrid(arena.enemySpawn);
+    const bossRoom = arena.rooms.find((room) => contains(room, bossCell.x, bossCell.y)) ?? null;
+    this.dungeon = new DungeonView(scene, arena, bossRoom);
+  }
+
+  setGate(closed: boolean): void {
+    this.dungeon.setGate(closed);
+  }
+
+  setChestOpen(open: boolean): void {
+    this.dungeon.setChestOpen(open);
   }
 
   /** Muro "de pie" en su celda: se ordena por el centro de la celda. */
@@ -97,6 +113,7 @@ export class ArenaView {
       );
       image.setAlpha(covered ? 0.45 : 1);
     }
+    this.dungeon.update(dtMs, actorFeet);
   }
 
   /**

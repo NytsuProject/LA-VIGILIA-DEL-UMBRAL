@@ -112,7 +112,7 @@ describe('profundidad', () => {
   });
 });
 
-describe('mapa del Combat Lab', () => {
+describe('mapa del Claustro', () => {
   const arena = loadArena();
 
   it('tiene capas, límites, obstáculos y spawns válidos', () => {
@@ -129,7 +129,7 @@ describe('mapa del Combat Lab', () => {
     expect(distance(arena.brazier!, arena.enemySpawn)).toBeGreaterThan(CHALK_WARDEN_DATA.detectionRadius);
   });
 
-  it('no hay obstáculos entre los dos spawns', () => {
-    expect(segmentBlocked(arena.enemySpawn, arena.playerSpawn, arena.obstacles)).toBe(false);
+  it('en la sala del jefe no hay obstáculos entre la puerta y el Custodio', () => {
+    expect(segmentBlocked(arena.enemySpawn, arena.bossEntry!, arena.obstacles)).toBe(false);
   });
 });

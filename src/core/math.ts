@@ -37,6 +37,12 @@ export function angleDelta(from: number, to: number): number {
 
 export const angleBetween = (a: Vec2, b: Vec2): number => Math.abs(angleDelta(angleOf(a), angleOf(b)));
 
+export function rotate(a: Vec2, radians: number): Vec2 {
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  return { x: a.x * cos - a.y * sin, y: a.x * sin + a.y * cos };
+}
+
 /** Rota `current` hacia `target` con una velocidad angular máxima. */
 export function rotateTowards(current: Vec2, target: Vec2, maxRadians: number): Vec2 {
   if (length(target) < 1e-9) return current;

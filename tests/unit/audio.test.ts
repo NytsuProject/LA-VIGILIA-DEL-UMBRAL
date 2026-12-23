@@ -3,8 +3,9 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LOOP_FILES, MUSIC, PHASE2_AMBIENCE, SAMPLES, type SampleDef } from '../../src/audio/bank';
 import { cuesFor, SOUND_IDS, TELEGRAPH_CUES, VICTORY_STING_DELAY_MS, type SoundId } from '../../src/audio/cues';
-import { FOOTFALL_FRAME, footstepGain, FootstepTracker } from '../../src/audio/footsteps';
+import { FOOTFALL_FRAMES, footstepGain, FootstepTracker } from '../../src/audio/footsteps';
 import { loopRegion, musicStateFor, TRACK_FOR } from '../../src/audio/music';
+import { SHEETS } from '../../src/animation/spec';
 import { CHALK_WARDEN_DATA } from '../../src/data';
 import type { SimEvent } from '../../src/sim/events';
 import { Harness } from '../support/simHarness';
@@ -104,18 +105,32 @@ describe('música según el combate', () => {
 });
 
 describe('pisadas del Custodio', () => {
-  it('suena una vez por ciclo de marcha y solo si avanza', () => {
+  it('suena una vez por apoyo (dos por ciclo de marcha) y solo si avanza', () => {
     const tracker = new FootstepTracker();
     let steps = 0;
     for (let cycle = 0; cycle < 3; cycle += 1) {
-      for (const frame of [0, 0, FOOTFALL_FRAME, FOOTFALL_FRAME, 2, 3]) {
-        if (tracker.step('walk', frame, 0.7)) steps += 1;
+      for (let frame = 0; frame < SHEETS.greatsword.clips['2hWalk']; frame += 1) {
+        // Cada fotograma se ve dos veces: solo cuenta la primera.
+        if (tracker.step('2hWalk', frame, 0.7)) steps += 1;
+        if (tracker.step('2hWalk', frame, 0.7)) steps += 1;
       }
     }
-    expect(steps).toBe(3);
-    expect(tracker.step('walk', 0, 0)).toBe(false);
-    expect(tracker.step('walk', FOOTFALL_FRAME, 0)).toBe(false);
-    expect(tracker.step('idle', FOOTFALL_FRAME, 0.7)).toBe(false);
+    expect(steps).toBe(3 * FOOTFALL_FRAMES.length);
+    const [footfall] = FOOTFALL_FRAMES;
+    expect(tracker.step('2hWalk', 0, 0)).toBe(false);
+    expect(tracker.step('2hWalk', footfall!, 0)).toBe(false);
+    expect(tracker.step('2hIdle5', footfall!, 0.7)).toBe(false);
+  });
+
+  it('no pierde apoyos aunque se salten fotogramas, tampoco al recular', () => {
+    const count = SHEETS.greatsword.clips['2hWalk'];
+    for (const direction of [1, -1]) {
+      const tracker = new FootstepTracker();
+      let steps = 0;
+      // Tres ciclos de dos en dos fotogramas.
+      for (let k = 0; k <= 3 * count; k += 2) if (tracker.step('2hWalk', (((direction * k) % count) + count) % count, 4)) steps += 1;
+      expect(steps).toBe(3 * FOOTFALL_FRAMES.length);
+    }
   });
 
   it('suena más flojo de lejos, sin llegar a perderse', () => {

@@ -1,5 +1,6 @@
 import playerJson from './balance/player.json';
 import chalkWardenJson from './enemies/chalkWarden.json';
+import guardJson from './enemies/guard.json';
 import { ENEMY_RANKS, HABIT_IDS, PHASE_IDS, type EnemyData, type PlayerData } from './types';
 
 // TypeScript tipa los textos de un JSON como `string`: Widen comprueba al compilar que no falten
@@ -18,6 +19,23 @@ const chalkWardenShape: Widen<EnemyData> = chalkWardenJson;
 
 export const PLAYER_DATA = playerShape as PlayerData;
 export const CHALK_WARDEN_DATA = chalkWardenShape as EnemyData;
+
+/** Un guardia usa los golpes del jefe, más flojos y anunciados con más margen. */
+type GuardJson = Omit<EnemyData, 'attacks'> & { damageScale: number; windupExtraMs: number };
+
+export function deriveGuard(base: EnemyData, guard: GuardJson): EnemyData {
+  const { damageScale, windupExtraMs, ...own } = guard;
+  const attacks = Object.fromEntries(
+    Object.entries(base.attacks).map(([id, attack]) => [
+      id,
+      { ...attack, damage: Math.round(attack.damage * damageScale), telegraphMs: attack.telegraphMs + windupExtraMs },
+    ]),
+  ) as EnemyData['attacks'];
+  return { ...own, attacks };
+}
+
+const guardShape: Widen<GuardJson> = guardJson;
+export const GUARD_DATA = deriveGuard(CHALK_WARDEN_DATA, guardShape as GuardJson);
 
 /** Validación de cordura en runtime/tests: atrapa errores al editar el balance a mano. */
 export function validateBalance(player: PlayerData, enemy: EnemyData): string[] {
@@ -105,6 +123,11 @@ export function validateEnemy(enemy: EnemyData): string[] {
     check(values.length === 2 && values[0]! >= 0 && values[1]! >= values[0]!, `${label} debe ser [mínimo, máximo]`);
 
   check(ENEMY_RANKS.includes(enemy.rank), `enemy.rank inválido: ${String(enemy.rank)}`);
+  if (enemy.leash) {
+    positive(enemy.leash.radius, 'enemy.leash.radius');
+    positive(enemy.leash.giveUpMs, 'enemy.leash.giveUpMs');
+    check(enemy.leash.radius > enemy.detectionRadius, 'enemy.leash.radius debe superar detectionRadius');
+  }
   positive(enemy.maxHp, 'enemy.maxHp');
   positive(enemy.moveSpeed, 'enemy.moveSpeed');
   positive(enemy.turnRateDegPerSec, 'enemy.turnRateDegPerSec');

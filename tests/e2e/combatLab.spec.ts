@@ -46,9 +46,9 @@ const weakenWarden = (page: Page, hp: number) =>
     health.damage(health.current - target);
   }, hp);
 
-/** Confirma "Comenzar vigilia" en el menú y espera a que arranque el Atrio. */
-async function enterFromMenu(page: Page): Promise<void> {
-  await page.goto('./?qa=1');
+/** Confirma "Comenzar vigilia" en el menú y espera a que arranque. Por defecto, ante el jefe. */
+async function enterFromMenu(page: Page, url = './?qa=1&start=boss'): Promise<void> {
+  await page.goto(url);
   await expect(page.locator('canvas')).toBeVisible();
   await expect
     .poll(
@@ -259,4 +259,58 @@ test('morir muestra la pantalla de caída y reintentar deja un estado válido', 
     )
     .toBe('fighting');
   expect((await sim(page))!).toMatchObject({ hp: 100, wardenHp: 900 });
+});
+
+/** Lleva al Vigía a un punto del mapa (gancho de QA): así no hay que recorrerlo andando. */
+const teleport = (page: Page, target: 'brazier' | 'chest' | 'boss') =>
+  page.evaluate((key) => {
+    const { sim: s } = window.__lvdu!;
+    const { brazier, chest, bossEntry, enemySpawn } = s.arena;
+    // Ante el jefe: a media distancia entre la entrada de su sala y él, donde ya te ve.
+    const at = key === 'boss' ? { x: (bossEntry!.x + enemySpawn.x) / 2, y: (bossEntry!.y + enemySpawn.y) / 2 } : (key === 'chest' ? chest : brazier)!;
+    s.player.pos = { x: at.x, y: at.y + 50 };
+    s.player.prevPos = s.player.pos;
+  }, target);
+
+const exploration = (page: Page) =>
+  page.evaluate(() => {
+    const { sim: s } = window.__lvdu!;
+    return {
+      y: s.player.pos.y,
+      atSpawn: Math.hypot(s.player.pos.x - s.arena.playerSpawn.x, s.player.pos.y - s.arena.playerSpawn.y) < 4,
+      guards: s.enemies.filter((enemy) => !enemy.isBoss && !enemy.isDead).length,
+      boss: s.warden.state,
+      gate: s.gateClosed,
+      rested: s.progress.rested,
+      vials: s.player.vialCharges,
+      maxVials: s.player.maxVials,
+    };
+  });
+
+test('la exploración: portería, brasero, cofre y el portón del jefe', async ({ page }) => {
+  const problems = collectProblems(page);
+  await enterFromMenu(page, './?qa=1');
+  const start = await exploration(page);
+  expect(start).toMatchObject({ atSpawn: true, guards: 3, boss: 'Dormant', gate: false, rested: false });
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await exploration(page)).y).toBeLessThan(start.y - 60);
+  await page.keyboard.up('KeyW');
+
+  // Los guardias se apartan: aquí se comprueban los objetos, el combate ya lo cubren los demás.
+  await page.evaluate(() => {
+    for (const enemy of window.__lvdu!.sim.enemies) if (!enemy.isBoss) enemy.health.damage(enemy.health.current);
+  });
+  await teleport(page, 'chest');
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await exploration(page)).maxVials).toBe(start.maxVials + 1);
+  await teleport(page, 'brazier');
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await exploration(page)).rested).toBe(true);
+  // Descansar repone a los guardias y rellena los viales.
+  expect(await exploration(page)).toMatchObject({ guards: 3, vials: start.maxVials + 1 });
+
+  await teleport(page, 'boss');
+  await expect.poll(async () => (await exploration(page)).gate).toBe(true);
+  expect((await exploration(page)).boss).not.toBe('Dormant');
+  expect(problems).toEqual([]);
 });

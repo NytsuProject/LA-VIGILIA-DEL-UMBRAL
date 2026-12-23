@@ -6,7 +6,13 @@ const allowedHosts = ['.e2b.app'];
 
 export default defineConfig({
   base: './',
-  plugins: [assetIndexPlugin('public/assets')],
+  plugins: [
+    assetIndexPlugin('public/assets', {
+      // Hojas originales: el juego usa los atlas de `sprites/` (npm run sprites).
+      sources: ['Personaje', 'Personaje_2', 'Escenario_2'],
+      explicit: ['sprites'],
+    }),
+  ],
   server: { host: '0.0.0.0', port: 5173, strictPort: true, allowedHosts },
   preview: { host: '0.0.0.0', port: 4173, strictPort: true, allowedHosts },
   build: { target: 'es2022', chunkSizeWarningLimit: 2000 },

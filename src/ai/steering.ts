@@ -7,7 +7,9 @@ const CLEARANCE = 8;
 /** Dirección unitaria para avanzar de `from` a `to` rodeando el primer obstáculo en medio. */
 export function steerTowards(from: Vec2, to: Vec2, radius: number, obstacles: readonly Obstacle[]): Vec2 {
   const direct = normalize(sub(to, from));
+  // Los muros no se rodean por tangentes (de eso se ocupa la ruta); la colisión desliza sobre ellos.
   const blocking = obstacles
+    .filter((obstacle) => !(obstacle.kind === 'box' && obstacle.wall))
     .filter((obstacle) => segmentBlocked(from, to, [obstacle], radius))
     .map((obstacle) => obstacleCircle(obstacle))
     .sort((a, b) => distance(from, a) - distance(from, b));

@@ -54,6 +54,13 @@ export interface EscenarioLayout {
   inscription: Vec2 | null;
 }
 
+/** La parte del mapa cubierta por las capas de casillas (la sala del jefe): es lo ilustrado. */
+export function atriumOf(arena: ArenaModel): ArenaModel {
+  const tiles = [...arena.ground, ...arena.walls];
+  if (tiles.length === 0) return arena;
+  return { ...arena, width: Math.max(...tiles.map((t) => t.i)) + 1, height: Math.max(...tiles.map((t) => t.j)) + 1 };
+}
+
 interface Step {
   at: number;
   /** Desplazamiento hasta la mitad visible: decide si el tramo está roto. */

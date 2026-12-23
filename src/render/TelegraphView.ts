@@ -1,5 +1,5 @@
 /**
- * Telegraphs del Custodio sobre el suelo (forma + movimiento, no solo color): el contorno marca
+ * Telegraphs de un enemigo sobre el suelo (forma + movimiento, no solo color): el contorno marca
  * el área exacta que dañará, el relleno crece hasta el impacto y un icono sobre la cabeza
  * distingue cada ataque. Los puntos bajo el icono avisan de que habrá más golpes.
  */
@@ -56,7 +56,11 @@ export class TelegraphView {
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly icon: Phaser.GameObjects.Graphics;
 
-  constructor(scene: Phaser.Scene) {
+  /** `iconHeight`: a cuánto sobre los pies flota el icono (según la talla del actor). */
+  constructor(
+    scene: Phaser.Scene,
+    private readonly iconHeight = 102,
+  ) {
     const make = (key: string) => ({
       outline: new GroundDecal(scene, key, DEPTH.GROUND_FX + 2),
       fill: new GroundDecal(scene, key, DEPTH.GROUND_FX + 3),
@@ -188,7 +192,7 @@ export class TelegraphView {
   private drawIcon(pose: EnemyPose, feet: Vec2, progress: number, chains: boolean, spin: boolean): void {
     const g = this.icon;
     const x = feet.x;
-    const y = feet.y - 102 - Math.sin(progress * Math.PI) * 4;
+    const y = feet.y - this.iconHeight - Math.sin(progress * Math.PI) * 4;
     const color = STYLES[pose];
     g.fillStyle(0x100c10, 0.75).fillCircle(x, y, 13);
     g.lineStyle(3, color, 1);

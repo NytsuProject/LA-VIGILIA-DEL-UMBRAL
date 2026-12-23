@@ -32,7 +32,7 @@ export class MenuScene extends Phaser.Scene {
       ? this.add.image(GAME_WIDTH / 2, 262, MENU_BELL_KEY)
       : this.add.image(GAME_WIDTH / 2, 250, 'prop_atrium_broken_bell').setScale(2.6);
     uiText(this, GAME_WIDTH / 2, 120, 'LA VIGILIA DEL UMBRAL', 54, UI_COLORS.text, { strokeThickness: 6 }).setOrigin(0.5);
-    uiText(this, GAME_WIDTH / 2, 176, 'Combat Lab · Atrio de la Campana Muda', 20, UI_COLORS.muted).setOrigin(0.5);
+    uiText(this, GAME_WIDTH / 2, 176, 'El Claustro y el Atrio de la Campana Muda', 20, UI_COLORS.muted).setOrigin(0.5);
 
     const start = (): void => {
       services.controller.releaseAll();

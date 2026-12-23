@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "sprites": "node scripts/pack-sprites.mjs",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
+    "pngjs": "7.0.0",
     "typescript": "7.1.2",
     "vite": "8.4.5",
     "vitest": "5.1.2"

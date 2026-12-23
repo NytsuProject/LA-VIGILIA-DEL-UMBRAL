@@ -1,10 +1,10 @@
 /**
- * Combat Lab: avanza la simulación a paso fijo y la representa. La escena no decide reglas:
+ * La vigilia: avanza la simulación a paso fijo y la representa. La escena no decide reglas:
  * entrada → ArenaSim.step → eventos → vistas, audio y HUD.
  */
 import Phaser from 'phaser';
-import { playerFrame, STRIDE_CYCLE_PX, wardenFrame } from '../animation/resolve';
-import type { Frame, WardenAnim } from '../animation/spec';
+import { DEATH_ANIM_MS, enemyFrame, playerFrame, STRIDE_CYCLE_PX } from '../animation/resolve';
+import type { Frame } from '../animation/spec';
 import { GAME_HEIGHT, GAME_WIDTH, SIM_STEP_MS } from '../app/constants';
 import { getServices, type Services } from '../app/services';
 import { CombatSession } from '../app/session';
@@ -12,8 +12,8 @@ import { footstepGain, FootstepTracker } from '../audio/footsteps';
 import { musicStateFor } from '../audio/music';
 import { CameraRig, type CameraFocus } from '../camera/CameraRig';
 import { FixedStepClock } from '../core/FixedStepClock';
-import { distance, lerp, type Vec2 } from '../core/math';
-import { CHALK_WARDEN_DATA, PLAYER_DATA } from '../data';
+import { distance, lerp, rotate, type Vec2 } from '../core/math';
+import { CHALK_WARDEN_DATA, GUARD_DATA, PLAYER_DATA } from '../data';
 import { aimPointFromView } from '../input/aim';
 import type { InputFrame } from '../input/InputMap';
 import { createBot, type Bot } from '../qa/bots';
@@ -21,13 +21,20 @@ import { ActorView } from '../render/ActorView';
 import { ArenaView } from '../render/ArenaView';
 import { DebugOverlay } from '../render/DebugOverlay';
 import { EffectsView } from '../render/EffectsView';
+import { BOSS_SKIN, GUARD_SKIN, PLAYER_SKIN } from '../render/skins';
 import { TelegraphView } from '../render/TelegraphView';
 import { ArenaSim } from '../sim/ArenaSim';
 import type { SimEvent } from '../sim/events';
 import { worldToScreen } from '../world/IsometricCoordinates';
 
-/** Distancia en pantalla a la que la cámara encuadra también al Custodio. */
+/** Distancia en pantalla a la que la cámara encuadra también a quien te amenaza. */
 const FRAMING_RANGE_PX = 640;
+
+/** Vista de un enemigo (mismo orden que `sim.enemies`: el jefe, primero). */
+interface Foe {
+  view: ActorView;
+  telegraph: TelegraphView;
+}
 
 export class ArenaScene extends Phaser.Scene {
   private services!: Services;
@@ -36,8 +43,7 @@ export class ArenaScene extends Phaser.Scene {
   private bot: Bot | null = null;
   private arenaView!: ArenaView;
   private playerView!: ActorView;
-  private wardenView!: ActorView;
-  private telegraph!: TelegraphView;
+  private foes: Foe[] = [];
   private effects!: EffectsView;
   private debug!: DebugOverlay;
   private rig!: CameraRig;
@@ -51,36 +57,48 @@ export class ArenaScene extends Phaser.Scene {
 
   create(): void {
     this.services = getServices(this);
-    const { arena, origins, params, controller, save } = this.services;
-    if (!arena || !origins) throw new Error('El Atrio no se cargó');
+    const { arena, origins, params, controller } = this.services;
+    if (!arena || !origins) throw new Error('El mapa no se cargó');
 
     this.session = new CombatSession(
-      (seed) => new ArenaSim(arena, { playerData: PLAYER_DATA, enemyData: CHALK_WARDEN_DATA, seed }),
+      (seed, progress) =>
+        new ArenaSim(arena, {
+          playerData: PLAYER_DATA,
+          enemyData: CHALK_WARDEN_DATA,
+          guardData: GUARD_DATA,
+          seed,
+          progress,
+          start: params.start,
+        }),
       params.seed,
       params.bot,
     );
+    const { sim } = this.session;
     this.clock = new FixedStepClock(SIM_STEP_MS);
     this.bot = params.bot ? createBot(params.bot, params.seed) : null;
     this.sprintSteps = null;
 
     this.cameras.main.setBackgroundColor('#0b0c0e');
     this.arenaView = new ArenaView(this, arena, origins, this.services.escenario);
-    this.arenaView.setCheckpointLit(save.data.checkpointLit);
-    this.playerView = new ActorView(this, 'watcher', 'N', PLAYER_DATA.radius);
-    this.wardenView = new ActorView(this, 'chalkwarden', 'S', CHALK_WARDEN_DATA.radius);
-    this.telegraph = new TelegraphView(this);
+    this.arenaView.setCheckpointLit(sim.progress.rested);
+    this.playerView = new ActorView(this, PLAYER_SKIN, 'N');
+    this.foes = sim.enemies.map((enemy) => ({
+      view: new ActorView(this, enemy.isBoss ? BOSS_SKIN : GUARD_SKIN),
+      telegraph: new TelegraphView(this, enemy.isBoss ? 132 : 102),
+    }));
     this.effects = new EffectsView(this);
     this.debug = new DebugOverlay(this);
     this.debug.setEnabled(params.debug);
 
     // Extensión en pantalla del suelo, con margen para muros, props y HUD.
     const { width, height } = arena;
+    const spawn = worldToScreen(sim.player.pos);
     this.rig = new CameraRig(
       { width: GAME_WIDTH, height: GAME_HEIGHT },
       { minX: -height * 64 - 64, maxX: width * 64 + 64, minY: -180, maxY: (width + height) * 32 + 96 },
-      worldToScreen(arena.playerSpawn),
+      spawn,
     );
-    this.rig.snap(this.cameraFocus(worldToScreen(arena.playerSpawn), worldToScreen(arena.enemySpawn)));
+    this.rig.snap(this.cameraFocus(spawn));
 
     controller.releaseAll();
     this.services.audio.reset();
@@ -125,23 +143,32 @@ export class ArenaScene extends Phaser.Scene {
 
   private render(dtMs: number): void {
     const { sim } = this.session;
-    const { player, warden } = sim;
+    const { player, enemies } = sim;
     const alpha = this.session.paused ? 1 : this.clock.alpha;
 
     const playerFeet = worldToScreen(lerp(player.prevPos, player.pos, alpha));
-    const wardenFeet = worldToScreen(lerp(warden.prevPos, warden.pos, alpha));
-    const pose = playerFrame(player);
-    const enemyPose = wardenFrame(warden);
     this.sprintDust(playerFeet);
-    this.wardenStep(enemyPose);
+    this.playerView.update(dtMs, playerFeet, worldToScreen(player.facing), playerFrame(player), player.invulnerable ? 0.55 : 1);
 
-    this.playerView.update(dtMs, playerFeet, worldToScreen(player.facing), pose.anim, pose.index, player.invulnerable ? 0.55 : 1);
-    this.wardenView.update(dtMs, wardenFeet, worldToScreen(warden.facing), enemyPose.anim, enemyPose.index);
-    this.telegraph.update(warden, wardenFeet);
-    this.effects.update(player, playerFeet, warden, wardenFeet, dtMs);
-    this.arenaView.update(dtMs, [playerFeet, wardenFeet]);
+    const enemyFeet = enemies.map((enemy) => worldToScreen(lerp(enemy.prevPos, enemy.pos, alpha)));
+    enemies.forEach((enemy, index) => {
+      const { view, telegraph } = this.foes[index]!;
+      const feet = enemyFeet[index]!;
+      const frame = enemyFrame(enemy);
+      // Los golpes en redondo giran el cuerpo entero.
+      const facing = frame.turn === undefined ? enemy.facing : rotate(enemy.facing, frame.turn);
+      view.setFallen(enemy.isDead && enemy.stateTime >= DEATH_ANIM_MS);
+      view.update(dtMs, feet, worldToScreen(facing), frame);
+      telegraph.update(enemy, feet);
+      if (enemy.isBoss) this.bossStep(frame);
+    });
+    this.effects.update(player, playerFeet, enemies, enemyFeet, dtMs);
 
-    const center = this.rig.update(dtMs, this.cameraFocus(playerFeet, wardenFeet));
+    this.arenaView.setGate(sim.gateClosed);
+    this.arenaView.setChestOpen(sim.progress.chestOpened);
+    this.arenaView.update(dtMs, [playerFeet, ...enemyFeet.filter((_, index) => !enemies[index]!.isDead)]);
+
+    const center = this.rig.update(dtMs, this.cameraFocus(playerFeet, enemyFeet));
     this.cameras.main.centerOn(Math.round(center.x), Math.round(center.y));
     this.debug.draw(sim);
   }
@@ -153,22 +180,30 @@ export class ArenaScene extends Phaser.Scene {
       this.sprintSteps = null;
       return;
     }
-    const steps = Math.floor(player.stride / (STRIDE_CYCLE_PX.sprint / 2));
+    const steps = Math.floor(player.stride / ((STRIDE_CYCLE_PX.Run ?? 120) / 2));
     if (steps !== this.sprintSteps) this.effects.dust(feet, 0.45);
     this.sprintSteps = steps;
   }
 
-  private wardenStep(pose: Frame<WardenAnim>): void {
+  private bossStep(frame: Frame): void {
     const { player, warden } = this.session.sim;
-    if (this.footsteps.step(pose.anim, pose.index, distance(warden.pos, warden.prevPos))) {
+    if (this.footsteps.step(frame.clip, frame.index, distance(warden.pos, warden.prevPos))) {
       this.services.audio.play('boss_footstep', { gain: footstepGain(distance(player.pos, warden.pos)) });
     }
   }
 
-  private cameraFocus(playerFeet: Vec2, wardenFeet: Vec2): CameraFocus {
-    const { warden } = this.session.sim;
-    const near = !warden.isDead && distance(playerFeet, wardenFeet) < FRAMING_RANGE_PX;
-    return { player: playerFeet, threat: near ? wardenFeet : null };
+  /** Encuadra al jefe en su sala, o a quien te esté persiguiendo cerca. */
+  private cameraFocus(playerFeet: Vec2, enemyFeet?: readonly Vec2[]): CameraFocus {
+    const { sim } = this.session;
+    const room = sim.arena.bossRoom;
+    const { x, y } = sim.player.pos;
+    const inBossRoom = !room || (x >= room.minX && x <= room.maxX && y >= room.minY && y <= room.maxY);
+    for (const [index, enemy] of sim.enemies.entries()) {
+      if (enemy.isDead || !(enemy.isHunting || (enemy.isBoss && inBossRoom))) continue;
+      const feet = enemyFeet?.[index] ?? worldToScreen(enemy.pos);
+      if (distance(playerFeet, feet) < FRAMING_RANGE_PX) return { player: playerFeet, threat: feet };
+    }
+    return { player: playerFeet, threat: null };
   }
 
   /**
@@ -187,8 +222,12 @@ export class ArenaScene extends Phaser.Scene {
   private react(event: SimEvent): void {
     const { sim } = this.session;
     const playerFeet = worldToScreen(sim.player.pos);
-    const wardenFeet = worldToScreen(sim.warden.pos);
-    const between = { x: (playerFeet.x + wardenFeet.x) / 2, y: (playerFeet.y + wardenFeet.y) / 2 - 48 };
+    // El enemigo del que habla el evento (sin marca, el jefe).
+    const uid = 'enemy' in event ? event.enemy : undefined;
+    const index = Math.max(0, sim.enemies.findIndex((enemy) => enemy.uid === uid));
+    const foe = this.foes[index]!.view;
+    const foeFeet = worldToScreen(sim.enemies[index]!.pos);
+    const between = { x: (playerFeet.x + foeFeet.x) / 2, y: (playerFeet.y + foeFeet.y) / 2 - 48 };
     switch (event.type) {
       case 'damage':
         if (event.target === 'player') {
@@ -196,8 +235,8 @@ export class ArenaScene extends Phaser.Scene {
           this.effects.impact(playerFeet, event.heavy);
           this.shake(event.heavy ? 0.007 : 0.003, 170);
         } else {
-          this.wardenView.flash(0xf4efe2, 80);
-          this.effects.impact(wardenFeet, event.heavy);
+          foe.flash(0xf4efe2, 80);
+          this.effects.impact(foeFeet, event.heavy);
           this.shake(event.heavy ? 0.0045 : 0.0022, event.heavy ? 130 : 90);
         }
         break;
@@ -218,21 +257,21 @@ export class ArenaScene extends Phaser.Scene {
         if (event.area.kind === 'circle') this.shake(0.006, 200);
         break;
       case 'enemyFeint':
-        this.effects.dust(wardenFeet, 0.6);
+        this.effects.dust(foeFeet, 0.6);
         break;
       case 'enemyPhase':
-        this.wardenView.flash(0xf4efe2, 260);
-        this.effects.shockwave(wardenFeet, 150);
-        this.effects.shockwave(wardenFeet, 90);
-        this.effects.label(wardenFeet, `El Custodio: ${event.name}`, '#f4efe2');
+        foe.flash(0xf4efe2, 260);
+        this.effects.shockwave(foeFeet, 150);
+        this.effects.shockwave(foeFeet, 90);
+        this.effects.label(foeFeet, `El Custodio: ${event.name}`, '#f4efe2');
         this.shake(0.007, 420);
         break;
       case 'deflected':
-        this.effects.spark({ x: between.x, y: between.y }, 0.5);
+        this.effects.spark(between, 0.5);
         break;
       case 'poiseBreak':
-        this.effects.spark(wardenFeet, 1.1);
-        this.effects.label(wardenFeet, '¡Temple roto!', '#ffe2a0');
+        this.effects.spark(foeFeet, 1.1);
+        this.effects.label(foeFeet, '¡Temple roto!', '#ffe2a0');
         this.shake(0.005, 180);
         break;
       case 'perfectDodge': {
@@ -241,7 +280,7 @@ export class ArenaScene extends Phaser.Scene {
         break;
       }
       case 'punishBonus':
-        this.effects.label(wardenFeet, `+${event.amount} Eco`, '#ffd98a');
+        this.effects.label(foeFeet, `+${event.amount} Eco`, '#ffd98a');
         break;
       case 'dodge':
         this.effects.dust(playerFeet);
@@ -261,6 +300,16 @@ export class ArenaScene extends Phaser.Scene {
         this.services.save.lightCheckpoint();
         this.effects.motes(worldToScreen(sim.arena.brazier ?? sim.player.pos), 0xffc27a, 18);
         this.effects.label(playerFeet, 'El brasero vela por ti', '#ffd98a');
+        break;
+      case 'chest':
+        this.effects.motes(worldToScreen(event.at), 0xe6c27a, 14);
+        this.effects.label(playerFeet, '+1 Vial de Ceniza', '#ffd98a');
+        break;
+      case 'gate':
+        if (event.closed) {
+          this.effects.label(worldToScreen(event.at), 'El umbral se sella', '#e9e2cc');
+          this.shake(0.004, 200);
+        }
         break;
       default:
         break;
@@ -289,7 +338,9 @@ export class ArenaScene extends Phaser.Scene {
         services.audio.reset();
         if (services.params.bot) this.bot = createBot(services.params.bot, services.params.seed + session.attempt + 1);
         session.retry();
-        this.arenaView.setCheckpointLit(services.save.data.checkpointLit);
+        this.arenaView.setCheckpointLit(session.sim.progress.rested);
+        // Se vuelve a otro sitio: la cámara salta, no recorre el mapa.
+        this.rig.snap(this.cameraFocus(worldToScreen(session.sim.player.pos)));
       }
       if (command === 'quit') {
         this.scene.stop('UI');

@@ -52,6 +52,7 @@ export class HUD {
   private readonly stamina: Bar;
   private readonly echo: Bar;
   private readonly vials: Phaser.GameObjects.Image[] = [];
+  private readonly vialKey: Phaser.GameObjects.Text;
   private readonly healthText: Phaser.GameObjects.Text;
   private readonly staminaText: Phaser.GameObjects.Text;
   private readonly echoText: Phaser.GameObjects.Text;
@@ -69,10 +70,11 @@ export class HUD {
     this.healthText = uiText(scene, 338, 7, '', 14);
     this.staminaText = uiText(scene, 288, 37, 'Aliento', 13, UI_COLORS.muted);
     this.echoText = uiText(scene, 238, 63, 'Eco', 13, UI_COLORS.muted);
-    for (let i = 0; i < vialMax; i += 1) {
-      this.vials.push(scene.add.image(14 + i * 30, 88, 'ui_hud_vial_icon').setOrigin(0));
+    // Un hueco más para la carga del cofre, oculto hasta ganarla.
+    for (let i = 0; i <= vialMax; i += 1) {
+      this.vials.push(scene.add.image(14 + i * 30, 88, 'ui_hud_vial_icon').setOrigin(0).setVisible(i < vialMax));
     }
-    const vialKey = uiText(scene, 14 + vialMax * 30 + 4, 98, 'R · Vial de Ceniza', 13, UI_COLORS.muted);
+    this.vialKey = uiText(scene, 14 + vialMax * 30 + 4, 98, 'R · Vial de Ceniza', 13, UI_COLORS.muted);
     this.statusText = uiText(scene, 14, 132, '', 15, UI_COLORS.danger);
     this.container = scene.add.container(16, 16, [
       backdrop,
@@ -83,7 +85,7 @@ export class HUD {
       this.staminaText,
       this.echoText,
       ...this.vials,
-      vialKey,
+      this.vialKey,
       this.statusText,
     ]);
   }
@@ -118,7 +120,8 @@ export class HUD {
     this.echo.draw(player.echo / data.echo.max, dtMs, pulse ? 0xf0cf7c : 0xb08a3e);
     updateText(this.healthText, `Vida ${Math.ceil(health.current)}`);
     updateText(this.echoText, full ? 'Q · Tañido' : 'Eco', full ? UI_COLORS.accent : UI_COLORS.muted);
-    this.vials.forEach((vial, i) => vial.setAlpha(i < player.vialCharges ? 1 : 0.22));
+    this.vials.forEach((vial, i) => vial.setVisible(i < player.maxVials).setAlpha(i < player.vialCharges ? 1 : 0.22));
+    this.vialKey.setX(14 + player.maxVials * 30 + 4);
     if (this.statusMs > 0) {
       this.statusMs -= dtMs;
       this.statusText.setAlpha(Math.min(1, this.statusMs / 300));

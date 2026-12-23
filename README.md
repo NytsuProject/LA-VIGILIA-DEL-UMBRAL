@@ -11,7 +11,7 @@ Este paquete reemplaza la dirección anterior 2.5D. El proyecto ahora es **full 
 - `production/05_Checklist_Pipeline_QA.md`: controles de arte, animación, mapa, combate y navegador.
 
 ## Prototipo jugable
-El Combat Lab (P0–P2.1 y el jefe) se ejecuta con `npm ci && npm run dev`. Detalles, pruebas y decisiones provisionales en [`docs/COMBAT_LAB.md`](docs/COMBAT_LAB.md).
+El Combat Lab (exploración, guardias y jefe) se ejecuta con `npm ci && npm run dev`. Detalles, pruebas y decisiones provisionales en [`docs/COMBAT_LAB.md`](docs/COMBAT_LAB.md).
 
 ## Orden recomendado
 1. Entregar GDD + prompt inicial + handoff + manifest a la IA programadora.

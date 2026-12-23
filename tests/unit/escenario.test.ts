@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  atriumOf,
   DOOR_PITCH,
   layoutEscenario,
   layoutFloor,
@@ -11,7 +12,7 @@ import {
 } from '../../src/render/escenarioLayout';
 import { loadArena } from '../support/simHarness';
 
-const arena = loadArena();
+const arena = atriumOf(loadArena());
 const layout = layoutEscenario(arena);
 const side = (name: WallPiece['side']): WallPiece[] => layout.walls.filter((piece) => piece.side === name);
 const along = (piece: WallPiece): number => (piece.side === 'west' ? piece.at.y : piece.at.x);

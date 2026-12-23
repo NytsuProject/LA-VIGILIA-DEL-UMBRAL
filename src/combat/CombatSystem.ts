@@ -5,29 +5,38 @@
 import { angleBetween, distance, sub as subtract } from '../core/math';
 import type { ChalkWarden, WardenStrike } from '../entities/ChalkWarden';
 import type { Player, PlayerContext, PlayerStrike } from '../entities/Player';
-import type { EventSink } from '../sim/events';
+import type { EventSink, SimEvent } from '../sim/events';
 import { segmentBlocked, type Obstacle } from '../world/CollisionLayer';
 import { resolveDefense } from './DamageResolver';
 import { hitboxOverlaps } from './Hitbox';
 
 export class CombatSystem {
+  /** `obstacles` se consulta en cada golpe: la simulación puede cerrar y abrir el portón. */
   constructor(private readonly obstacles: readonly Obstacle[]) {}
 
-  resolve(player: Player, warden: ChalkWarden, ctx: PlayerContext): number {
-    // Ambos golpes se comprueban antes de aplicar ninguno (los intercambios son posibles).
-    const enemyStrike = this.enemyConnects(player, warden);
-    const playerStrike = this.playerConnects(player, warden, ctx.emit);
+  resolve(player: Player, enemies: readonly ChalkWarden[], ctx: PlayerContext): number {
+    // Todos los golpes se comprueban antes de aplicar ninguno (los intercambios son posibles).
+    const enemyStrikes = enemies.flatMap((enemy) => {
+      const strike = this.enemyConnects(player, enemy);
+      return strike ? [{ enemy, strike }] : [];
+    });
+    const playerStrikes = enemies.flatMap((enemy) => {
+      const strike = this.playerConnects(player, enemy, ctx.emit);
+      return strike ? [{ enemy, strike }] : [];
+    });
     let hitstop = 0;
-    if (enemyStrike) hitstop = this.applyEnemyStrike(player, warden, enemyStrike, ctx);
-    if (playerStrike) hitstop = Math.max(hitstop, this.applyPlayerStrike(player, warden, playerStrike, ctx.emit));
+    for (const { enemy, strike } of enemyStrikes) hitstop = Math.max(hitstop, this.applyEnemyStrike(player, enemy, strike, ctx));
+    for (const { enemy, strike } of playerStrikes) hitstop = Math.max(hitstop, this.applyPlayerStrike(player, enemy, strike, ctx.emit));
     return hitstop;
   }
 
-  releaseTanido(player: Player, warden: ChalkWarden, emit: EventSink): void {
+  releaseTanido(player: Player, enemies: readonly ChalkWarden[], emit: EventSink): void {
     const { radius, interruptMs } = player.data.tanido;
-    const hit = !warden.isDead && !warden.invulnerable && distance(player.pos, warden.pos) <= radius + warden.data.hurtRadius;
-    emit({ type: 'tanido', at: player.pos, radius, hit });
-    if (hit) warden.interrupt(interruptMs);
+    const reached = enemies.filter(
+      (enemy) => !enemy.isDead && !enemy.invulnerable && distance(player.pos, enemy.pos) <= radius + enemy.data.hurtRadius,
+    );
+    emit({ type: 'tanido', at: player.pos, radius, hit: reached.length > 0 });
+    for (const enemy of reached) enemy.interrupt(interruptMs);
   }
 
   private enemyConnects(player: Player, warden: ChalkWarden): WardenStrike | null {
@@ -39,12 +48,12 @@ export class CombatSystem {
 
   private playerConnects(player: Player, warden: ChalkWarden, emit: EventSink): PlayerStrike | null {
     const strike = player.activeStrike();
-    if (!strike || warden.isDead || strike.swing.hasResolved('warden')) return null;
+    if (!strike || warden.isDead || strike.swing.hasResolved(warden)) return null;
     if (!hitboxOverlaps(strike.hitbox, warden.hurtbox())) return null;
     if (segmentBlocked(player.pos, warden.pos, this.obstacles)) return null;
     if (warden.invulnerable) {
-      strike.swing.markResolved('warden');
-      emit({ type: 'deflected', at: warden.pos });
+      strike.swing.markResolved(warden);
+      emit({ type: 'deflected', at: warden.pos, enemy: warden.uid, boss: warden.isBoss });
       return null;
     }
     return strike;
@@ -65,7 +74,8 @@ export class CombatSystem {
     );
     // Una esquiva no "consume" el swing: si sigue activo tras los i-frames, puede alcanzar.
     if (outcome.kind !== 'dodged') strike.swing.markResolved('player');
-    player.receiveHit(outcome, strike.swing.id, strike.attack.hitstunMs, ctx, {
+    const emit: EventSink = (event) => ctx.emit({ ...event, enemy: warden.uid, boss: warden.isBoss } as SimEvent);
+    player.receiveHit(outcome, strike.swing.id, strike.attack.hitstunMs, { ...ctx, emit }, {
       // Un brote de suelo empuja desde su centro; el resto, desde el Custodio.
       from: strike.attack.shape.kind === 'target' ? strike.source : warden.pos,
       knockback: strike.attack.knockback,
@@ -95,11 +105,11 @@ export class CombatSystem {
   }
 
   private applyPlayerStrike(player: Player, warden: ChalkWarden, strike: PlayerStrike, emit: EventSink): number {
-    strike.swing.markResolved('warden');
+    strike.swing.markResolved(warden);
     const punishedSwing = warden.state === 'Recovery' ? warden.attack?.swing.id : undefined;
     const { damage, temple, knockback, kind } = strike.attack;
     const { feel } = player.data;
-    emit({ type: 'damage', target: 'warden', amount: damage, at: warden.pos, heavy: kind === 'heavy' });
+    emit({ type: 'damage', target: 'warden', amount: damage, at: warden.pos, heavy: kind === 'heavy', enemy: warden.uid, boss: warden.isBoss });
     warden.takeHit(damage, temple, emit, {
       direction: subtract(warden.pos, player.pos),
       distance: knockback,
@@ -107,7 +117,7 @@ export class CombatSystem {
     });
     if (punishedSwing !== undefined && player.consumePunish(punishedSwing)) {
       player.gainEcho(player.data.echo.perPerfectPunish);
-      emit({ type: 'punishBonus', amount: player.data.echo.perPerfectPunish, at: player.pos });
+      emit({ type: 'punishBonus', amount: player.data.echo.perPerfectPunish, at: player.pos, enemy: warden.uid, boss: warden.isBoss });
     }
     return feel.hitstopMs[kind];
   }

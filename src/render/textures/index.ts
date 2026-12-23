@@ -1,46 +1,12 @@
 /**
- * Genera placeholders solo para los assets que no existan en public/assets.
+ * Genera placeholders solo para los assets de entorno y HUD que no existan en public/assets.
  * Las claves siguen el manifiesto, por lo que el arte final los sustituye sin tocar código.
  */
 import type Phaser from 'phaser';
-import { frameName, WARDEN_ANIMS, WATCHER_ANIMS, type ActorEntity, type WardenAnim, type WatcherAnim } from '../../animation/spec';
-import { DIRECTIONS8, type Direction8 } from '../../world/Direction';
-import { createCanvas, hashSeed } from './canvas';
-import { drawCharacterFrame, FRAME_SIZE } from './characterArt';
+import { createCanvas } from './canvas';
 import { ENVIRONMENT_PLACEHOLDERS } from './environmentArt';
-import { wardenPose, watcherPose } from './poses';
 import { UI_PLACEHOLDERS } from './uiArt';
 import { VFX_PLACEHOLDERS } from './vfxArt';
-
-export const PLACEHOLDER_ATLAS: Record<ActorEntity, string> = { watcher: 'ph_watcher', chalkwarden: 'ph_chalkwarden' };
-/** El Vigía apunta en 360°: placeholders en ocho sectores. El Custodio, en cuatro. */
-const DIRECTIONS: Record<ActorEntity, readonly Direction8[]> = { watcher: DIRECTIONS8, chalkwarden: ['N', 'E', 'S', 'W'] };
-const COLUMNS = 16;
-
-export function createCharacterAtlas(scene: Phaser.Scene, entity: ActorEntity): void {
-  const key = PLACEHOLDER_ATLAS[entity];
-  if (scene.textures.exists(key)) return;
-  const anims = entity === 'watcher' ? WATCHER_ANIMS : WARDEN_ANIMS;
-  const entries = Object.entries(anims).flatMap(([anim, count]) =>
-    DIRECTIONS[entity].flatMap((direction) =>
-      Array.from({ length: count }, (_, index) => ({ anim, direction, index })),
-    ),
-  );
-  const rows = Math.ceil(entries.length / COLUMNS);
-  const texture = scene.textures.createCanvas(key, COLUMNS * FRAME_SIZE, rows * FRAME_SIZE);
-  if (!texture) throw new Error(`No se pudo crear el atlas ${key}`);
-
-  entries.forEach(({ anim, direction, index }, slot) => {
-    const x = (slot % COLUMNS) * FRAME_SIZE;
-    const y = Math.floor(slot / COLUMNS) * FRAME_SIZE;
-    const name = frameName(entity, anim, direction, index);
-    const pose = entity === 'watcher' ? watcherPose(anim as WatcherAnim, index) : wardenPose(anim as WardenAnim, index);
-    const kind = entity === 'watcher' ? 'watcher' : 'warden';
-    texture.context.drawImage(drawCharacterFrame(kind, pose, direction, hashSeed(`${anim}${direction}`)), x, y);
-    texture.add(name, 0, x, y, FRAME_SIZE, FRAME_SIZE);
-  });
-  texture.refresh();
-}
 
 /**
  * Un PNG final puede llegar a cualquier resolución: se reescala una vez al ancho de su

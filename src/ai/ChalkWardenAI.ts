@@ -4,6 +4,9 @@
  * memoria de hábitos observables. Persigue al que huye y apunta algunos golpes por delante de la
  * trayectoria reciente del jugador. Nunca lee el input ni gira al instante, y cada área queda
  * fijada desde que se anuncia.
+ *
+ * Los guardias de la exploración usan el mismo cerebro con datos más flojos y una «correa»: si el
+ * jugador los aleja de su puesto o lo pierden de vista, vuelven y se recuperan.
  */
 import { add, angleBetween, degToRad, distance, scale, sub, ZERO, type Vec2 } from '../core/math';
 import type { Rng } from '../core/rng';
@@ -19,6 +22,10 @@ export interface WardenAiContext {
   obstacles: readonly Obstacle[];
   bounds: Bounds;
   emit: EventSink;
+  /** false: no puede despertar todavía (el jefe espera a que entres en su sala). */
+  canWake?: boolean;
+  /** Siguiente punto de paso cuando hay muros en medio; null si se puede ir recto. */
+  route?: (from: Vec2, to: Vec2) => Vec2 | null;
 }
 
 /** Para depuración. */
@@ -48,6 +55,10 @@ const REPEAT_WEIGHTS = [0.3, 0.6];
 const ANTI_GUARD_BOOST = 3;
 /** Huyendo, la recolocación se corta pasado este tiempo. */
 const MIN_REPOSITION_MS = 150;
+/** Al volver a su puesto, un guardia anda algo más despacio. */
+const RETURN_SPEED_FACTOR = 0.8;
+/** A esta fracción del radio de detección, un guardia que volvía se revuelve. */
+const RETURN_REENGAGE = 0.6;
 
 export class ChalkWardenAI {
   private memory: PlayerMemory | null = null;
@@ -56,6 +67,9 @@ export class ChalkWardenAI {
   private decisionMs = 0;
   private repositionMs = 0;
   private strafeSide = 1;
+  /** Tiempo seguido sin ver al jugador (correa de los guardias). */
+  private lostMs = 0;
+  private post: Vec2 | null = null;
 
   constructor(private readonly rng: Rng) {}
 
@@ -65,6 +79,8 @@ export class ChalkWardenAI {
     this.plan = null;
     this.recent = [];
     this.decisionMs = 0;
+    this.lostMs = 0;
+    this.post = null;
   }
 
   snapshot(): AiSnapshot | null {
@@ -91,7 +107,13 @@ export class ChalkWardenAI {
       fleeing: ctx.player.alive && !!motion && motion.radial >= warden.data.anticipation.retreatSpeed,
     };
     warden.pursuing = false;
+    // La orientación de espera se recuerda para volver a adoptarla al regresar.
+    if (warden.state === 'Dormant') this.post = warden.facing;
     if (this.advancePhase(warden, ctx)) return ZERO;
+    if (this.givesUp(warden, dtMs, view, ctx)) {
+      this.plan = null;
+      warden.beginReturn();
+    }
 
     if (!ctx.player.alive && warden.fsm.is('Alert', 'Approach', 'Align', 'Reposition')) {
       this.plan = null;
@@ -100,11 +122,15 @@ export class ChalkWardenAI {
 
     switch (warden.state) {
       case 'Dormant':
-        if (ctx.player.alive && view.dist <= warden.data.detectionRadius && !view.blocked) {
+        if (ctx.canWake !== false && ctx.player.alive && view.dist <= warden.data.detectionRadius && !view.blocked) {
+          this.lostMs = 0;
           warden.fsm.go('Alert');
           ctx.emit({ type: 'enemyAlert', at: warden.pos });
         }
         return ZERO;
+
+      case 'Return':
+        return this.returnHome(warden, dtMs, ctx, view);
 
       case 'Alert':
         warden.turnTowards(player, dtMs);
@@ -181,6 +207,36 @@ export class ChalkWardenAI {
     }
   }
 
+  /** ¿Toca soltar la correa? Nunca en mitad de un golpe. */
+  private givesUp(warden: ChalkWarden, dtMs: number, view: View, ctx: WardenAiContext): boolean {
+    const { leash, detectionRadius } = warden.data;
+    if (!leash || warden.fsm.is('Dormant', 'Return')) return false;
+    this.lostMs = view.blocked || view.dist > detectionRadius * 1.5 ? this.lostMs + dtMs : 0;
+    if (!warden.fsm.is('Approach', 'Align', 'Reposition')) return false;
+    return !ctx.player.alive || this.lostMs >= leash.giveUpMs || distance(warden.pos, warden.home) > leash.radius;
+  }
+
+  private returnHome(warden: ChalkWarden, dtMs: number, ctx: WardenAiContext, view: View): Vec2 {
+    const { data, pos, home } = warden;
+    const close = !view.blocked && view.dist <= data.detectionRadius * RETURN_REENGAGE;
+    if (ctx.player.alive && close && distance(ctx.player.position, home) <= (data.leash?.radius ?? Infinity)) {
+      this.lostMs = 0;
+      warden.fsm.go('Approach');
+      return ZERO;
+    }
+    const left = distance(pos, home);
+    const step = (data.moveSpeed * RETURN_SPEED_FACTOR * dtMs) / 1000;
+    if (left <= step) {
+      warden.settle(this.post ?? warden.facing);
+      this.memory = null;
+      return sub(home, pos);
+    }
+    const goal = ctx.route?.(pos, home) ?? home;
+    const heading = steerTowards(pos, goal, data.radius, ctx.obstacles);
+    warden.turnTowards(add(pos, heading), dtMs);
+    return scale(heading, step);
+  }
+
   private observe(warden: ChalkWarden, dtMs: number, player: ObservedPlayer): void {
     if (warden.state === 'Dormant') return;
     this.memory ??= new PlayerMemory(warden.data.memory, warden.data.anticipation);
@@ -220,7 +276,8 @@ export class ChalkWardenAI {
     }
     const { data, pos } = warden;
     if (view.blocked || view.dist > data.preferredRange) {
-      const heading = steerTowards(pos, ctx.player.position, data.radius, ctx.obstacles);
+      const goal = ctx.route?.(pos, ctx.player.position) ?? ctx.player.position;
+      const heading = steerTowards(pos, goal, data.radius, ctx.obstacles);
       warden.turnTowards(add(pos, heading), dtMs);
       warden.pursuing = view.fleeing;
       const { pursuitSpeedFactor, rushRange, rushSpeedFactor } = data.movement;

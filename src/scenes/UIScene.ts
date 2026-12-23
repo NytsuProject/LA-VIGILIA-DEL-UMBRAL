@@ -24,6 +24,7 @@ export class UIScene extends Phaser.Scene {
   private pauseMenu!: PauseMenu;
   private vignette!: Phaser.GameObjects.Image;
   private death!: { container: Phaser.GameObjects.Container; list: MenuList };
+  private deathSubtitle!: Phaser.GameObjects.Text;
   private victory!: Phaser.GameObjects.Container;
   private outcomeMs = 0;
 
@@ -83,9 +84,7 @@ export class UIScene extends Phaser.Scene {
     const { player, warden } = sim;
     this.hud.update(player, delta);
     this.boss.update(warden, paused ? 0 : delta);
-    const atBrazier = sim.nearBrazier && !player.isDead && player.state !== 'Interact' && !paused;
-    const restPrompt = sim.isHunted ? 'El brasero no arde mientras te acechan' : 'E · Descansar en el Brasero del Umbral';
-    this.prompt.show(atBrazier ? restPrompt : null);
+    this.prompt.show(!player.isDead && player.state !== 'Interact' && !paused ? this.interactionHint() : null);
 
     if (sim.status === 'fighting') {
       this.outcomeMs = 0;
@@ -94,11 +93,19 @@ export class UIScene extends Phaser.Scene {
     }
     if (!paused) this.outcomeMs += delta;
     if (sim.status === 'lost' && this.outcomeMs >= DEATH_DELAY_MS && !this.death.container.visible) {
+      this.deathSubtitle.setText(sim.progress.rested ? 'El umbral te devuelve al brasero.' : 'El umbral te devuelve a la entrada.');
       this.death.container.setVisible(true);
       this.death.list.setVisible(true);
       this.death.list.select(0);
     }
     this.victory.setVisible(sim.status === 'won' && this.outcomeMs >= VICTORY_DELAY_MS && !paused);
+  }
+
+  private interactionHint(): string | null {
+    const { sim } = this.session;
+    if (sim.nearChest) return sim.isHunted ? 'No se saquea mientras te acechan' : 'E · Abrir el cofre';
+    if (sim.nearBrazier) return sim.isHunted ? 'El brasero no arde mientras te acechan' : 'E · Descansar en el Brasero del Umbral';
+    return null;
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -149,7 +156,8 @@ export class UIScene extends Phaser.Scene {
   private createDeathScreen(): { container: Phaser.GameObjects.Container; list: MenuList } {
     const dim = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x060304, 0.62).setOrigin(0);
     const title = uiText(this, GAME_WIDTH / 2, 250, 'HAS CAÍDO', 56, UI_COLORS.danger, { strokeThickness: 6 }).setOrigin(0.5);
-    const subtitle = uiText(this, GAME_WIDTH / 2, 310, 'El umbral te devuelve al Atrio.', 18, UI_COLORS.muted).setOrigin(0.5);
+    const subtitle = uiText(this, GAME_WIDTH / 2, 310, '', 18, UI_COLORS.muted).setOrigin(0.5);
+    this.deathSubtitle = subtitle;
     const list = new MenuList(
       this,
       GAME_WIDTH / 2,
@@ -169,7 +177,7 @@ export class UIScene extends Phaser.Scene {
   private createVictoryBanner(): Phaser.GameObjects.Container {
     const band = this.add.rectangle(GAME_WIDTH / 2, 150, 640, 96, 0x0b090d, 0.72).setStrokeStyle(1, 0x6f5433);
     const title = uiText(this, GAME_WIDTH / 2, 132, 'EL CUSTODIO HA CAÍDO', 30, UI_COLORS.accent).setOrigin(0.5);
-    const help = uiText(this, GAME_WIDTH / 2, 172, 'Enter: repetir combate · E en el brasero: descansar · Esc: pausa', 15).setOrigin(0.5);
+    const help = uiText(this, GAME_WIDTH / 2, 172, 'Enter: nueva vigilia · E en el brasero: descansar · Esc: pausa', 15).setOrigin(0.5);
     return this.add.container(0, 0, [band, title, help]).setVisible(false);
   }
 }

@@ -61,12 +61,13 @@ export class DebugOverlay {
     g.lineStyle(1.5, 0x5fd3ff, 0.8);
     outline(corners(arena.bounds.minX, arena.bounds.minY, arena.bounds.maxX, arena.bounds.maxY));
     g.lineStyle(1.5, 0xffd35f, 0.9);
-    for (const obstacle of arena.obstacles) {
+    for (const obstacle of sim.obstacles) {
       if (obstacle.kind === 'circle') strokeGroundCircle(g, obstacle, obstacle.r);
       else outline(corners(obstacle.minX, obstacle.minY, obstacle.maxX, obstacle.maxY));
     }
 
-    for (const actor of [player, warden] as const) {
+    for (const actor of [player, ...sim.enemies]) {
+      if (actor !== player && actor.isDead) continue;
       const feet = worldToScreen(actor.pos);
       g.lineStyle(1.5, 0x7dff8a, 0.95);
       strokeGroundCircle(g, actor.pos, actor.data.radius);
@@ -91,10 +92,13 @@ export class DebugOverlay {
       g.lineStyle(1.5, 0xffd35f, 1).lineBetween(chest.x, chest.y, chest.x + to.x * 56, chest.y + to.y * 56);
     }
     // Radio de detección y área prevista del ataque anunciado.
-    g.lineStyle(1, 0x9aa0ff, 0.3);
-    strokeGroundCircle(g, warden.pos, warden.data.detectionRadius);
-    if (warden.state === 'Telegraph' && warden.attack) {
-      g.lineStyle(1, 0xff9040, 1).strokePoints(areaPoints(warden.attack.area) as Phaser.Math.Vector2[], true, true);
+    for (const enemy of sim.enemies) {
+      if (enemy.isDead) continue;
+      g.lineStyle(1, 0x9aa0ff, 0.3);
+      strokeGroundCircle(g, enemy.pos, enemy.data.detectionRadius);
+      if (enemy.state === 'Telegraph' && enemy.attack) {
+        g.lineStyle(1, 0xff9040, 1).strokePoints(areaPoints(enemy.attack.area) as Phaser.Math.Vector2[], true, true);
+      }
     }
 
     const playerFeet = worldToScreen(player.pos);

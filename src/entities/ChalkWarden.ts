@@ -26,6 +26,8 @@ export type WardenState =
   | 'Hitstun'
   | 'Stagger'
   | 'Transition'
+  /** Solo guardias: vuelve a su puesto tras perder al jugador. */
+  | 'Return'
   | 'Dead';
 
 export interface Push {
@@ -67,6 +69,11 @@ export interface WardenStrike {
 }
 
 export class ChalkWarden {
+  private static nextUid = 1;
+  /** Identificador estable de esta instancia (los eventos y las vistas lo usan). */
+  readonly uid = ChalkWarden.nextUid++;
+  /** Puesto al que vuelve un guardia. */
+  readonly home: Vec2;
   pos: Vec2;
   prevPos: Vec2;
   facing: Vec2;
@@ -79,6 +86,8 @@ export class ChalkWarden {
   combo: ComboRun | null = null;
   /** La recuperación en curso es una pausa entre golpes: no se le puede hacer retroceder. */
   linking = false;
+  /** Suelo recorrido (px): la animación de marcha avanza con él, así no patina. */
+  stride = 0;
   /** Persigue a un jugador que huye (anda más deprisa). */
   pursuing = false;
   /** Índice en `data.phases`. */
@@ -98,6 +107,7 @@ export class ChalkWarden {
     spawn: Vec2,
     initialFacing: Vec2,
   ) {
+    this.home = spawn;
     this.pos = spawn;
     this.prevPos = spawn;
     this.facing = normalize(initialFacing);
@@ -115,6 +125,30 @@ export class ChalkWarden {
 
   get isDead(): boolean {
     return this.health.isDead;
+  }
+
+  get isBoss(): boolean {
+    return this.data.rank === 'boss';
+  }
+
+  /** Te ha visto y va a por ti (un guardia que vuelve a su puesto ya no cuenta). */
+  get isHunting(): boolean {
+    return !this.isDead && !this.fsm.is('Dormant', 'Return');
+  }
+
+  /** Guardia que se rinde: olvida el ataque en curso y regresa. */
+  beginReturn(): void {
+    this.endAttack();
+    this.knockback.clear();
+    this.fsm.go('Return');
+  }
+
+  /** De vuelta en su puesto: se recupera del todo y queda a la espera. */
+  settle(facing: Vec2): void {
+    this.health.reset();
+    this.poise.reset();
+    this.facing = facing;
+    this.fsm.go('Dormant');
   }
 
   get phaseData(): EnemyPhase {
@@ -261,7 +295,7 @@ export class ChalkWarden {
   private applyPressure(amount: number, emit: EventSink): boolean {
     if (!this.poise.add(amount)) return false;
     this.stun('Stagger', this.data.poise.staggerMs);
-    emit({ type: 'poiseBreak', at: this.pos });
+    emit({ type: 'poiseBreak', at: this.pos, enemy: this.uid, boss: this.isBoss });
     return true;
   }
 
@@ -274,6 +308,6 @@ export class ChalkWarden {
   private die(emit: EventSink): void {
     this.endAttack();
     this.fsm.go('Dead');
-    emit({ type: 'death', actor: 'warden', at: this.pos });
+    emit({ type: 'death', actor: 'warden', at: this.pos, enemy: this.uid, boss: this.isBoss });
   }
 }
