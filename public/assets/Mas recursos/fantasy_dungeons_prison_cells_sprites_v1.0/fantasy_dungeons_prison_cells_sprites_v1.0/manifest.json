@@ -1,0 +1,737 @@
+{
+  "pack": "Prison Cells",
+  "version": "1.0",
+  "asset_type": "static 2D raster props (pixel-art style)",
+  "count": 24,
+  "atlas_size": [
+    984,
+    1674
+  ],
+  "coordinate_note": "atlas_rect is [x, y, width, height] in pixels, top-left origin. pivot_pixels is local to each sprite.",
+  "pivot_note": "Suggested bottom-center anchor (width/2, height-8), not a measured ground contact point; wall decor, rugs and items placed on tables need adjustment.",
+  "license": "CC0-1.0",
+  "ai_generated": true,
+  "credit": "Designed by PtDesigns, Packaged with AI tools",
+  "assets": [
+    {
+      "id": 1,
+      "name": "freestanding_iron_cell_gate",
+      "file": "sprites/01_freestanding_iron_cell_gate.png",
+      "width": 186,
+      "height": 272,
+      "pivot_pixels": [
+        93,
+        264
+      ],
+      "source_cell": [
+        0,
+        0,
+        246,
+        280
+      ],
+      "source_trim": [
+        45,
+        20,
+        215,
+        276
+      ],
+      "sha256": "495bd2902f10bc19cdc98c709f4eddb80d90d5ee8c4139fcf7fc66052a2c8571",
+      "atlas_rect": [
+        30,
+        3,
+        186,
+        272
+      ]
+    },
+    {
+      "id": 2,
+      "name": "prison_cot",
+      "file": "sprites/02_prison_cot.png",
+      "width": 234,
+      "height": 192,
+      "pivot_pixels": [
+        117,
+        184
+      ],
+      "source_cell": [
+        246,
+        0,
+        517,
+        305
+      ],
+      "source_trim": [
+        30,
+        83,
+        248,
+        259
+      ],
+      "sha256": "3152450a8fcd3231a19ec848a3c7dd9ab153bcf51565f8a991ce579ac0bfa0b4",
+      "atlas_rect": [
+        252,
+        43,
+        234,
+        192
+      ]
+    },
+    {
+      "id": 3,
+      "name": "guard_desk",
+      "file": "sprites/03_guard_desk.png",
+      "width": 223,
+      "height": 211,
+      "pivot_pixels": [
+        111,
+        203
+      ],
+      "source_cell": [
+        517,
+        0,
+        793,
+        281
+      ],
+      "source_trim": [
+        24,
+        65,
+        231,
+        260
+      ],
+      "sha256": "ffbd182078d21f08cf5d20d21b0cf6c4a7f4908ef121d11af3b008aba39edab4",
+      "atlas_rect": [
+        503,
+        34,
+        223,
+        211
+      ]
+    },
+    {
+      "id": 4,
+      "name": "guard_stool",
+      "file": "sprites/04_guard_stool.png",
+      "width": 147,
+      "height": 170,
+      "pivot_pixels": [
+        73,
+        162
+      ],
+      "source_cell": [
+        793,
+        0,
+        1024,
+        295
+      ],
+      "source_trim": [
+        45,
+        89,
+        176,
+        243
+      ],
+      "sha256": "ae5d12fcd263ea2de7d53718e37247d33d34889261f195d10b0cc0cf4bfbc12f",
+      "atlas_rect": [
+        787,
+        54,
+        147,
+        170
+      ]
+    },
+    {
+      "id": 5,
+      "name": "iron_cage",
+      "file": "sprites/05_iron_cage.png",
+      "width": 155,
+      "height": 258,
+      "pivot_pixels": [
+        77,
+        250
+      ],
+      "source_cell": [
+        0,
+        280,
+        263,
+        563
+      ],
+      "source_trim": [
+        57,
+        4,
+        196,
+        246
+      ],
+      "sha256": "65a56c0e641bbc6977745b0713283a31146bfb361a8d93264f56c985654a2759",
+      "atlas_rect": [
+        45,
+        289,
+        155,
+        258
+      ]
+    },
+    {
+      "id": 6,
+      "name": "water_bucket",
+      "file": "sprites/06_water_bucket.png",
+      "width": 121,
+      "height": 178,
+      "pivot_pixels": [
+        60,
+        170
+      ],
+      "source_cell": [
+        263,
+        305,
+        499,
+        545
+      ],
+      "source_trim": [
+        67,
+        45,
+        172,
+        207
+      ],
+      "sha256": "937f02dfc361e6e3ab52488642a731b92a3c7e0767cff5b7c9593f2b32296efc",
+      "atlas_rect": [
+        308,
+        329,
+        121,
+        178
+      ]
+    },
+    {
+      "id": 7,
+      "name": "chained_shackle_stand",
+      "file": "sprites/07_chained_shackle_stand.png",
+      "width": 168,
+      "height": 241,
+      "pivot_pixels": [
+        84,
+        233
+      ],
+      "source_cell": [
+        499,
+        281,
+        757,
+        557
+      ],
+      "source_trim": [
+        64,
+        21,
+        216,
+        246
+      ],
+      "sha256": "039e3bdc581bd1c8fd7544885ecae51f20391f5086c5e29a3913b1aee2c5f665",
+      "atlas_rect": [
+        531,
+        298,
+        168,
+        241
+      ]
+    },
+    {
+      "id": 8,
+      "name": "key_ring_on_tray",
+      "file": "sprites/08_key_ring_on_tray.png",
+      "width": 206,
+      "height": 172,
+      "pivot_pixels": [
+        103,
+        164
+      ],
+      "source_cell": [
+        757,
+        295,
+        1024,
+        543
+      ],
+      "source_trim": [
+        42,
+        52,
+        232,
+        208
+      ],
+      "sha256": "3044687487a26dfb4a3445e1080177baf35316a08923bc4c6a10f3335da13ed2",
+      "atlas_rect": [
+        758,
+        332,
+        206,
+        172
+      ]
+    },
+    {
+      "id": 9,
+      "name": "bread_bowl",
+      "file": "sprites/09_bread_bowl.png",
+      "width": 193,
+      "height": 143,
+      "pivot_pixels": [
+        96,
+        135
+      ],
+      "source_cell": [
+        0,
+        563,
+        262,
+        756
+      ],
+      "source_trim": [
+        41,
+        37,
+        218,
+        164
+      ],
+      "sha256": "3ea66df515bcf42c66817e83a0aecd75a03707b37c347a8227282930b91911a5",
+      "atlas_rect": [
+        26,
+        626,
+        193,
+        143
+      ]
+    },
+    {
+      "id": 10,
+      "name": "stone_latrine_pot",
+      "file": "sprites/10_stone_latrine_pot.png",
+      "width": 177,
+      "height": 164,
+      "pivot_pixels": [
+        88,
+        156
+      ],
+      "source_cell": [
+        262,
+        545,
+        498,
+        756
+      ],
+      "source_trim": [
+        45,
+        34,
+        206,
+        182
+      ],
+      "sha256": "f55980e618e689d2736f25538b48d1a087aff2bd71d1c5a999fe94689fc2e548",
+      "atlas_rect": [
+        280,
+        615,
+        177,
+        164
+      ]
+    },
+    {
+      "id": 11,
+      "name": "rag_blanket",
+      "file": "sprites/11_rag_blanket.png",
+      "width": 241,
+      "height": 171,
+      "pivot_pixels": [
+        120,
+        163
+      ],
+      "source_cell": [
+        498,
+        557,
+        795,
+        779
+      ],
+      "source_trim": [
+        31,
+        30,
+        256,
+        185
+      ],
+      "sha256": "b505319d4af31ed604849c7b36003ed8661b31970457d6bdd338520cddeec5d6",
+      "atlas_rect": [
+        494,
+        612,
+        241,
+        171
+      ]
+    },
+    {
+      "id": 12,
+      "name": "candle_stub_holder",
+      "file": "sprites/12_candle_stub_holder.png",
+      "width": 163,
+      "height": 167,
+      "pivot_pixels": [
+        81,
+        159
+      ],
+      "source_cell": [
+        795,
+        543,
+        1024,
+        775
+      ],
+      "source_trim": [
+        41,
+        40,
+        188,
+        191
+      ],
+      "sha256": "a7e55b01a5bf5b195b79def513517a4ff483bb8ff891e709ba9aa5fd5ec8abbb",
+      "atlas_rect": [
+        779,
+        614,
+        163,
+        167
+      ]
+    },
+    {
+      "id": 13,
+      "name": "guard_lantern",
+      "file": "sprites/13_guard_lantern.png",
+      "width": 135,
+      "height": 221,
+      "pivot_pixels": [
+        67,
+        213
+      ],
+      "source_cell": [
+        0,
+        756,
+        226,
+        1039
+      ],
+      "source_trim": [
+        66,
+        29,
+        185,
+        234
+      ],
+      "sha256": "0c9e80ae22d4d5c31911e55492dcafe95c45b9ace47eb6538ea98db10585533a",
+      "atlas_rect": [
+        55,
+        866,
+        135,
+        221
+      ]
+    },
+    {
+      "id": 14,
+      "name": "ironbound_chest",
+      "file": "sprites/14_ironbound_chest.png",
+      "width": 241,
+      "height": 214,
+      "pivot_pixels": [
+        120,
+        206
+      ],
+      "source_cell": [
+        226,
+        756,
+        510,
+        997
+      ],
+      "source_trim": [
+        42,
+        30,
+        267,
+        228
+      ],
+      "sha256": "fad39a32b6331b5b55228f131dc0b8f4b923099082c7418e2a4350c9a4bfa499",
+      "atlas_rect": [
+        248,
+        869,
+        241,
+        214
+      ]
+    },
+    {
+      "id": 15,
+      "name": "wooden_meal_tray",
+      "file": "sprites/15_wooden_meal_tray.png",
+      "width": 246,
+      "height": 170,
+      "pivot_pixels": [
+        123,
+        162
+      ],
+      "source_cell": [
+        510,
+        779,
+        779,
+        1004
+      ],
+      "source_trim": [
+        18,
+        37,
+        248,
+        191
+      ],
+      "sha256": "e538f5b75f314fde7347033d0eca2fb1fabf999f81967901ded9be8de4a44b3d",
+      "atlas_rect": [
+        492,
+        891,
+        246,
+        170
+      ]
+    },
+    {
+      "id": 16,
+      "name": "washbasin",
+      "file": "sprites/16_washbasin.png",
+      "width": 207,
+      "height": 157,
+      "pivot_pixels": [
+        103,
+        149
+      ],
+      "source_cell": [
+        779,
+        775,
+        1024,
+        995
+      ],
+      "source_trim": [
+        22,
+        42,
+        213,
+        183
+      ],
+      "sha256": "9746657c8851470b974b0ee660047becbae6a14db0b0c7605ac8e234b9e51c02",
+      "atlas_rect": [
+        757,
+        898,
+        207,
+        157
+      ]
+    },
+    {
+      "id": 17,
+      "name": "rusty_chain_coil",
+      "file": "sprites/17_rusty_chain_coil.png",
+      "width": 225,
+      "height": 168,
+      "pivot_pixels": [
+        112,
+        160
+      ],
+      "source_cell": [
+        0,
+        1039,
+        258,
+        1268
+      ],
+      "source_trim": [
+        22,
+        49,
+        231,
+        201
+      ],
+      "sha256": "de94f45d55610bbe1853490413cd379640b17218332ca4659e15e918db67b380",
+      "atlas_rect": [
+        10,
+        1171,
+        225,
+        168
+      ]
+    },
+    {
+      "id": 18,
+      "name": "guard_weapon_rack",
+      "file": "sprites/18_guard_weapon_rack.png",
+      "width": 200,
+      "height": 279,
+      "pivot_pixels": [
+        100,
+        271
+      ],
+      "source_cell": [
+        258,
+        997,
+        517,
+        1288
+      ],
+      "source_trim": [
+        28,
+        13,
+        212,
+        276
+      ],
+      "sha256": "dc37d0c62654c0ba1bf810d375c4507a2306ee259c0abb34d6e65d9ab0ffa228",
+      "atlas_rect": [
+        269,
+        1116,
+        200,
+        279
+      ]
+    },
+    {
+      "id": 19,
+      "name": "barrel",
+      "file": "sprites/19_barrel.png",
+      "width": 163,
+      "height": 217,
+      "pivot_pixels": [
+        81,
+        209
+      ],
+      "source_cell": [
+        517,
+        1004,
+        754,
+        1255
+      ],
+      "source_trim": [
+        48,
+        35,
+        195,
+        236
+      ],
+      "sha256": "5201dfce9ffca84d8a3af2000cb720fdb7cbea01f5ad921ab23d809037f4ac1f",
+      "atlas_rect": [
+        533,
+        1147,
+        163,
+        217
+      ]
+    },
+    {
+      "id": 20,
+      "name": "wooden_stockade",
+      "file": "sprites/20_wooden_stockade.png",
+      "width": 223,
+      "height": 222,
+      "pivot_pixels": [
+        111,
+        214
+      ],
+      "source_cell": [
+        754,
+        995,
+        1024,
+        1267
+      ],
+      "source_trim": [
+        42,
+        39,
+        249,
+        245
+      ],
+      "sha256": "06eb9cb3b7fe26cd76fc37154d84efbf54e4319f6efcefc119c686368fc4c07c",
+      "atlas_rect": [
+        749,
+        1144,
+        223,
+        222
+      ]
+    },
+    {
+      "id": 21,
+      "name": "empty_storage_crate",
+      "file": "sprites/21_empty_storage_crate.png",
+      "width": 210,
+      "height": 199,
+      "pivot_pixels": [
+        105,
+        191
+      ],
+      "source_cell": [
+        0,
+        1268,
+        259,
+        1536
+      ],
+      "source_trim": [
+        34,
+        28,
+        228,
+        211
+      ],
+      "sha256": "52b411c2e9d3cd1a59bf0513f75249b88f2e0596f4c90d95a8205810b7a09ec1",
+      "atlas_rect": [
+        18,
+        1435,
+        210,
+        199
+      ]
+    },
+    {
+      "id": 22,
+      "name": "prison_ledger",
+      "file": "sprites/22_prison_ledger.png",
+      "width": 208,
+      "height": 186,
+      "pivot_pixels": [
+        104,
+        178
+      ],
+      "source_cell": [
+        259,
+        1288,
+        521,
+        1536
+      ],
+      "source_trim": [
+        31,
+        15,
+        223,
+        185
+      ],
+      "sha256": "b9b4b687bf021ef4a71e62d54889d96d1d2db2ec97b34a0518294f4531747026",
+      "atlas_rect": [
+        265,
+        1441,
+        208,
+        186
+      ]
+    },
+    {
+      "id": 23,
+      "name": "wall_clock",
+      "file": "sprites/23_wall_clock.png",
+      "width": 178,
+      "height": 233,
+      "pivot_pixels": [
+        89,
+        225
+      ],
+      "source_cell": [
+        521,
+        1255,
+        770,
+        1536
+      ],
+      "source_trim": [
+        39,
+        16,
+        201,
+        233
+      ],
+      "sha256": "4d2f5b631684ca44914b25873b2ef50580c6762e041b837efee0556f01981d17",
+      "atlas_rect": [
+        526,
+        1418,
+        178,
+        233
+      ]
+    },
+    {
+      "id": 24,
+      "name": "stool_with_folded_uniform",
+      "file": "sprites/24_stool_with_folded_uniform.png",
+      "width": 172,
+      "height": 206,
+      "pivot_pixels": [
+        86,
+        198
+      ],
+      "source_cell": [
+        770,
+        1267,
+        1024,
+        1536
+      ],
+      "source_trim": [
+        48,
+        27,
+        204,
+        217
+      ],
+      "sha256": "39830965d3e0b9c9053f3a2f4d2fcd24af336db349fc5aee36feab3e8f9ad823",
+      "atlas_rect": [
+        775,
+        1431,
+        172,
+        206
+      ]
+    }
+  ]
+}

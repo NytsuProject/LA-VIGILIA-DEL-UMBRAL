@@ -1,0 +1,737 @@
+{
+  "pack": "Treasure Vault",
+  "version": "1.0",
+  "asset_type": "static 2D raster props (pixel-art style)",
+  "count": 24,
+  "atlas_size": [
+    836,
+    1332
+  ],
+  "coordinate_note": "atlas_rect is [x, y, width, height] in pixels, top-left origin. pivot_pixels is local to each sprite.",
+  "pivot_note": "Suggested bottom-center anchor (width/2, height-8), not a measured ground contact point; wall decor, rugs and items placed on tables need adjustment.",
+  "license": "CC0-1.0",
+  "ai_generated": true,
+  "credit": "Designed by PtDesigns, Packaged with AI tools",
+  "assets": [
+    {
+      "id": 1,
+      "name": "open_treasure_chest",
+      "file": "sprites/01_open_treasure_chest.png",
+      "width": 167,
+      "height": 192,
+      "pivot_pixels": [
+        83,
+        184
+      ],
+      "source_cell": [
+        0,
+        0,
+        288,
+        329
+      ],
+      "source_trim": [
+        93,
+        110,
+        244,
+        286
+      ],
+      "sha256": "a4bc5b102b02b4420ee13fe0cc813f849b92927a0400c43cd7e2b26ad62a473f",
+      "atlas_rect": [
+        21,
+        15,
+        167,
+        192
+      ]
+    },
+    {
+      "id": 2,
+      "name": "closed_iron_strongbox",
+      "file": "sprites/02_closed_iron_strongbox.png",
+      "width": 163,
+      "height": 163,
+      "pivot_pixels": [
+        81,
+        155
+      ],
+      "source_cell": [
+        288,
+        0,
+        528,
+        324
+      ],
+      "source_trim": [
+        44,
+        129,
+        191,
+        276
+      ],
+      "sha256": "886a45d2ca7e97d427586eeacf41ec0ef06961e7e1486513e1acd95510632d22",
+      "atlas_rect": [
+        232,
+        29,
+        163,
+        163
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ornate_stone_pedestal",
+      "file": "sprites/03_ornate_stone_pedestal.png",
+      "width": 122,
+      "height": 186,
+      "pivot_pixels": [
+        61,
+        178
+      ],
+      "source_cell": [
+        528,
+        0,
+        744,
+        315
+      ],
+      "source_trim": [
+        49,
+        106,
+        155,
+        276
+      ],
+      "sha256": "7cad8296d41b959da8088aefb4e3b1cfeea2f0785b28ccd25dde0c6743f4afbf",
+      "atlas_rect": [
+        461,
+        18,
+        122,
+        186
+      ]
+    },
+    {
+      "id": 4,
+      "name": "treasure_display_cabinet",
+      "file": "sprites/04_treasure_display_cabinet.png",
+      "width": 141,
+      "height": 210,
+      "pivot_pixels": [
+        70,
+        202
+      ],
+      "source_cell": [
+        744,
+        0,
+        1024,
+        329
+      ],
+      "source_trim": [
+        63,
+        96,
+        188,
+        290
+      ],
+      "sha256": "a07c60f821540341e3bbf9818dfb14fbbf927d591d876b45024e8141fab3e7c6",
+      "atlas_rect": [
+        661,
+        6,
+        141,
+        210
+      ]
+    },
+    {
+      "id": 5,
+      "name": "gold_coin_pile",
+      "file": "sprites/05_gold_coin_pile.png",
+      "width": 163,
+      "height": 140,
+      "pivot_pixels": [
+        81,
+        132
+      ],
+      "source_cell": [
+        0,
+        329,
+        285,
+        536
+      ],
+      "source_trim": [
+        94,
+        42,
+        241,
+        166
+      ],
+      "sha256": "e35c5b33e3a047927383f7891a9ef5ff5b5cb03817d9501f42f9caaf233b6c3e",
+      "atlas_rect": [
+        23,
+        263,
+        163,
+        140
+      ]
+    },
+    {
+      "id": 6,
+      "name": "silver_ingot_stack",
+      "file": "sprites/06_silver_ingot_stack.png",
+      "width": 169,
+      "height": 137,
+      "pivot_pixels": [
+        84,
+        129
+      ],
+      "source_cell": [
+        285,
+        324,
+        514,
+        544
+      ],
+      "source_trim": [
+        44,
+        48,
+        197,
+        169
+      ],
+      "sha256": "3190de1b9ecd580bb38e246583889ea38d2fa765177f851b98e0b7d57fac8732",
+      "atlas_rect": [
+        229,
+        264,
+        169,
+        137
+      ]
+    },
+    {
+      "id": 7,
+      "name": "jeweled_crown_on_cushion",
+      "file": "sprites/07_jeweled_crown_on_cushion.png",
+      "width": 189,
+      "height": 171,
+      "pivot_pixels": [
+        94,
+        163
+      ],
+      "source_cell": [
+        514,
+        315,
+        760,
+        535
+      ],
+      "source_trim": [
+        32,
+        39,
+        205,
+        194
+      ],
+      "sha256": "e32de7ce30d1d96cedd14590a8634598b641c20140596c6f13db6089dd615ccd",
+      "atlas_rect": [
+        428,
+        247,
+        189,
+        171
+      ]
+    },
+    {
+      "id": 8,
+      "name": "gem_bowl",
+      "file": "sprites/08_gem_bowl.png",
+      "width": 155,
+      "height": 146,
+      "pivot_pixels": [
+        77,
+        138
+      ],
+      "source_cell": [
+        760,
+        329,
+        1024,
+        541
+      ],
+      "source_trim": [
+        40,
+        39,
+        179,
+        169
+      ],
+      "sha256": "e71581feeb1a997ef31101ec461dce51a818566c8b0456a8b74407d65c5a9856",
+      "atlas_rect": [
+        654,
+        260,
+        155,
+        146
+      ]
+    },
+    {
+      "id": 9,
+      "name": "ornate_chalice",
+      "file": "sprites/09_ornate_chalice.png",
+      "width": 112,
+      "height": 164,
+      "pivot_pixels": [
+        56,
+        156
+      ],
+      "source_cell": [
+        0,
+        536,
+        263,
+        770
+      ],
+      "source_trim": [
+        112,
+        41,
+        208,
+        189
+      ],
+      "sha256": "895b163f2513e5591b5c13b935b8da577d566dcb8170988d3de6f99bf3b87365",
+      "atlas_rect": [
+        48,
+        473,
+        112,
+        164
+      ]
+    },
+    {
+      "id": 10,
+      "name": "silver_platter",
+      "file": "sprites/10_silver_platter.png",
+      "width": 192,
+      "height": 130,
+      "pivot_pixels": [
+        96,
+        122
+      ],
+      "source_cell": [
+        263,
+        544,
+        535,
+        744
+      ],
+      "source_trim": [
+        56,
+        51,
+        232,
+        165
+      ],
+      "sha256": "d2fa185034a3b1828f57a1f03a0a634f786a288b69baff19bf69af170fa4efb9",
+      "atlas_rect": [
+        217,
+        490,
+        192,
+        130
+      ]
+    },
+    {
+      "id": 11,
+      "name": "ancient_amphora",
+      "file": "sprites/11_ancient_amphora.png",
+      "width": 129,
+      "height": 189,
+      "pivot_pixels": [
+        64,
+        181
+      ],
+      "source_cell": [
+        535,
+        535,
+        735,
+        766
+      ],
+      "source_trim": [
+        40,
+        26,
+        153,
+        199
+      ],
+      "sha256": "ea487827e41252afa092598ad9ea822d6037bb16117b89455bdd69de71b134b0",
+      "atlas_rect": [
+        458,
+        460,
+        129,
+        189
+      ]
+    },
+    {
+      "id": 12,
+      "name": "rolled_tapestry",
+      "file": "sprites/12_rolled_tapestry.png",
+      "width": 189,
+      "height": 150,
+      "pivot_pixels": [
+        94,
+        142
+      ],
+      "source_cell": [
+        735,
+        541,
+        1024,
+        764
+      ],
+      "source_trim": [
+        47,
+        43,
+        220,
+        177
+      ],
+      "sha256": "0ce6a2773c3f4dccb46e6ec31ffda48d7b15b644df0ce6184a82afd0bfec8249",
+      "atlas_rect": [
+        637,
+        480,
+        189,
+        150
+      ]
+    },
+    {
+      "id": 13,
+      "name": "jeweled_sword_on_stand",
+      "file": "sprites/13_jeweled_sword_on_stand.png",
+      "width": 209,
+      "height": 156,
+      "pivot_pixels": [
+        104,
+        148
+      ],
+      "source_cell": [
+        0,
+        770,
+        303,
+        987
+      ],
+      "source_trim": [
+        77,
+        45,
+        270,
+        185
+      ],
+      "sha256": "2bc1c032ce2c51f0257ca7438c17a6ca738ecc8574f82eb7f4f9cd78040204e0",
+      "atlas_rect": [
+        0,
+        699,
+        209,
+        156
+      ]
+    },
+    {
+      "id": 14,
+      "name": "golden_shield_on_stand",
+      "file": "sprites/14_golden_shield_on_stand.png",
+      "width": 158,
+      "height": 186,
+      "pivot_pixels": [
+        79,
+        178
+      ],
+      "source_cell": [
+        303,
+        744,
+        522,
+        982
+      ],
+      "source_trim": [
+        33,
+        36,
+        175,
+        206
+      ],
+      "sha256": "2429d7b4cee046a6de6d7d5b41b582f4d7bb46f79aa68e985efaa3628984f7f6",
+      "atlas_rect": [
+        234,
+        684,
+        158,
+        186
+      ]
+    },
+    {
+      "id": 15,
+      "name": "pearl_necklace_on_bust",
+      "file": "sprites/15_pearl_necklace_on_bust.png",
+      "width": 144,
+      "height": 168,
+      "pivot_pixels": [
+        72,
+        160
+      ],
+      "source_cell": [
+        522,
+        766,
+        743,
+        981
+      ],
+      "source_trim": [
+        45,
+        32,
+        173,
+        184
+      ],
+      "sha256": "cde450a800e07a6097e2f110ed02c3bf98adb0cd4871563f0df98bc861af6841",
+      "atlas_rect": [
+        450,
+        693,
+        144,
+        168
+      ]
+    },
+    {
+      "id": 16,
+      "name": "locked_document_case",
+      "file": "sprites/16_locked_document_case.png",
+      "width": 177,
+      "height": 146,
+      "pivot_pixels": [
+        88,
+        138
+      ],
+      "source_cell": [
+        743,
+        764,
+        1024,
+        983
+      ],
+      "source_trim": [
+        50,
+        46,
+        211,
+        176
+      ],
+      "sha256": "eff9891058cd4824e2ac34ba73761099a4a291b79d8b4262b3c0947f5c44095f",
+      "atlas_rect": [
+        643,
+        704,
+        177,
+        146
+      ]
+    },
+    {
+      "id": 17,
+      "name": "crystal_orb_on_stand",
+      "file": "sprites/17_crystal_orb_on_stand.png",
+      "width": 147,
+      "height": 174,
+      "pivot_pixels": [
+        73,
+        166
+      ],
+      "source_cell": [
+        0,
+        987,
+        272,
+        1227
+      ],
+      "source_trim": [
+        95,
+        33,
+        226,
+        191
+      ],
+      "sha256": "b3c60940f95d108ba2d744cb099c574e7f6b5b3f476bbb13ec534c73b1f04aa7",
+      "atlas_rect": [
+        31,
+        912,
+        147,
+        174
+      ]
+    },
+    {
+      "id": 18,
+      "name": "brass_balance_scale",
+      "file": "sprites/18_brass_balance_scale.png",
+      "width": 190,
+      "height": 182,
+      "pivot_pixels": [
+        95,
+        174
+      ],
+      "source_cell": [
+        272,
+        982,
+        533,
+        1234
+      ],
+      "source_trim": [
+        47,
+        32,
+        221,
+        198
+      ],
+      "sha256": "21e17f30d8ffdce4ff86a9740e29dd55eff0aa48c74a3d155b0a9567035ab601",
+      "atlas_rect": [
+        218,
+        908,
+        190,
+        182
+      ]
+    },
+    {
+      "id": 19,
+      "name": "ceremonial_helmet",
+      "file": "sprites/19_ceremonial_helmet.png",
+      "width": 149,
+      "height": 178,
+      "pivot_pixels": [
+        74,
+        170
+      ],
+      "source_cell": [
+        533,
+        981,
+        750,
+        1208
+      ],
+      "source_trim": [
+        40,
+        31,
+        173,
+        193
+      ],
+      "sha256": "7bf947901c52347c9e6597e0d4a488e0f7732773b1ad1dd783b108fb5f9bdda5",
+      "atlas_rect": [
+        448,
+        910,
+        149,
+        178
+      ]
+    },
+    {
+      "id": 20,
+      "name": "carved_ivory_box",
+      "file": "sprites/20_carved_ivory_box.png",
+      "width": 177,
+      "height": 154,
+      "pivot_pixels": [
+        88,
+        146
+      ],
+      "source_cell": [
+        750,
+        983,
+        1024,
+        1201
+      ],
+      "source_trim": [
+        44,
+        44,
+        205,
+        182
+      ],
+      "sha256": "f00d44f6eb0cefe24ccdd5d6b50de01a2ccff82cc745868b59a358b36ba0582d",
+      "atlas_rect": [
+        643,
+        922,
+        177,
+        154
+      ]
+    },
+    {
+      "id": 21,
+      "name": "dragon_egg_on_cushion",
+      "file": "sprites/21_dragon_egg_on_cushion.png",
+      "width": 190,
+      "height": 183,
+      "pivot_pixels": [
+        95,
+        175
+      ],
+      "source_cell": [
+        0,
+        1227,
+        291,
+        1536
+      ],
+      "source_trim": [
+        79,
+        49,
+        253,
+        216
+      ],
+      "sha256": "dcea2b8455f8267c389edbd378fa0b55b291293042c395bfe736170cf67e2e78",
+      "atlas_rect": [
+        9,
+        1129,
+        190,
+        183
+      ]
+    },
+    {
+      "id": 22,
+      "name": "scroll_tube_bundle",
+      "file": "sprites/22_scroll_tube_bundle.png",
+      "width": 165,
+      "height": 147,
+      "pivot_pixels": [
+        82,
+        139
+      ],
+      "source_cell": [
+        291,
+        1234,
+        527,
+        1536
+      ],
+      "source_trim": [
+        39,
+        54,
+        188,
+        185
+      ],
+      "sha256": "2ac707ad14d73cb770c896b03339720b53e8609aae8d34993db00d1ee3b643bc",
+      "atlas_rect": [
+        231,
+        1147,
+        165,
+        147
+      ]
+    },
+    {
+      "id": 23,
+      "name": "golden_candelabrum",
+      "file": "sprites/23_golden_candelabrum.png",
+      "width": 146,
+      "height": 208,
+      "pivot_pixels": [
+        73,
+        200
+      ],
+      "source_cell": [
+        527,
+        1208,
+        765,
+        1536
+      ],
+      "source_trim": [
+        49,
+        36,
+        179,
+        228
+      ],
+      "sha256": "68f3e21a3b3994d69f78680c67989e3fc39834bb6bcf4fc0faf8b806d166b282",
+      "atlas_rect": [
+        449,
+        1117,
+        146,
+        208
+      ]
+    },
+    {
+      "id": 24,
+      "name": "marble_statue",
+      "file": "sprites/24_marble_statue.png",
+      "width": 115,
+      "height": 222,
+      "pivot_pixels": [
+        57,
+        214
+      ],
+      "source_cell": [
+        765,
+        1201,
+        1024,
+        1536
+      ],
+      "source_trim": [
+        56,
+        36,
+        155,
+        242
+      ],
+      "sha256": "f1489c8eac982a3a151171ea73856d888f09e23a5bb9bd5e3f8d907c392d392e",
+      "atlas_rect": [
+        674,
+        1110,
+        115,
+        222
+      ]
+    }
+  ]
+}

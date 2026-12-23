@@ -1,0 +1,737 @@
+{
+  "pack": "Dungeon Entrance",
+  "version": "1.0",
+  "asset_type": "static 2D raster props (pixel-art style)",
+  "count": 24,
+  "atlas_size": [
+    976,
+    1758
+  ],
+  "coordinate_note": "atlas_rect is [x, y, width, height] in pixels, top-left origin. pivot_pixels is local to each sprite.",
+  "pivot_note": "Suggested bottom-center anchor (width/2, height-8), not a measured ground contact point; wall decor, rugs and items placed on tables need adjustment.",
+  "license": "CC0-1.0",
+  "ai_generated": true,
+  "credit": "Designed by PtDesigns, Packaged with AI tools",
+  "assets": [
+    {
+      "id": 1,
+      "name": "ironbound_entrance_door_on_frame",
+      "file": "sprites/01_ironbound_entrance_door_on_frame.png",
+      "width": 199,
+      "height": 293,
+      "pivot_pixels": [
+        99,
+        285
+      ],
+      "source_cell": [
+        0,
+        0,
+        269,
+        363
+      ],
+      "source_trim": [
+        58,
+        48,
+        241,
+        325
+      ],
+      "sha256": "f3dc6e51d9a5154895faea7929e1f2e05aeb3d9f4446ef04996acb22f4b37767",
+      "atlas_rect": [
+        22,
+        0,
+        199,
+        293
+      ]
+    },
+    {
+      "id": 2,
+      "name": "stone_gargoyle_statue",
+      "file": "sprites/02_stone_gargoyle_statue.png",
+      "width": 199,
+      "height": 283,
+      "pivot_pixels": [
+        99,
+        275
+      ],
+      "source_cell": [
+        269,
+        0,
+        502,
+        346
+      ],
+      "source_trim": [
+        29,
+        63,
+        212,
+        330
+      ],
+      "sha256": "292dc569cb0b7d5cfbd3a30c4a275f7ca93ec8899777603d58d2de0ff1102f2e",
+      "atlas_rect": [
+        266,
+        5,
+        199,
+        283
+      ]
+    },
+    {
+      "id": 3,
+      "name": "weapon_rack",
+      "file": "sprites/03_weapon_rack.png",
+      "width": 216,
+      "height": 275,
+      "pivot_pixels": [
+        108,
+        267
+      ],
+      "source_cell": [
+        502,
+        0,
+        743,
+        331
+      ],
+      "source_trim": [
+        20,
+        65,
+        220,
+        324
+      ],
+      "sha256": "0b32c831bf08bd2635cfd6d382ae91c71194c07a84762c7eac505684777b02f7",
+      "atlas_rect": [
+        502,
+        9,
+        216,
+        275
+      ]
+    },
+    {
+      "id": 4,
+      "name": "oak_supply_table",
+      "file": "sprites/04_oak_supply_table.png",
+      "width": 244,
+      "height": 221,
+      "pivot_pixels": [
+        122,
+        213
+      ],
+      "source_cell": [
+        743,
+        0,
+        1024,
+        369
+      ],
+      "source_trim": [
+        21,
+        131,
+        249,
+        336
+      ],
+      "sha256": "52e291ef21a4afcdb12b8bf53e8b3290aa10bdb704f3e470fa5cf05285510b35",
+      "atlas_rect": [
+        732,
+        36,
+        244,
+        221
+      ]
+    },
+    {
+      "id": 5,
+      "name": "wooden_bench",
+      "file": "sprites/05_wooden_bench.png",
+      "width": 202,
+      "height": 164,
+      "pivot_pixels": [
+        101,
+        156
+      ],
+      "source_cell": [
+        0,
+        363,
+        280,
+        569
+      ],
+      "source_trim": [
+        49,
+        38,
+        235,
+        186
+      ],
+      "sha256": "c0c65cb80cf8e66bc3d8393b5baebfee31db0e7abbbf0212e4456a87fb778a44",
+      "atlas_rect": [
+        21,
+        357,
+        202,
+        164
+      ]
+    },
+    {
+      "id": 6,
+      "name": "iron_brazier",
+      "file": "sprites/06_iron_brazier.png",
+      "width": 147,
+      "height": 216,
+      "pivot_pixels": [
+        73,
+        208
+      ],
+      "source_cell": [
+        280,
+        346,
+        516,
+        589
+      ],
+      "source_trim": [
+        44,
+        16,
+        175,
+        216
+      ],
+      "sha256": "2b8a63816878ebc25c21afbc595869978c2ab1bb914592b65b3bbf9483074e98",
+      "atlas_rect": [
+        292,
+        331,
+        147,
+        216
+      ]
+    },
+    {
+      "id": 7,
+      "name": "torch_stand",
+      "file": "sprites/07_torch_stand.png",
+      "width": 106,
+      "height": 250,
+      "pivot_pixels": [
+        53,
+        242
+      ],
+      "source_cell": [
+        516,
+        331,
+        733,
+        586
+      ],
+      "source_trim": [
+        62,
+        7,
+        152,
+        241
+      ],
+      "sha256": "375f791eaa5ecb53c25ba4b086d001ad8e96b9ad6878ddaf54f5456c11ff8b95",
+      "atlas_rect": [
+        557,
+        314,
+        106,
+        250
+      ]
+    },
+    {
+      "id": 8,
+      "name": "rope_coil",
+      "file": "sprites/08_rope_coil.png",
+      "width": 179,
+      "height": 169,
+      "pivot_pixels": [
+        89,
+        161
+      ],
+      "source_cell": [
+        733,
+        369,
+        1024,
+        577
+      ],
+      "source_trim": [
+        65,
+        33,
+        228,
+        186
+      ],
+      "sha256": "552adac0210fe6e5457513769258bfe7bb2fb76f2fd8f690eb1a00743275aea2",
+      "atlas_rect": [
+        764,
+        355,
+        179,
+        169
+      ]
+    },
+    {
+      "id": 9,
+      "name": "adventurer_backpack",
+      "file": "sprites/09_adventurer_backpack.png",
+      "width": 205,
+      "height": 224,
+      "pivot_pixels": [
+        102,
+        216
+      ],
+      "source_cell": [
+        0,
+        569,
+        267,
+        814
+      ],
+      "source_trim": [
+        48,
+        19,
+        237,
+        227
+      ],
+      "sha256": "9091bd4d6fab2c90d73a1e81274fa610f1fd69c1a0fa113594a7d855c1ef4c02",
+      "atlas_rect": [
+        19,
+        620,
+        205,
+        224
+      ]
+    },
+    {
+      "id": 10,
+      "name": "travel_chest",
+      "file": "sprites/10_travel_chest.png",
+      "width": 210,
+      "height": 196,
+      "pivot_pixels": [
+        105,
+        188
+      ],
+      "source_cell": [
+        267,
+        589,
+        530,
+        809
+      ],
+      "source_trim": [
+        31,
+        26,
+        225,
+        206
+      ],
+      "sha256": "6f5f5ca9d280d26bba09140d6bac7e3bb61b3aabcfcb8db1223c5a3266d2f8f7",
+      "atlas_rect": [
+        261,
+        634,
+        210,
+        196
+      ]
+    },
+    {
+      "id": 11,
+      "name": "barrel",
+      "file": "sprites/11_barrel.png",
+      "width": 162,
+      "height": 214,
+      "pivot_pixels": [
+        81,
+        206
+      ],
+      "source_cell": [
+        530,
+        586,
+        768,
+        817
+      ],
+      "source_trim": [
+        41,
+        15,
+        187,
+        213
+      ],
+      "sha256": "ca7a88679d602460524f9d17c43def86fbec8281ae08a7d2e9d4608e6a1c0115",
+      "atlas_rect": [
+        529,
+        625,
+        162,
+        214
+      ]
+    },
+    {
+      "id": 12,
+      "name": "water_bucket",
+      "file": "sprites/12_water_bucket.png",
+      "width": 155,
+      "height": 209,
+      "pivot_pixels": [
+        77,
+        201
+      ],
+      "source_cell": [
+        768,
+        577,
+        1024,
+        810
+      ],
+      "source_trim": [
+        50,
+        23,
+        189,
+        216
+      ],
+      "sha256": "1c56c3c33ff8efed2a69668a2274230a27791adcd2b822b6d56dfb8a3b74623b",
+      "atlas_rect": [
+        776,
+        628,
+        155,
+        209
+      ]
+    },
+    {
+      "id": 13,
+      "name": "pickaxe_on_small_base",
+      "file": "sprites/13_pickaxe_on_small_base.png",
+      "width": 179,
+      "height": 229,
+      "pivot_pixels": [
+        89,
+        221
+      ],
+      "source_cell": [
+        0,
+        814,
+        257,
+        1057
+      ],
+      "source_trim": [
+        46,
+        20,
+        209,
+        233
+      ],
+      "sha256": "ef63f0a4a77e971e2afa5131f146af8757b35164e7b94a7683e15b3c51bde57c",
+      "atlas_rect": [
+        32,
+        911,
+        179,
+        229
+      ]
+    },
+    {
+      "id": 14,
+      "name": "shovel_on_small_base",
+      "file": "sprites/14_shovel_on_small_base.png",
+      "width": 176,
+      "height": 240,
+      "pivot_pixels": [
+        88,
+        232
+      ],
+      "source_cell": [
+        257,
+        809,
+        507,
+        1083
+      ],
+      "source_trim": [
+        48,
+        15,
+        208,
+        239
+      ],
+      "sha256": "debb4b0e1823579e5cf1490cd1f1a10024214d1b66a88bcf00cc1b8a4281e1a1",
+      "atlas_rect": [
+        278,
+        905,
+        176,
+        240
+      ]
+    },
+    {
+      "id": 15,
+      "name": "iron_lantern",
+      "file": "sprites/15_iron_lantern.png",
+      "width": 117,
+      "height": 202,
+      "pivot_pixels": [
+        58,
+        194
+      ],
+      "source_cell": [
+        507,
+        817,
+        710,
+        1044
+      ],
+      "source_trim": [
+        43,
+        21,
+        144,
+        207
+      ],
+      "sha256": "b143cdfbfd6987ca00d44891a8387c4a8b7d2ead846b89da2b66cc6ca41a56c1",
+      "atlas_rect": [
+        551,
+        924,
+        117,
+        202
+      ]
+    },
+    {
+      "id": 16,
+      "name": "map_lectern",
+      "file": "sprites/16_map_lectern.png",
+      "width": 225,
+      "height": 236,
+      "pivot_pixels": [
+        112,
+        228
+      ],
+      "source_cell": [
+        710,
+        810,
+        1024,
+        1053
+      ],
+      "source_trim": [
+        59,
+        17,
+        268,
+        237
+      ],
+      "sha256": "f8d8ec6a7feb055d58d63bef56c89339eca0ede32c2377fb5181ccc5b264c7f7",
+      "atlas_rect": [
+        741,
+        907,
+        225,
+        236
+      ]
+    },
+    {
+      "id": 17,
+      "name": "stone_marker",
+      "file": "sprites/17_stone_marker.png",
+      "width": 177,
+      "height": 223,
+      "pivot_pixels": [
+        88,
+        215
+      ],
+      "source_cell": [
+        0,
+        1057,
+        263,
+        1293
+      ],
+      "source_trim": [
+        49,
+        10,
+        210,
+        217
+      ],
+      "sha256": "2da703e52b195e168693064e042231dd9da0644e6d1f703a59c261626e175315",
+      "atlas_rect": [
+        33,
+        1207,
+        177,
+        223
+      ]
+    },
+    {
+      "id": 18,
+      "name": "discarded_helmet",
+      "file": "sprites/18_discarded_helmet.png",
+      "width": 163,
+      "height": 154,
+      "pivot_pixels": [
+        81,
+        146
+      ],
+      "source_cell": [
+        263,
+        1083,
+        506,
+        1274
+      ],
+      "source_trim": [
+        53,
+        36,
+        200,
+        174
+      ],
+      "sha256": "96e3acfff78e349b0f4b83c388cb3dae5b385dade3a976b09e50930c1eef4675",
+      "atlas_rect": [
+        284,
+        1241,
+        163,
+        154
+      ]
+    },
+    {
+      "id": 19,
+      "name": "shield_on_stand",
+      "file": "sprites/19_shield_on_stand.png",
+      "width": 196,
+      "height": 227,
+      "pivot_pixels": [
+        98,
+        219
+      ],
+      "source_cell": [
+        506,
+        1044,
+        763,
+        1300
+      ],
+      "source_trim": [
+        43,
+        19,
+        223,
+        230
+      ],
+      "sha256": "eeb1d6be8b3162255e650cbacdba9621f7c7debf206f7bf5f2c3bc9fd2affdd6",
+      "atlas_rect": [
+        512,
+        1205,
+        196,
+        227
+      ]
+    },
+    {
+      "id": 20,
+      "name": "spear_rack",
+      "file": "sprites/20_spear_rack.png",
+      "width": 197,
+      "height": 242,
+      "pivot_pixels": [
+        98,
+        234
+      ],
+      "source_cell": [
+        763,
+        1053,
+        1024,
+        1291
+      ],
+      "source_trim": [
+        35,
+        6,
+        216,
+        232
+      ],
+      "sha256": "9f23eb1881ae1e71612b965cd45f2c297c6e10306a601e806e1096f83b0acd42",
+      "atlas_rect": [
+        755,
+        1197,
+        197,
+        242
+      ]
+    },
+    {
+      "id": 21,
+      "name": "supply_sack",
+      "file": "sprites/21_supply_sack.png",
+      "width": 168,
+      "height": 201,
+      "pivot_pixels": [
+        84,
+        193
+      ],
+      "source_cell": [
+        0,
+        1293,
+        262,
+        1536
+      ],
+      "source_trim": [
+        56,
+        20,
+        208,
+        205
+      ],
+      "sha256": "0e4a4fc4f955db12d4c3c5d4db94c62a07144510690e0e40b09787cb563c7923",
+      "atlas_rect": [
+        38,
+        1511,
+        168,
+        201
+      ]
+    },
+    {
+      "id": 22,
+      "name": "wooden_ladder",
+      "file": "sprites/22_wooden_ladder.png",
+      "width": 156,
+      "height": 227,
+      "pivot_pixels": [
+        78,
+        219
+      ],
+      "source_cell": [
+        262,
+        1274,
+        500,
+        1536
+      ],
+      "source_trim": [
+        55,
+        18,
+        195,
+        229
+      ],
+      "sha256": "9f1f1d177d84d5e73c798869e953c40b7984420ae901c66fd6ecf9b92f6e60d4",
+      "atlas_rect": [
+        288,
+        1498,
+        156,
+        227
+      ]
+    },
+    {
+      "id": 23,
+      "name": "broken_cart_wheel",
+      "file": "sprites/23_broken_cart_wheel.png",
+      "width": 204,
+      "height": 182,
+      "pivot_pixels": [
+        102,
+        174
+      ],
+      "source_cell": [
+        500,
+        1300,
+        773,
+        1536
+      ],
+      "source_trim": [
+        44,
+        28,
+        232,
+        194
+      ],
+      "sha256": "fd4c43197f1929fd32653f2bf5a6ea7333911c940f379410151835f9986f1826",
+      "atlas_rect": [
+        508,
+        1520,
+        204,
+        182
+      ]
+    },
+    {
+      "id": 24,
+      "name": "ancient_urn",
+      "file": "sprites/24_ancient_urn.png",
+      "width": 166,
+      "height": 220,
+      "pivot_pixels": [
+        83,
+        212
+      ],
+      "source_cell": [
+        773,
+        1291,
+        1024,
+        1536
+      ],
+      "source_trim": [
+        43,
+        6,
+        193,
+        210
+      ],
+      "sha256": "c30e2fea2f6af102eb08541e79832f8e6f45eacadedfc5e59ae0fd72b06d59b7",
+      "atlas_rect": [
+        771,
+        1501,
+        166,
+        220
+      ]
+    }
+  ]
+}

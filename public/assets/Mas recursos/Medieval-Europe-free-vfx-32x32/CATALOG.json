@@ -1,0 +1,156 @@
+{
+  "title": "Medieval Europe — Free Combat VFX 32x32",
+  "version": "1.2.1",
+  "pngCount": 12,
+  "pngSize": [
+    32,
+    32
+  ],
+  "alpha": "binary transparency",
+  "characters": [],
+  "effects": [
+    {
+      "name": "Vệt kiếm / Sword slash",
+      "frames": [
+        {
+          "file": "vfx/sword-slash/frame_01.png",
+          "durationMs": 83
+        },
+        {
+          "file": "vfx/sword-slash/frame_02.png",
+          "durationMs": 83
+        },
+        {
+          "file": "vfx/sword-slash/frame_03.png",
+          "durationMs": 83
+        },
+        {
+          "file": "vfx/sword-slash/frame_04.png",
+          "durationMs": 83
+        }
+      ],
+      "loop": false,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fps": 12
+    },
+    {
+      "name": "Trúng đòn / Impact spark",
+      "frames": [
+        {
+          "file": "vfx/impact-spark/frame_01.png",
+          "durationMs": 83
+        },
+        {
+          "file": "vfx/impact-spark/frame_02.png",
+          "durationMs": 83
+        },
+        {
+          "file": "vfx/impact-spark/frame_03.png",
+          "durationMs": 83
+        },
+        {
+          "file": "vfx/impact-spark/frame_04.png",
+          "durationMs": 83
+        }
+      ],
+      "loop": false,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fps": 12
+    },
+    {
+      "name": "Hồi máu / Healing magic",
+      "frames": [
+        {
+          "file": "vfx/healing-magic/frame_01.png",
+          "durationMs": 125
+        },
+        {
+          "file": "vfx/healing-magic/frame_02.png",
+          "durationMs": 125
+        },
+        {
+          "file": "vfx/healing-magic/frame_03.png",
+          "durationMs": 125
+        },
+        {
+          "file": "vfx/healing-magic/frame_04.png",
+          "durationMs": 125
+        }
+      ],
+      "loop": false,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fps": 8
+    }
+  ],
+  "assets": [
+    {
+      "file": "vfx/sword-slash/frame_01.png",
+      "name": "Vệt kiếm / Sword slash / 1",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/sword-slash/frame_02.png",
+      "name": "Vệt kiếm / Sword slash / 2",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/sword-slash/frame_03.png",
+      "name": "Vệt kiếm / Sword slash / 3",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/sword-slash/frame_04.png",
+      "name": "Vệt kiếm / Sword slash / 4",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/impact-spark/frame_01.png",
+      "name": "Trúng đòn / Impact spark / 1",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/impact-spark/frame_02.png",
+      "name": "Trúng đòn / Impact spark / 2",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/impact-spark/frame_03.png",
+      "name": "Trúng đòn / Impact spark / 3",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/impact-spark/frame_04.png",
+      "name": "Trúng đòn / Impact spark / 4",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/healing-magic/frame_01.png",
+      "name": "Hồi máu / Healing magic / 1",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/healing-magic/frame_02.png",
+      "name": "Hồi máu / Healing magic / 2",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/healing-magic/frame_03.png",
+      "name": "Hồi máu / Healing magic / 3",
+      "kind": "effect-frame"
+    },
+    {
+      "file": "vfx/healing-magic/frame_04.png",
+      "name": "Hồi máu / Healing magic / 4",
+      "kind": "effect-frame"
+    }
+  ]
+}

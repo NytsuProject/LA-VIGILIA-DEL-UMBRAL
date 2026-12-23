@@ -1,0 +1,737 @@
+{
+  "pack": "Arcane Laboratory",
+  "version": "1.0",
+  "asset_type": "static 2D raster props (pixel-art style)",
+  "count": 24,
+  "atlas_size": [
+    1088,
+    1614
+  ],
+  "coordinate_note": "atlas_rect is [x, y, width, height] in pixels, top-left origin. pivot_pixels is local to each sprite.",
+  "pivot_note": "Suggested bottom-center anchor (width/2, height-8), not a measured ground contact point; wall decor, rugs and items placed on tables need adjustment.",
+  "license": "CC0-1.0",
+  "ai_generated": true,
+  "credit": "Designed by PtDesigns, Packaged with AI tools",
+  "assets": [
+    {
+      "id": 1,
+      "name": "arcane_workbench",
+      "file": "sprites/01_arcane_workbench.png",
+      "width": 226,
+      "height": 220,
+      "pivot_pixels": [
+        113,
+        212
+      ],
+      "source_cell": [
+        0,
+        0,
+        273,
+        283
+      ],
+      "source_trim": [
+        30,
+        55,
+        240,
+        259
+      ],
+      "sha256": "76841df59b6d74e4bf5b9619afc974d705bf52ba466d3e394886726b36159f6b",
+      "atlas_rect": [
+        23,
+        24,
+        226,
+        220
+      ]
+    },
+    {
+      "id": 2,
+      "name": "alchemy_cabinet",
+      "file": "sprites/02_alchemy_cabinet.png",
+      "width": 177,
+      "height": 269,
+      "pivot_pixels": [
+        88,
+        261
+      ],
+      "source_cell": [
+        273,
+        0,
+        510,
+        283
+      ],
+      "source_trim": [
+        34,
+        19,
+        195,
+        272
+      ],
+      "sha256": "f8f2dcf14b11549ce388cd8a709e5159f7c6a3d15225ab9332e5e183c4743f97",
+      "atlas_rect": [
+        319,
+        0,
+        177,
+        269
+      ]
+    },
+    {
+      "id": 3,
+      "name": "spell_lectern",
+      "file": "sprites/03_spell_lectern.png",
+      "width": 193,
+      "height": 229,
+      "pivot_pixels": [
+        96,
+        221
+      ],
+      "source_cell": [
+        510,
+        0,
+        769,
+        292
+      ],
+      "source_trim": [
+        43,
+        58,
+        220,
+        271
+      ],
+      "sha256": "7d0119ecedf1a12284d503e207e8d64f76dcf3bc3c8baa997182e6c08ae03b2a",
+      "atlas_rect": [
+        583,
+        20,
+        193,
+        229
+      ]
+    },
+    {
+      "id": 4,
+      "name": "brass_telescope",
+      "file": "sprites/04_brass_telescope.png",
+      "width": 190,
+      "height": 234,
+      "pivot_pixels": [
+        95,
+        226
+      ],
+      "source_cell": [
+        769,
+        0,
+        1024,
+        281
+      ],
+      "source_trim": [
+        40,
+        47,
+        214,
+        265
+      ],
+      "sha256": "7a69e713c8e8f4ef1f49122f87f53dc658350e4357e638132056281bc62e0f7a",
+      "atlas_rect": [
+        857,
+        17,
+        190,
+        234
+      ]
+    },
+    {
+      "id": 5,
+      "name": "glass_retort",
+      "file": "sprites/05_glass_retort.png",
+      "width": 204,
+      "height": 216,
+      "pivot_pixels": [
+        102,
+        208
+      ],
+      "source_cell": [
+        0,
+        283,
+        267,
+        534
+      ],
+      "source_trim": [
+        43,
+        23,
+        231,
+        223
+      ],
+      "sha256": "b2399abcdf14d041fa58972880de85fb9301e6129a289a075f491ca4966f1394",
+      "atlas_rect": [
+        34,
+        295,
+        204,
+        216
+      ]
+    },
+    {
+      "id": 6,
+      "name": "copper_still",
+      "file": "sprites/06_copper_still.png",
+      "width": 200,
+      "height": 231,
+      "pivot_pixels": [
+        100,
+        223
+      ],
+      "source_cell": [
+        267,
+        283,
+        523,
+        525
+      ],
+      "source_trim": [
+        36,
+        11,
+        220,
+        226
+      ],
+      "sha256": "1211ad6127416d50886c25b22b2dc05bd07bcb4a1e78505b768bfb7e29ca8aea",
+      "atlas_rect": [
+        308,
+        288,
+        200,
+        231
+      ]
+    },
+    {
+      "id": 7,
+      "name": "crystal_cluster",
+      "file": "sprites/07_crystal_cluster.png",
+      "width": 179,
+      "height": 207,
+      "pivot_pixels": [
+        89,
+        199
+      ],
+      "source_cell": [
+        523,
+        292,
+        767,
+        521
+      ],
+      "source_trim": [
+        37,
+        20,
+        200,
+        211
+      ],
+      "sha256": "f50bd0ae234b58d43c2738f23aef2c3fe94330f9358374c833fdd46f13dc54b2",
+      "atlas_rect": [
+        590,
+        300,
+        179,
+        207
+      ]
+    },
+    {
+      "id": 8,
+      "name": "potion_bottle_cluster",
+      "file": "sprites/08_potion_bottle_cluster.png",
+      "width": 193,
+      "height": 230,
+      "pivot_pixels": [
+        96,
+        222
+      ],
+      "source_cell": [
+        767,
+        281,
+        1024,
+        521
+      ],
+      "source_trim": [
+        42,
+        16,
+        219,
+        230
+      ],
+      "sha256": "6adfa1ed9d9e00ee230c76c95f517e7def8a234d6bbfe895f1fead65c652b3ce",
+      "atlas_rect": [
+        855,
+        288,
+        193,
+        230
+      ]
+    },
+    {
+      "id": 9,
+      "name": "reagent_jar_cluster",
+      "file": "sprites/09_reagent_jar_cluster.png",
+      "width": 200,
+      "height": 196,
+      "pivot_pixels": [
+        100,
+        188
+      ],
+      "source_cell": [
+        0,
+        534,
+        266,
+        753
+      ],
+      "source_trim": [
+        47,
+        28,
+        231,
+        208
+      ],
+      "sha256": "4809acd6f26ce89df0674bc8c8d10ac70989700df30f56c1de748de398194ddf",
+      "atlas_rect": [
+        36,
+        574,
+        200,
+        196
+      ]
+    },
+    {
+      "id": 10,
+      "name": "mortar_and_pestle",
+      "file": "sprites/10_mortar_and_pestle.png",
+      "width": 189,
+      "height": 224,
+      "pivot_pixels": [
+        94,
+        216
+      ],
+      "source_cell": [
+        266,
+        525,
+        502,
+        777
+      ],
+      "source_trim": [
+        36,
+        17,
+        209,
+        225
+      ],
+      "sha256": "a3a34efa321455e1bebe85f2fbbe899c31dc8a9db2e292a7bf27e1b13cacb38b",
+      "atlas_rect": [
+        313,
+        560,
+        189,
+        224
+      ]
+    },
+    {
+      "id": 11,
+      "name": "astronomical_globe",
+      "file": "sprites/11_astronomical_globe.png",
+      "width": 226,
+      "height": 235,
+      "pivot_pixels": [
+        113,
+        227
+      ],
+      "source_cell": [
+        502,
+        521,
+        788,
+        773
+      ],
+      "source_trim": [
+        30,
+        19,
+        240,
+        238
+      ],
+      "sha256": "948ee705f40c66fcb96a3e91121211b7aff7c4044bbacd2f48c8586aa73d89e0",
+      "atlas_rect": [
+        567,
+        555,
+        226,
+        235
+      ]
+    },
+    {
+      "id": 12,
+      "name": "brass_hourglass",
+      "file": "sprites/12_brass_hourglass.png",
+      "width": 137,
+      "height": 230,
+      "pivot_pixels": [
+        68,
+        222
+      ],
+      "source_cell": [
+        788,
+        521,
+        1024,
+        757
+      ],
+      "source_trim": [
+        46,
+        11,
+        167,
+        225
+      ],
+      "sha256": "b185b1825b5a8bce1e441c2d11303fbaed6215510c7d5b6101e7ca25bc976d72",
+      "atlas_rect": [
+        883,
+        557,
+        137,
+        230
+      ]
+    },
+    {
+      "id": 13,
+      "name": "enchanted_lantern",
+      "file": "sprites/13_enchanted_lantern.png",
+      "width": 132,
+      "height": 244,
+      "pivot_pixels": [
+        66,
+        236
+      ],
+      "source_cell": [
+        0,
+        753,
+        217,
+        1002
+      ],
+      "source_trim": [
+        64,
+        11,
+        180,
+        239
+      ],
+      "sha256": "25aa628d7ef90afb4b7b2709e3008294f2d358675c5ca476ac5c1ede270bf27c",
+      "atlas_rect": [
+        70,
+        819,
+        132,
+        244
+      ]
+    },
+    {
+      "id": 14,
+      "name": "open_grimoire",
+      "file": "sprites/14_open_grimoire.png",
+      "width": 272,
+      "height": 201,
+      "pivot_pixels": [
+        136,
+        193
+      ],
+      "source_cell": [
+        217,
+        777,
+        528,
+        1012
+      ],
+      "source_trim": [
+        38,
+        28,
+        294,
+        213
+      ],
+      "sha256": "f2f315388ae0541e0349ac9a7b793d9c4d8c4809a5446d4dd0bafd49ea39c6f6",
+      "atlas_rect": [
+        272,
+        841,
+        272,
+        201
+      ]
+    },
+    {
+      "id": 15,
+      "name": "scroll_rack",
+      "file": "sprites/15_scroll_rack.png",
+      "width": 211,
+      "height": 217,
+      "pivot_pixels": [
+        105,
+        209
+      ],
+      "source_cell": [
+        528,
+        773,
+        774,
+        1013
+      ],
+      "source_trim": [
+        17,
+        13,
+        212,
+        214
+      ],
+      "sha256": "6098c27a354c59f081c44f5a71ef2fab1d458e3704bf01fe72be89d4fc680621",
+      "atlas_rect": [
+        574,
+        833,
+        211,
+        217
+      ]
+    },
+    {
+      "id": 16,
+      "name": "rune_stone",
+      "file": "sprites/16_rune_stone.png",
+      "width": 189,
+      "height": 248,
+      "pivot_pixels": [
+        94,
+        240
+      ],
+      "source_cell": [
+        774,
+        757,
+        1024,
+        1009
+      ],
+      "source_trim": [
+        34,
+        11,
+        207,
+        243
+      ],
+      "sha256": "5be2c6b2aac40e6254c9f58b11e99d58a47fd7ccbbc3cefffa2eebf3301956fa",
+      "atlas_rect": [
+        857,
+        817,
+        189,
+        248
+      ]
+    },
+    {
+      "id": 17,
+      "name": "floating_crystal_held_within_metal_stand",
+      "file": "sprites/17_floating_crystal_held_within_metal_stand.png",
+      "width": 165,
+      "height": 243,
+      "pivot_pixels": [
+        82,
+        235
+      ],
+      "source_cell": [
+        0,
+        1002,
+        239,
+        1261
+      ],
+      "source_trim": [
+        55,
+        10,
+        204,
+        237
+      ],
+      "sha256": "68005f6404587f49d7f4dd96c4aa8912e038caeb5b97ad00e780bfae9428da5c",
+      "atlas_rect": [
+        53,
+        1089,
+        165,
+        243
+      ]
+    },
+    {
+      "id": 18,
+      "name": "mushroom_planter",
+      "file": "sprites/18_mushroom_planter.png",
+      "width": 232,
+      "height": 219,
+      "pivot_pixels": [
+        116,
+        211
+      ],
+      "source_cell": [
+        239,
+        1012,
+        512,
+        1248
+      ],
+      "source_trim": [
+        36,
+        22,
+        252,
+        225
+      ],
+      "sha256": "70784bc5ebd62debdf0c176951e5666cd685dfcf6445d077884f1e733ea0a8cf",
+      "atlas_rect": [
+        292,
+        1101,
+        232,
+        219
+      ]
+    },
+    {
+      "id": 19,
+      "name": "herb_bundle_on_rack",
+      "file": "sprites/19_herb_bundle_on_rack.png",
+      "width": 232,
+      "height": 215,
+      "pivot_pixels": [
+        116,
+        207
+      ],
+      "source_cell": [
+        512,
+        1013,
+        790,
+        1269
+      ],
+      "source_trim": [
+        22,
+        27,
+        238,
+        226
+      ],
+      "sha256": "b5822691118de85f8a5b1e64ad846d594c77c014dd2cdbfdcd9174cefac25426",
+      "atlas_rect": [
+        564,
+        1103,
+        232,
+        215
+      ]
+    },
+    {
+      "id": 20,
+      "name": "specimen_jar",
+      "file": "sprites/20_specimen_jar.png",
+      "width": 145,
+      "height": 232,
+      "pivot_pixels": [
+        72,
+        224
+      ],
+      "source_cell": [
+        790,
+        1009,
+        1024,
+        1255
+      ],
+      "source_trim": [
+        41,
+        9,
+        170,
+        225
+      ],
+      "sha256": "f999a31d3a459ce15ec2fa1bec71d5a6f6b79c93ed3f5c4ba53a1a7bc856ffb9",
+      "atlas_rect": [
+        879,
+        1094,
+        145,
+        232
+      ]
+    },
+    {
+      "id": 21,
+      "name": "empty_cauldron",
+      "file": "sprites/21_empty_cauldron.png",
+      "width": 220,
+      "height": 220,
+      "pivot_pixels": [
+        110,
+        212
+      ],
+      "source_cell": [
+        0,
+        1261,
+        254,
+        1536
+      ],
+      "source_trim": [
+        32,
+        22,
+        236,
+        226
+      ],
+      "sha256": "6c31fd395f401436c15b122bccc3c6c0d2df04d3c2a74ff136d4ccdbbfe0e050",
+      "atlas_rect": [
+        26,
+        1369,
+        220,
+        220
+      ]
+    },
+    {
+      "id": 22,
+      "name": "ink_and_quill_tray",
+      "file": "sprites/22_ink_and_quill_tray.png",
+      "width": 240,
+      "height": 237,
+      "pivot_pixels": [
+        120,
+        229
+      ],
+      "source_cell": [
+        254,
+        1248,
+        513,
+        1536
+      ],
+      "source_trim": [
+        19,
+        11,
+        243,
+        232
+      ],
+      "sha256": "1f7c467d45dfcbcd25090e0fa86f45e53ad468fc0aca490ea26c6407e96c97d9",
+      "atlas_rect": [
+        288,
+        1361,
+        240,
+        237
+      ]
+    },
+    {
+      "id": 23,
+      "name": "ritual_bowl",
+      "file": "sprites/23_ritual_bowl.png",
+      "width": 229,
+      "height": 196,
+      "pivot_pixels": [
+        114,
+        188
+      ],
+      "source_cell": [
+        513,
+        1269,
+        779,
+        1536
+      ],
+      "source_trim": [
+        17,
+        29,
+        230,
+        209
+      ],
+      "sha256": "fe507e7ad14e0c2fb2a5f24f8d87903cd08b6f62a73fff97efb041737c38c464",
+      "atlas_rect": [
+        565,
+        1381,
+        229,
+        196
+      ]
+    },
+    {
+      "id": 24,
+      "name": "wizard_stool",
+      "file": "sprites/24_wizard_stool.png",
+      "width": 174,
+      "height": 217,
+      "pivot_pixels": [
+        87,
+        209
+      ],
+      "source_cell": [
+        779,
+        1255,
+        1024,
+        1536
+      ],
+      "source_trim": [
+        37,
+        22,
+        195,
+        223
+      ],
+      "sha256": "0592dccc59a279c33df31d7fe77cd44d789cc50e5e325df072a8561dbcc641b1",
+      "atlas_rect": [
+        865,
+        1371,
+        174,
+        217
+      ]
+    }
+  ]
+}

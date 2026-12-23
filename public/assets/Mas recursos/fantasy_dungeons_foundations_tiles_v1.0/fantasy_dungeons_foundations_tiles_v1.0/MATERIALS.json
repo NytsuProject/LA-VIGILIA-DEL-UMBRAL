@@ -1,0 +1,30 @@
+{
+  "source_grid": [
+    3,
+    3
+  ],
+  "row_major_materials": [
+    "dark oak planks",
+    "dungeon stone slabs",
+    "engraved stone floor tiles",
+    "rough gray stone masonry",
+    "muted emerald ornamental wall tiles",
+    "dark oak vertical paneling",
+    "mossy grass",
+    "cave earth",
+    "aged cobblestone paving"
+  ],
+  "floor_source_indices": [
+    0,
+    1,
+    2,
+    6,
+    7,
+    8
+  ],
+  "wall_source_indices": [
+    3,
+    4,
+    5
+  ]
+}

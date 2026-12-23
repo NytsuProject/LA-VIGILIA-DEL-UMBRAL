@@ -1,0 +1,737 @@
+{
+  "pack": "Ancient Crypt",
+  "version": "1.0",
+  "asset_type": "static 2D raster props (pixel-art style)",
+  "count": 24,
+  "atlas_size": [
+    1140,
+    1680
+  ],
+  "coordinate_note": "atlas_rect is [x, y, width, height] in pixels, top-left origin. pivot_pixels is local to each sprite.",
+  "pivot_note": "Suggested bottom-center anchor (width/2, height-8), not a measured ground contact point; wall decor, rugs and items placed on tables need adjustment.",
+  "license": "CC0-1.0",
+  "ai_generated": true,
+  "credit": "Designed by PtDesigns, Packaged with AI tools",
+  "assets": [
+    {
+      "id": 1,
+      "name": "stone_sarcophagus",
+      "file": "sprites/01_stone_sarcophagus.png",
+      "width": 251,
+      "height": 225,
+      "pivot_pixels": [
+        125,
+        217
+      ],
+      "source_cell": [
+        0,
+        0,
+        289,
+        283
+      ],
+      "source_trim": [
+        38,
+        65,
+        273,
+        274
+      ],
+      "sha256": "fd0c903c3925258afd64e9f9b5487dde2242caca09d7b21cfe632dc829ffc49d",
+      "atlas_rect": [
+        17,
+        27,
+        251,
+        225
+      ]
+    },
+    {
+      "id": 2,
+      "name": "carved_stone_altar",
+      "file": "sprites/02_carved_stone_altar.png",
+      "width": 237,
+      "height": 244,
+      "pivot_pixels": [
+        118,
+        236
+      ],
+      "source_cell": [
+        289,
+        0,
+        555,
+        280
+      ],
+      "source_trim": [
+        17,
+        42,
+        238,
+        270
+      ],
+      "sha256": "2e6329583159a49528325f422519155778f534232c2082c39485bae2e034d1c6",
+      "atlas_rect": [
+        309,
+        18,
+        237,
+        244
+      ]
+    },
+    {
+      "id": 3,
+      "name": "mourning_statue",
+      "file": "sprites/03_mourning_statue.png",
+      "width": 180,
+      "height": 261,
+      "pivot_pixels": [
+        90,
+        253
+      ],
+      "source_cell": [
+        555,
+        0,
+        784,
+        290
+      ],
+      "source_trim": [
+        29,
+        28,
+        193,
+        273
+      ],
+      "sha256": "d887b8f103b4b9971ddc2b448824faee9222ea183fad3b0492fce77354ddea0f",
+      "atlas_rect": [
+        622,
+        9,
+        180,
+        261
+      ]
+    },
+    {
+      "id": 4,
+      "name": "broken_stone_column",
+      "file": "sprites/04_broken_stone_column.png",
+      "width": 171,
+      "height": 239,
+      "pivot_pixels": [
+        85,
+        231
+      ],
+      "source_cell": [
+        784,
+        0,
+        1024,
+        298
+      ],
+      "source_trim": [
+        36,
+        48,
+        191,
+        271
+      ],
+      "sha256": "8b23b51853a6671c5400c68c283443233e3fb46cf38c03bfbf59f56b3a1f033b",
+      "atlas_rect": [
+        912,
+        20,
+        171,
+        239
+      ]
+    },
+    {
+      "id": 5,
+      "name": "funerary_urn",
+      "file": "sprites/05_funerary_urn.png",
+      "width": 150,
+      "height": 247,
+      "pivot_pixels": [
+        75,
+        239
+      ],
+      "source_cell": [
+        0,
+        283,
+        230,
+        541
+      ],
+      "source_trim": [
+        59,
+        8,
+        193,
+        239
+      ],
+      "sha256": "98fc4eeeae1674b4efc82fa5fb5327d0382f14e1f8a5d2c2cf8cb53278371605",
+      "atlas_rect": [
+        67,
+        296,
+        150,
+        247
+      ]
+    },
+    {
+      "id": 6,
+      "name": "sealed_reliquary",
+      "file": "sprites/06_sealed_reliquary.png",
+      "width": 222,
+      "height": 253,
+      "pivot_pixels": [
+        111,
+        245
+      ],
+      "source_cell": [
+        230,
+        280,
+        508,
+        571
+      ],
+      "source_trim": [
+        36,
+        11,
+        242,
+        248
+      ],
+      "sha256": "faa4b5b1096fb3a8a318f16235f96268b3d3894ee5250f8a01f2d009c5baf202",
+      "atlas_rect": [
+        316,
+        293,
+        222,
+        253
+      ]
+    },
+    {
+      "id": 7,
+      "name": "bronze_brazier",
+      "file": "sprites/07_bronze_brazier.png",
+      "width": 183,
+      "height": 246,
+      "pivot_pixels": [
+        91,
+        238
+      ],
+      "source_cell": [
+        508,
+        290,
+        738,
+        539
+      ],
+      "source_trim": [
+        37,
+        7,
+        204,
+        237
+      ],
+      "sha256": "75f22afa2159073c62d9769a52a31a481f6ab667a58096dfdaabe5a0f1f3a439",
+      "atlas_rect": [
+        621,
+        297,
+        183,
+        246
+      ]
+    },
+    {
+      "id": 8,
+      "name": "stone_offering_table",
+      "file": "sprites/08_stone_offering_table.png",
+      "width": 241,
+      "height": 209,
+      "pivot_pixels": [
+        120,
+        201
+      ],
+      "source_cell": [
+        738,
+        298,
+        1024,
+        536
+      ],
+      "source_trim": [
+        27,
+        28,
+        252,
+        221
+      ],
+      "sha256": "cb055ff78942c8df0fac34b4641b07a6dc0a956d8c4a5d7c0b5451230ddf7a8c",
+      "atlas_rect": [
+        877,
+        315,
+        241,
+        209
+      ]
+    },
+    {
+      "id": 9,
+      "name": "old_candle_cluster",
+      "file": "sprites/09_old_candle_cluster.png",
+      "width": 177,
+      "height": 228,
+      "pivot_pixels": [
+        88,
+        220
+      ],
+      "source_cell": [
+        0,
+        541,
+        229,
+        779
+      ],
+      "source_trim": [
+        39,
+        13,
+        200,
+        225
+      ],
+      "sha256": "1dfd4eee1eeb89c129be78a3c631e8eec18c7680e39643b68b4c2bcf3ced04e0",
+      "atlas_rect": [
+        54,
+        586,
+        177,
+        228
+      ]
+    },
+    {
+      "id": 10,
+      "name": "bone_pile",
+      "file": "sprites/10_bone_pile.png",
+      "width": 255,
+      "height": 170,
+      "pivot_pixels": [
+        127,
+        162
+      ],
+      "source_cell": [
+        229,
+        571,
+        535,
+        792
+      ],
+      "source_trim": [
+        29,
+        44,
+        268,
+        198
+      ],
+      "sha256": "a2be4eefa7c8cde5e81582ee939d05579d9b9d02855feafb8d2e60733d0a5b66",
+      "atlas_rect": [
+        300,
+        615,
+        255,
+        170
+      ]
+    },
+    {
+      "id": 11,
+      "name": "skull_on_pedestal",
+      "file": "sprites/11_skull_on_pedestal.png",
+      "width": 141,
+      "height": 240,
+      "pivot_pixels": [
+        70,
+        232
+      ],
+      "source_cell": [
+        535,
+        539,
+        752,
+        791
+      ],
+      "source_trim": [
+        39,
+        12,
+        164,
+        236
+      ],
+      "sha256": "209b0e7de38c2c39fd5d6ad447328b807f0852cd09932991c2f6f7b86911e56d",
+      "atlas_rect": [
+        642,
+        580,
+        141,
+        240
+      ]
+    },
+    {
+      "id": 12,
+      "name": "cracked_memorial_plaque",
+      "file": "sprites/12_cracked_memorial_plaque.png",
+      "width": 184,
+      "height": 235,
+      "pivot_pixels": [
+        92,
+        227
+      ],
+      "source_cell": [
+        752,
+        536,
+        1024,
+        777
+      ],
+      "source_trim": [
+        54,
+        17,
+        222,
+        236
+      ],
+      "sha256": "c6130f0996d6f830b0a9f4448f7d23a7e555027c7ec1afa08b1edd23f94a1754",
+      "atlas_rect": [
+        905,
+        582,
+        184,
+        235
+      ]
+    },
+    {
+      "id": 13,
+      "name": "ceremonial_shield",
+      "file": "sprites/13_ceremonial_shield.png",
+      "width": 171,
+      "height": 237,
+      "pivot_pixels": [
+        85,
+        229
+      ],
+      "source_cell": [
+        0,
+        779,
+        228,
+        1026
+      ],
+      "source_trim": [
+        50,
+        13,
+        205,
+        234
+      ],
+      "sha256": "c54a830469f93e4d3f827f43c16932576dec5b418163b1b507e1986b6bb20f44",
+      "atlas_rect": [
+        57,
+        861,
+        171,
+        237
+      ]
+    },
+    {
+      "id": 14,
+      "name": "ancient_sword_on_stand",
+      "file": "sprites/14_ancient_sword_on_stand.png",
+      "width": 285,
+      "height": 209,
+      "pivot_pixels": [
+        142,
+        201
+      ],
+      "source_cell": [
+        228,
+        792,
+        539,
+        1024
+      ],
+      "source_trim": [
+        22,
+        23,
+        291,
+        216
+      ],
+      "sha256": "d80b9f5b4378d3f457af2a1c773036ea887751bdee428f465d916e260cc6cfd5",
+      "atlas_rect": [
+        285,
+        875,
+        285,
+        209
+      ]
+    },
+    {
+      "id": 15,
+      "name": "stone_basin",
+      "file": "sprites/15_stone_basin.png",
+      "width": 203,
+      "height": 231,
+      "pivot_pixels": [
+        101,
+        223
+      ],
+      "source_cell": [
+        539,
+        791,
+        793,
+        1042
+      ],
+      "source_trim": [
+        21,
+        16,
+        208,
+        231
+      ],
+      "sha256": "d9d17cf6a0b547c6af98e76fb2169eccfc2305bc93e5914a9e5fb7df8a4c48ac",
+      "atlas_rect": [
+        611,
+        864,
+        203,
+        231
+      ]
+    },
+    {
+      "id": 16,
+      "name": "incense_burner",
+      "file": "sprites/16_incense_burner.png",
+      "width": 138,
+      "height": 253,
+      "pivot_pixels": [
+        69,
+        245
+      ],
+      "source_cell": [
+        793,
+        777,
+        1024,
+        1043
+      ],
+      "source_trim": [
+        48,
+        6,
+        170,
+        243
+      ],
+      "sha256": "8978c35c1cf71fccdc38c1423d0e9d4f73cf63281143ec1445316aa7fbb6047e",
+      "atlas_rect": [
+        928,
+        853,
+        138,
+        253
+      ]
+    },
+    {
+      "id": 17,
+      "name": "ritual_goblet",
+      "file": "sprites/17_ritual_goblet.png",
+      "width": 139,
+      "height": 211,
+      "pivot_pixels": [
+        69,
+        203
+      ],
+      "source_cell": [
+        0,
+        1026,
+        222,
+        1253
+      ],
+      "source_trim": [
+        63,
+        13,
+        186,
+        208
+      ],
+      "sha256": "55d8c1437c6d297c05a117bd0ba58d01fe675c47529626151652eb245910b39f",
+      "atlas_rect": [
+        73,
+        1154,
+        139,
+        211
+      ]
+    },
+    {
+      "id": 18,
+      "name": "closed_stone_chest",
+      "file": "sprites/18_closed_stone_chest.png",
+      "width": 244,
+      "height": 200,
+      "pivot_pixels": [
+        122,
+        192
+      ],
+      "source_cell": [
+        222,
+        1024,
+        502,
+        1232
+      ],
+      "source_trim": [
+        37,
+        17,
+        265,
+        201
+      ],
+      "sha256": "bd694586a29dac61cfff12450e760b6215912564dba857b8de59a906a495a5d6",
+      "atlas_rect": [
+        305,
+        1160,
+        244,
+        200
+      ]
+    },
+    {
+      "id": 19,
+      "name": "rolled_burial_cloth",
+      "file": "sprites/19_rolled_burial_cloth.png",
+      "width": 244,
+      "height": 165,
+      "pivot_pixels": [
+        122,
+        157
+      ],
+      "source_cell": [
+        502,
+        1042,
+        759,
+        1229
+      ],
+      "source_trim": [
+        15,
+        22,
+        243,
+        171
+      ],
+      "sha256": "eb14dc2150c43f67537d1e4d21cf2e4a0a7776b911d9a2ec22844e1ee179d3cd",
+      "atlas_rect": [
+        590,
+        1177,
+        244,
+        165
+      ]
+    },
+    {
+      "id": 20,
+      "name": "stone_bench",
+      "file": "sprites/20_stone_bench.png",
+      "width": 239,
+      "height": 173,
+      "pivot_pixels": [
+        119,
+        165
+      ],
+      "source_cell": [
+        759,
+        1043,
+        1024,
+        1231
+      ],
+      "source_trim": [
+        16,
+        24,
+        239,
+        181
+      ],
+      "sha256": "89ac798fa3785a64dd0671339c6cbc7e066288f897d6d15395dd3b31d790c4b4",
+      "atlas_rect": [
+        878,
+        1173,
+        239,
+        173
+      ]
+    },
+    {
+      "id": 21,
+      "name": "wilted_wreath",
+      "file": "sprites/21_wilted_wreath.png",
+      "width": 216,
+      "height": 245,
+      "pivot_pixels": [
+        108,
+        237
+      ],
+      "source_cell": [
+        0,
+        1253,
+        273,
+        1536
+      ],
+      "source_trim": [
+        42,
+        18,
+        242,
+        247
+      ],
+      "sha256": "0d0787f4adcac5537804e229c9adffa3c8a16e562860ae1c13ad84b70ff0c7cf",
+      "atlas_rect": [
+        34,
+        1417,
+        216,
+        245
+      ]
+    },
+    {
+      "id": 22,
+      "name": "carved_obelisk",
+      "file": "sprites/22_carved_obelisk.png",
+      "width": 156,
+      "height": 280,
+      "pivot_pixels": [
+        78,
+        272
+      ],
+      "source_cell": [
+        273,
+        1232,
+        496,
+        1536
+      ],
+      "source_trim": [
+        31,
+        8,
+        171,
+        272
+      ],
+      "sha256": "5ca3fae81914cb844030ca6471ab468d4c1f5ecc94d9ca2f49e98bb8bd2d1fd2",
+      "atlas_rect": [
+        349,
+        1400,
+        156,
+        280
+      ]
+    },
+    {
+      "id": 23,
+      "name": "stone_lantern",
+      "file": "sprites/23_stone_lantern.png",
+      "width": 161,
+      "height": 271,
+      "pivot_pixels": [
+        80,
+        263
+      ],
+      "source_cell": [
+        496,
+        1229,
+        735,
+        1536
+      ],
+      "source_trim": [
+        54,
+        16,
+        199,
+        271
+      ],
+      "sha256": "34ce828067349dc0abf0079d3ba7cf110d8f299fcb96d9c6467de08bbb0578d9",
+      "atlas_rect": [
+        632,
+        1404,
+        161,
+        271
+      ]
+    },
+    {
+      "id": 24,
+      "name": "ancient_bell_on_stand",
+      "file": "sprites/24_ancient_bell_on_stand.png",
+      "width": 231,
+      "height": 279,
+      "pivot_pixels": [
+        115,
+        271
+      ],
+      "source_cell": [
+        735,
+        1231,
+        1024,
+        1536
+      ],
+      "source_trim": [
+        41,
+        8,
+        256,
+        271
+      ],
+      "sha256": "175b241d8f8663fc989b7b31f2de5905cf84791b2b13dfd771d559dfd7a86d3f",
+      "atlas_rect": [
+        882,
+        1400,
+        231,
+        279
+      ]
+    }
+  ]
+}
