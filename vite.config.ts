@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [
     assetIndexPlugin('public/assets', {
       // Hojas originales: el juego usa los atlas de `sprites/` (npm run sprites).
-      sources: ['Personaje', 'Personaje_2', 'Escenario_2'],
+      sources: ['Personaje', 'Personaje_2', 'Escenario_2', 'Mas recursos'],
       explicit: ['sprites'],
     }),
   ],

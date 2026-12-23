@@ -103,7 +103,7 @@ La simulación avanza en pasos fijos de 5 ms, así que las ventanas en ms no dep
 
 ## Arte de personajes
 
-Las hojas originales (`public/assets/Personaje`, `Personaje_2` y `Escenario_2`) no se cargan en el navegador ni van en el build. `npm run sprites` recorta los fotogramas que se usan y los empaqueta en `public/assets/sprites/`. Las listas de animaciones de `src/animation/spec.ts` y `scripts/pack-sprites.mjs` deben coincidir (lo comprueba `tests/unit/sprites.test.ts`).
+El arte fuente (`public/assets/Personaje`, `Personaje_2`, `Escenario_2` y `Mas recursos`) no se carga en el navegador ni va en el build. `npm run sprites` recorta los fotogramas que se usan y los empaqueta en `public/assets/sprites/`. Las listas de animaciones de `src/animation/spec.ts` y `scripts/pack-sprites.mjs` deben coincidir (lo comprueba `tests/unit/sprites.test.ts`).
 
 | Quién | Hojas | Notas |
 |---|---|---|
