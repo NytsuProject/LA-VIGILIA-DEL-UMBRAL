@@ -1,5 +1,6 @@
 import playerJson from './balance/player.json';
 import chalkWardenJson from './enemies/chalkWarden.json';
+import elderJson from './enemies/elder.json';
 import guardJson from './enemies/guard.json';
 import { ENEMY_RANKS, HABIT_IDS, PHASE_IDS, type EnemyData, type PlayerData } from './types';
 
@@ -36,6 +37,10 @@ export function deriveGuard(base: EnemyData, guard: GuardJson): EnemyData {
 
 const guardShape: Widen<GuardJson> = guardJson;
 export const GUARD_DATA = deriveGuard(CHALK_WARDEN_DATA, guardShape as GuardJson);
+
+/** El Guardián Mayor (élite del campanario): la misma derivación con sus propios patrones. */
+const elderShape: Widen<GuardJson> = elderJson;
+export const ELDER_DATA = deriveGuard(CHALK_WARDEN_DATA, elderShape as GuardJson);
 
 /** Validación de cordura en runtime/tests: atrapa errores al editar el balance a mano. */
 export function validateBalance(player: PlayerData, enemy: EnemyData): string[] {
@@ -96,6 +101,9 @@ export function validateBalance(player: PlayerData, enemy: EnemyData): string[] 
   for (const [id, ms] of Object.entries(player.feel.hitstopMs)) nonNegative(ms, `feel.hitstopMs.${id}`);
 
   positive(player.aim.deadZonePx, 'player.aim.deadZonePx');
+  positive(player.tanido.eliteTemple, 'player.tanido.eliteTemple');
+  positive(player.relics.healthBonus, 'player.relics.healthBonus');
+  positive(player.relics.staminaBonus, 'player.relics.staminaBonus');
 
   errors.push(...validateEnemy(enemy));
   return errors;

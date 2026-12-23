@@ -27,8 +27,10 @@ export function openArena(): ArenaModel {
     bossRoom: null,
     gate: null,
     bossEntry: null,
-    chest: null,
-    scenery: [],
+    relics: [],
+    plaques: [],
+    remains: [],
+    shortcuts: [],
   };
 }
 

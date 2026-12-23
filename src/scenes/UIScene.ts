@@ -5,15 +5,26 @@ import { getServices, type Services } from '../app/services';
 import type { CombatSession, SessionCommand } from '../app/session';
 import { PLAYER_DATA } from '../data';
 import type { SimEvent } from '../sim/events';
+import { AreaBanner } from '../ui/AreaBanner';
 import { HUD } from '../ui/HUD';
 import { InteractionPrompt } from '../ui/InteractionPrompt';
 import { MenuList } from '../ui/MenuList';
 import { PauseMenu } from '../ui/PauseMenu';
+import { PlaquePanel } from '../ui/PlaquePanel';
 import { BossHUD } from '../ui/BossHUD';
 import { uiText, UI_COLORS } from '../ui/theme';
+import { worldToGrid } from '../world/IsometricCoordinates';
+import { contains } from '../world/rooms';
+import type { RewardId } from '../world/TilemapLoader';
 
 const DEATH_DELAY_MS = 1100;
 const VICTORY_DELAY_MS = 900;
+
+const RELICS: Readonly<Record<RewardId, { name: string; gain: (amount: number) => string }>> = {
+  vial: { name: 'Ampolla de ceniza', gain: (amount) => `+${amount} carga de Vial` },
+  health: { name: 'Sello del campanario', gain: (amount) => `+${amount} de vida máxima` },
+  stamina: { name: 'Cordón del campanero', gain: (amount) => `+${amount} de Aliento máximo` },
+};
 
 export class UIScene extends Phaser.Scene {
   private services!: Services;
@@ -27,6 +38,10 @@ export class UIScene extends Phaser.Scene {
   private deathSubtitle!: Phaser.GameObjects.Text;
   private victory!: Phaser.GameObjects.Container;
   private outcomeMs = 0;
+  private banner!: AreaBanner;
+  private plaque!: PlaquePanel;
+  /** Último sector anunciado: el rótulo sale al cambiar. */
+  private area = '';
 
   constructor() {
     super('UI');
@@ -41,6 +56,9 @@ export class UIScene extends Phaser.Scene {
     this.hud = new HUD(this, PLAYER_DATA.vial.charges);
     this.boss = new BossHUD(this);
     this.prompt = new InteractionPrompt(this);
+    this.banner = new AreaBanner(this);
+    this.plaque = new PlaquePanel(this);
+    this.area = '';
     this.death = this.createDeathScreen();
     this.victory = this.createVictoryBanner();
     this.pauseMenu = new PauseMenu(this, this.services, {
@@ -66,6 +84,9 @@ export class UIScene extends Phaser.Scene {
     const onPaused = (paused: boolean): void => this.pauseMenu.setVisible(paused);
     const onRestart = (): void => {
       this.outcomeMs = 0;
+      this.area = '';
+      this.banner.hide();
+      this.plaque.hide();
       this.pauseMenu.setVisible(false);
       this.hideOutcome();
     };
@@ -84,7 +105,14 @@ export class UIScene extends Phaser.Scene {
     const { player, warden } = sim;
     this.hud.update(player, delta);
     this.boss.update(warden, paused ? 0 : delta);
-    this.prompt.show(!player.isDead && player.state !== 'Interact' && !paused ? this.interactionHint() : null);
+    const reading = this.plaque.visible;
+    this.prompt.show(!player.isDead && player.state !== 'Interact' && !paused && !reading ? this.interactionHint() : null);
+    this.announceArea();
+    if (!paused) {
+      this.banner.update(delta);
+      this.plaque.update(delta, player.pos);
+    }
+    if (sim.status !== 'fighting') this.plaque.hide();
 
     if (sim.status === 'fighting') {
       this.outcomeMs = 0;
@@ -103,9 +131,30 @@ export class UIScene extends Phaser.Scene {
 
   private interactionHint(): string | null {
     const { sim } = this.session;
-    if (sim.nearChest) return sim.isHunted ? 'No se saquea mientras te acechan' : 'E · Abrir el cofre';
-    if (sim.nearBrazier) return sim.isHunted ? 'El brasero no arde mientras te acechan' : 'E · Descansar en el Brasero del Umbral';
-    return null;
+    const hunted = sim.isHunted;
+    switch (sim.interactable?.kind) {
+      case 'brazier':
+        return hunted ? 'El brasero no arde mientras te acechan' : 'E · Descansar en el Brasero del Umbral';
+      case 'relic':
+        return hunted ? 'No se saquea mientras te acechan' : 'E · Tomar la reliquia';
+      case 'plaque':
+        return hunted ? 'No se lee mientras te acechan' : 'E · Leer la inscripción';
+      case 'lever':
+        return hunted ? 'La tranca no se suelta mientras te acechan' : 'E · Levantar la tranca';
+      case 'barred':
+        return 'Atrancada por el otro lado';
+      default:
+        return null;
+    }
+  }
+
+  private announceArea(): void {
+    const { arena, player } = this.session.sim;
+    const cell = worldToGrid(player.pos);
+    const room = arena.rooms.find((r) => contains(r, cell.x, cell.y));
+    if (!room || !room.title || room.title === this.area) return;
+    this.area = room.title;
+    this.banner.show(room.title);
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -124,6 +173,12 @@ export class UIScene extends Phaser.Scene {
 
   private onSim(events: readonly SimEvent[]): void {
     for (const event of events) {
+      if (event.type === 'relic') this.banner.show(RELICS[event.reward].name, RELICS[event.reward].gain(event.amount));
+      if (event.type === 'shortcut') this.banner.show('Atajo abierto', 'La puerta del claustro queda franca');
+      if (event.type === 'plaque') this.plaque.show(event.title, event.text, this.session.sim.player.pos);
+      if (event.type === 'death' && this.session.sim.enemies.some((e) => e.uid === event.enemy && e.data.rank === 'elite')) {
+        this.banner.show('Guardián Mayor vencido', 'No volverá a levantarse');
+      }
       if (event.type === 'denied') this.hud.deny(event.reason);
       if (event.type === 'exhausted') this.hud.flashStamina();
       if (event.type === 'damage' && event.target === 'player') {
@@ -143,6 +198,8 @@ export class UIScene extends Phaser.Scene {
     this.hud.container.setScale(scale);
     this.boss.container.setScale(scale);
     this.prompt.container.setScale(scale);
+    this.banner.container.setScale(scale);
+    this.plaque.container.setScale(scale);
   }
 
   private hideOutcome(): void {

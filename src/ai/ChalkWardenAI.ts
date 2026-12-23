@@ -59,6 +59,11 @@ const MIN_REPOSITION_MS = 150;
 const RETURN_SPEED_FACTOR = 0.8;
 /** A esta fracción del radio de detección, un guardia que volvía se revuelve. */
 const RETURN_REENGAGE = 0.6;
+/** Un emboscado solo salta si pasas a esta distancia. */
+export const AMBUSH_RANGE = 140;
+/** La ronda se anda despacio y con una pausa en cada punto. */
+const PATROL_SPEED_FACTOR = 0.45;
+const PATROL_PAUSE_MS = 1100;
 
 export class ChalkWardenAI {
   private memory: PlayerMemory | null = null;
@@ -70,6 +75,11 @@ export class ChalkWardenAI {
   /** Tiempo seguido sin ver al jugador (correa de los guardias). */
   private lostMs = 0;
   private post: Vec2 | null = null;
+  /** Punto de la ronda al que va y pausa que le queda. */
+  private leg = 0;
+  private waitMs = 0;
+  /** Ya avisó de que te ha visto (para no repetir el aviso al golpear a un emboscado). */
+  private alerted = false;
 
   constructor(private readonly rng: Rng) {}
 
@@ -81,6 +91,9 @@ export class ChalkWardenAI {
     this.decisionMs = 0;
     this.lostMs = 0;
     this.post = null;
+    this.leg = 0;
+    this.waitMs = 0;
+    this.alerted = false;
   }
 
   snapshot(): AiSnapshot | null {
@@ -95,6 +108,12 @@ export class ChalkWardenAI {
       return ZERO;
     }
     warden.tick(dtMs);
+    // Golpeado mientras acechaba: se acabó el disimulo.
+    if (warden.lurking && !warden.fsm.is('Dormant', 'Alert')) {
+      if (!this.alerted) ctx.emit({ type: 'enemyAlert', at: warden.pos });
+      this.alerted = true;
+      warden.lurking = null;
+    }
 
     const player = ctx.player.position;
     this.observe(warden, dtMs, ctx.player);
@@ -121,20 +140,28 @@ export class ChalkWardenAI {
     }
 
     switch (warden.state) {
-      case 'Dormant':
-        if (ctx.canWake !== false && ctx.player.alive && view.dist <= warden.data.detectionRadius && !view.blocked) {
+      case 'Dormant': {
+        const sight = warden.lurking ? AMBUSH_RANGE : warden.data.detectionRadius;
+        if (ctx.canWake !== false && ctx.player.alive && view.dist <= sight && !view.blocked) {
           this.lostMs = 0;
+          if (warden.patrol.length > 0) warden.home = warden.pos;
           warden.fsm.go('Alert');
           ctx.emit({ type: 'enemyAlert', at: warden.pos });
+          this.alerted = true;
+          return ZERO;
         }
-        return ZERO;
+        return this.patrol(warden, dtMs, ctx);
+      }
 
       case 'Return':
         return this.returnHome(warden, dtMs, ctx, view);
 
       case 'Alert':
         warden.turnTowards(player, dtMs);
-        if (warden.stateTime >= warden.data.alertMs) warden.fsm.go('Approach');
+        if (warden.stateTime >= warden.alertMs) {
+          warden.lurking = null;
+          warden.fsm.go('Approach');
+        }
         return ZERO;
 
       case 'Approach':
@@ -233,6 +260,26 @@ export class ChalkWardenAI {
     }
     const goal = ctx.route?.(pos, home) ?? home;
     const heading = steerTowards(pos, goal, data.radius, ctx.obstacles);
+    warden.turnTowards(add(pos, heading), dtMs);
+    return scale(heading, step);
+  }
+
+  /** La ronda de quien aún no te ha visto: de punto en punto, mirando alrededor en cada uno. */
+  private patrol(warden: ChalkWarden, dtMs: number, ctx: WardenAiContext): Vec2 {
+    const goal = warden.patrol[this.leg % warden.patrol.length];
+    if (!goal) return ZERO;
+    if (this.waitMs > 0) {
+      this.waitMs -= dtMs;
+      return ZERO;
+    }
+    const { data, pos } = warden;
+    const step = (data.moveSpeed * PATROL_SPEED_FACTOR * dtMs) / 1000;
+    if (distance(pos, goal) <= step) {
+      this.leg += 1;
+      this.waitMs = PATROL_PAUSE_MS;
+      return sub(goal, pos);
+    }
+    const heading = steerTowards(pos, ctx.route?.(pos, goal) ?? goal, data.radius, ctx.obstacles);
     warden.turnTowards(add(pos, heading), dtMs);
     return scale(heading, step);
   }

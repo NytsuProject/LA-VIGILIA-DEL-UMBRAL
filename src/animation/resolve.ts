@@ -208,10 +208,18 @@ export function enemyFrame(warden: ChalkWarden): Frame {
     return stride((warden.state === 'Approach' ? RUN_CLIPS : GUARD_CLIPS)[heading], warden.stride);
   };
 
+  /** Emboscados: agazapados o tendidos; al verte se incorporan con la misma secuencia al revés. */
+  const lurk = (rising: number): Frame => {
+    const clip: KnightClip = warden.lurking === 'fallen' ? 'Die' : 'Crouch';
+    return knight(clip, span(rising, 1, SHEETS.knight.clips[clip] - 1, 0));
+  };
+
   switch (warden.state) {
     case 'Dormant':
-      return idle(6);
+      // De ronda camina; en su puesto o quieto, respira.
+      return warden.lurking ? lurk(0) : moving ? march() : idle(6);
     case 'Alert':
+      return warden.lurking ? lurk(t / warden.alertMs) : idle(10);
     case 'Align':
       return idle(10);
     case 'Approach':

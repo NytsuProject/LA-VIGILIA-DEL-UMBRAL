@@ -114,8 +114,10 @@ export function cuesFor(event: SimEvent): readonly Cue[] {
       return event.boss === false ? one('alert') : [{ id: 'alert' }, { id: 'boss_intro', delayMs: BOSS_INTRO_DELAY_MS }];
     case 'gate':
       return event.closed ? one('impact_ground') : [];
-    case 'chest':
+    case 'relic':
       return one('heal');
+    case 'shortcut':
+      return one('impact_ground');
     case 'tanido':
       return one('tanido');
     case 'heal':

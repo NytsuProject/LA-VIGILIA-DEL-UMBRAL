@@ -6,6 +6,7 @@ import type { Hitbox } from '../combat/Hitbox';
 import type { Vec2 } from '../core/math';
 import type { AttackKind, EnemyAttackId, PhaseId, PlayerAttackId } from '../data/types';
 import type { ActorId } from '../combat/Swing';
+import type { RewardId } from '../world/TilemapLoader';
 
 /** Qué enemigo origina (o recibe) el evento. */
 export interface EnemyRef {
@@ -39,8 +40,11 @@ export type SimEvent =
   | ({ type: 'enemyAlert'; at: Vec2 } & EnemyRef)
   /** El portón de la sala del jefe se cierra o se abre. */
   | { type: 'gate'; closed: boolean; at: Vec2 }
-  /** Cofre abierto: +1 carga de Vial de Vigilia. */
-  | { type: 'chest'; at: Vec2 }
+  /** Reliquia recogida: `amount` es lo que sube (cargas, vida o Aliento máximos). */
+  | { type: 'relic'; id: string; reward: RewardId; amount: number; at: Vec2 }
+  | { type: 'plaque'; id: string; title: string; text: string; at: Vec2 }
+  /** Se levanta la tranca: el atajo queda abierto para siempre. */
+  | { type: 'shortcut'; id: string; at: Vec2 }
   | { type: 'tanido'; at: Vec2; radius: number; hit: boolean }
   | { type: 'heal'; amount: number; at: Vec2 }
   | { type: 'rest'; at: Vec2 }

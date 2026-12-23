@@ -1,15 +1,19 @@
-/** Escenario estático: suelo, decoración, muros, props y capa Overhead. */
+/**
+ * Escenario: la sala del jefe (suelo, muros y portón), todos los props del mapa y la capa
+ * Overhead. El resto del nivel lo compone LevelView.
+ */
 import type Phaser from 'phaser';
 import type { Vec2 } from '../core/math';
 import { DEPTH, depthForFeet } from '../world/DepthSorter';
 import { gridToScreen, worldToGrid, worldToScreen } from '../world/IsometricCoordinates';
 import { contains } from '../world/rooms';
 import type { ArenaModel, PlacedObject, TileInstance } from '../world/TilemapLoader';
-import { DungeonView } from './DungeonView';
 import { atriumOf, layoutEscenario, layoutFloor, RUBBLE, type EscenarioLayout } from './escenarioLayout';
+import { FLOOR_BLEED, FloorCanvas, type Origins } from './FloorCanvas';
+import { LevelView } from './LevelView';
 import { buttressKey, CHALK_KEY, DOOR_KEY, INSCRIPTION_KEY, slabKey, wallKey, type EscenarioArt } from './textures/escenarioArt';
 
-export type Origins = ReadonlyMap<string, { originX: number; originY: number }>;
+export type { Origins };
 
 const FLOOR_KEY = 'arena_floor_baked';
 const BRAZIER_KEY = 'prop_atrium_brazier';
@@ -19,16 +23,27 @@ const INSCRIPTION_PROP = 'prop_atrium_monastery_inscription';
 const CHALK_TILE = 'env_atrium_floor_chalk';
 /** Cuánta cal queda encima de la losa en las casillas de suelo «con cal». */
 const CHALK_FLOOR_ALPHA = 0.65;
-/** Junta entre losas (se ve entre ellas y bajo las esquinas redondeadas). */
-const MORTAR = '#15161a';
-/** Margen bajo el suelo para el canto de las losas del borde delantero. */
-const FLOOR_BLEED = 16;
+/** Lo que se vuelve translúcido cuando alguien queda detrás. */
+const HIDDEN_ALPHA = 0.35;
+/** Props del nivel que van tendidos en el suelo o colgados de un muro. */
+const FLAT_PROPS = /^esc_(pool|heap)/;
+const WALL_PROPS = /^esc_banner/;
+const TALL_PROPS = /^esc_(pilaster|column|fallen_bell)/;
+
+interface Occluder {
+  image: Phaser.GameObjects.Image;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
 
 export class ArenaView {
   private readonly brazier: Phaser.GameObjects.Image[] = [];
   private readonly glows: Phaser.GameObjects.Image[] = [];
   private readonly overheads: Phaser.GameObjects.Image[] = [];
-  private readonly dungeon: DungeonView;
+  private readonly occluders: Occluder[] = [];
+  private readonly level: LevelView | null;
   private lit = false;
   private time = 0;
 
@@ -57,15 +72,19 @@ export class ArenaView {
     }
     const bossCell = worldToGrid(arena.enemySpawn);
     const bossRoom = arena.rooms.find((room) => contains(room, bossCell.x, bossCell.y)) ?? null;
-    this.dungeon = new DungeonView(scene, arena, bossRoom);
+    this.level = art ? new LevelView(scene, arena, bossRoom, origins) : null;
   }
 
   setGate(closed: boolean): void {
-    this.dungeon.setGate(closed);
+    this.level?.setGate(closed);
   }
 
-  setChestOpen(open: boolean): void {
-    this.dungeon.setChestOpen(open);
+  setRelicTaken(id: string, taken: boolean): void {
+    this.level?.setRelicTaken(id, taken);
+  }
+
+  setShortcutOpen(id: string, open: boolean): void {
+    this.level?.setShortcutOpen(id, open);
   }
 
   /** Muro "de pie" en su celda: se ordena por el centro de la celda. */
@@ -113,44 +132,25 @@ export class ArenaView {
       );
       image.setAlpha(covered ? 0.45 : 1);
     }
-    this.dungeon.update(dtMs, actorFeet);
+    for (const { image, left, right, top, bottom } of this.occluders) {
+      const covers = actorFeet.some(
+        (feet) => depthForFeet(feet.y) < image.depth && feet.x > left - 14 && feet.x < right + 14 && feet.y > top && feet.y - 70 < bottom,
+      );
+      const target = covers ? HIDDEN_ALPHA : 1;
+      image.alpha += (target - image.alpha) * Math.min(1, dtMs / 90);
+    }
+    this.level?.update(dtMs);
   }
 
   /**
-   * El suelo no cambia: se compone una sola vez en una textura (200 rombos pasan a un quad),
-   * con las losas ilustradas o, si no, el PNG final o placeholder de cada tile.
+   * El suelo de la sala del jefe no cambia: se compone una sola vez en una textura (200 rombos
+   * pasan a un quad), con las losas ilustradas o, si no, el PNG final o placeholder de cada tile.
    */
   private bakeFloor(arena: ArenaModel): void {
     const { art } = this;
-    const left = -arena.height * 64;
-    const width = (arena.width + arena.height) * 64;
-    const height = (arena.width + arena.height) * 32 + (art ? FLOOR_BLEED : 0);
-    const textures = this.scene.textures;
-    if (textures.exists(FLOOR_KEY)) textures.remove(FLOOR_KEY);
-    const floor = textures.createCanvas(FLOOR_KEY, width, height);
-    if (!floor) throw new Error('No se pudo componer la textura del suelo');
-    const draw = (key: string, tile: TileInstance): void => {
-      const source = this.sourceImage(key);
-      const origin = this.origins.get(key) ?? { originX: 0.5, originY: 0 };
-      const pos = gridToScreen({ x: tile.i, y: tile.j });
-      floor.context.globalAlpha = tile.opacity;
-      floor.context.drawImage(
-        source,
-        Math.round(pos.x - left - origin.originX * source.width),
-        Math.round(pos.y - origin.originY * source.height),
-      );
-    };
-
-    if (art) {
-      const corners = [[0, 0], [arena.width, 0], [arena.width, arena.height], [0, arena.height]] as const;
-      floor.context.beginPath();
-      for (const [x, y] of corners) {
-        const pos = gridToScreen({ x, y });
-        floor.context.lineTo(pos.x - left, pos.y);
-      }
-      floor.context.fillStyle = MORTAR;
-      floor.context.fill();
-    }
+    const area = { minX: 0, minY: 0, maxX: arena.width, maxY: arena.height };
+    const floor = new FloorCanvas(this.scene, FLOOR_KEY, area, this.origins, art ? FLOOR_BLEED : 0);
+    if (art) floor.mortar(area);
     const stones = new Set(
       arena.props.filter((prop) => prop.key === RUBBLE && art?.hidden.has(RUBBLE)).map((prop) => {
         const cell = worldToGrid(prop.world);
@@ -159,27 +159,24 @@ export class ArenaView {
     );
     const slabs = art ? layoutFloor(arena, stones) : null;
     for (const tile of arena.ground) {
-      if (!slabs || art!.finals.has(tile.key)) draw(tile.key, tile);
+      if (!slabs || art!.finals.has(tile.key)) floor.draw(tile.key, tile, tile.opacity);
       else {
         const { sheet, quadrant } = slabs.get(`${tile.i},${tile.j}`)!;
-        draw(slabKey(sheet, quadrant), tile);
-        if (tile.key === CHALK_TILE) draw(CHALK_KEY, { ...tile, opacity: CHALK_FLOOR_ALPHA });
+        floor.draw(slabKey(sheet, quadrant), tile, tile.opacity);
+        if (tile.key === CHALK_TILE) floor.draw(CHALK_KEY, tile, CHALK_FLOOR_ALPHA);
       }
     }
-    for (const tile of arena.decor) draw(art && tile.key === CHALK_TILE && !art.finals.has(tile.key) ? CHALK_KEY : tile.key, tile);
-    floor.context.globalAlpha = 1;
-    floor.refresh();
-    this.scene.add.image(left, 0, FLOOR_KEY).setOrigin(0, 0).setDepth(DEPTH.GROUND);
-  }
-
-  private sourceImage(key: string): HTMLImageElement | HTMLCanvasElement {
-    if (!this.scene.textures.exists(key)) throw new Error(`Falta el asset "${key}" (no hay PNG ni placeholder)`);
-    return this.scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+    for (const tile of arena.decor) {
+      floor.draw(art && tile.key === CHALK_TILE && !art.finals.has(tile.key) ? CHALK_KEY : tile.key, tile, tile.opacity);
+    }
+    floor.add(DEPTH.GROUND);
   }
 
   private addProp(prop: PlacedObject): void {
     const pos = worldToScreen(prop.world);
-    const image = this.image(prop.key, pos, depthForFeet(pos.y));
+    const depth = FLAT_PROPS.test(prop.key) ? DEPTH.DECOR : WALL_PROPS.test(prop.key) ? DEPTH.BACKDROP + 1 : depthForFeet(pos.y);
+    const image = this.image(prop.key, pos, depth);
+    if (TALL_PROPS.test(prop.key)) this.track(image);
     if (prop.key === BRAZIER_KEY) {
       this.brazier.push(image);
       this.glows.push(
@@ -191,6 +188,12 @@ export class ArenaView {
           .setVisible(false),
       );
     }
+  }
+
+  private track(image: Phaser.GameObjects.Image): void {
+    const left = image.x - image.displayOriginX;
+    const top = image.y - image.displayOriginY;
+    this.occluders.push({ image, left, right: left + image.width, top, bottom: top + image.height });
   }
 
   private image(key: string, pos: Vec2, depth: number): Phaser.GameObjects.Image {

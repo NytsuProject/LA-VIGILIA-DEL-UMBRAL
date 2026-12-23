@@ -9,11 +9,8 @@ import type Phaser from 'phaser';
 import { TILE_HEIGHT, TILE_WIDTH } from '../../world/IsometricCoordinates';
 import { DOOR_PITCH, WALL_PITCH, type Quadrant, type WallKind, type WallSide } from '../escenarioLayout';
 import { createCanvas, ellipse, hashSeed, line, polygon, seededRng, type Point } from './canvas';
-
-interface Sheet {
-  key: string;
-  size: Point;
-}
+import { createLevelArt, PLAQUE_NORTH_KEY } from './levelArt';
+import { footing, stamp, uniform, type Matrix, type Sheet, type Stamp } from './stamp';
 
 interface FloorSheet extends Sheet {
   /** Esquinas de la cara superior del bloque de cuatro losas. */
@@ -117,73 +114,6 @@ export interface EscenarioArt {
   glowHeight: number;
 }
 
-interface Stamp {
-  canvas: HTMLCanvasElement;
-  /** Dónde queda el punto de referencia dentro del lienzo. */
-  anchor: Point;
-}
-
-type Matrix = readonly [m11: number, m12: number, m21: number, m22: number];
-const uniform = (scale: number): Matrix => [scale, 0, 0, scale];
-
-/**
- * Dibuja `source` transformado: el píxel `pivot` queda en el ancla y lo demás, donde diga
- * `matrix`. `pivot` y `clip` van en píxeles de `sheet.size`.
- */
-function stamp(source: HTMLImageElement, sheet: Sheet, pivot: Point, matrix: Matrix, clip?: readonly Point[]): Stamp {
-  const [m11, m12, m21, m22] = matrix;
-  const scale = Math.sqrt(Math.abs(m11 * m22 - m12 * m21));
-  let image: HTMLImageElement | HTMLCanvasElement = source;
-  let ratio = source.width / sheet.size[0];
-  // Reducir a la mitad las veces que haga falta evita el dentado al encoger mucho.
-  while (scale / ratio < 0.5) {
-    const [half, ctx] = createCanvas(Math.ceil(image.width / 2), Math.ceil(image.height / 2));
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, 0, 0, image.width / 2, image.height / 2);
-    image = half;
-    ratio /= 2;
-  }
-  const [width, height] = sheet.size;
-  const corners = clip ?? [[0, 0], [width, 0], [width, height], [0, height]];
-  const project = ([x, y]: Point): Point => [
-    m11 * (x - pivot[0]) + m12 * (y - pivot[1]),
-    m21 * (x - pivot[0]) + m22 * (y - pivot[1]),
-  ];
-  const mapped = corners.map(project);
-  const minX = Math.floor(Math.min(...mapped.map(([x]) => x)));
-  const minY = Math.floor(Math.min(...mapped.map(([, y]) => y)));
-  const [canvas, ctx] = createCanvas(
-    Math.ceil(Math.max(...mapped.map(([x]) => x))) - minX,
-    Math.ceil(Math.max(...mapped.map(([, y]) => y))) - minY,
-  );
-  ctx.imageSmoothingQuality = 'high';
-  ctx.setTransform(
-    m11 / ratio,
-    m21 / ratio,
-    m12 / ratio,
-    m22 / ratio,
-    -minX - (m11 * pivot[0] + m12 * pivot[1]),
-    -minY - (m21 * pivot[0] + m22 * pivot[1]),
-  );
-  if (clip) {
-    polygon(ctx, clip.map(([x, y]): Point => [x * ratio, y * ratio]));
-    ctx.clip();
-  }
-  ctx.drawImage(image, 0, 0);
-  ctx.resetTransform();
-  return { canvas, anchor: [-minX, -minY] };
-}
-
-/** Lleva los apoyos `far` → `near` de un muro a `pitch` celdas sobre la rejilla, en vertical sin torcer. */
-function footing(far: Point, near: Point, pitch: number, side: WallSide): Matrix {
-  const [dx, dy] = [near[0] - far[0], near[1] - far[1]];
-  const scale = ((TILE_WIDTH / 2) * pitch) / Math.abs(dx);
-  // Oeste: j crece hacia abajo-izquierda. Norte: i crece hacia abajo-derecha (dibujo en espejo).
-  const tx = (side === 'west' ? -1 : 1) * (TILE_WIDTH / 2) * pitch;
-  const ty = (TILE_HEIGHT / 2) * pitch;
-  return [tx / dx, 0, (ty - scale * dy) / dx, scale];
-}
-
 const half = (from: Point, to: Point): Point => [(to[0] - from[0]) / 2, (to[1] - from[1]) / 2];
 const at = (p: Point, u: Point, a: number, v: Point, b: number): Point => [p[0] + u[0] * a + v[0] * b, p[1] + u[1] * a + v[1] * b];
 
@@ -262,6 +192,14 @@ function plaqueStamp(source: HTMLImageElement, sheet: FloorSheet): Stamp {
   return { canvas, anchor: [anchor[0] + 2, anchor[1] + 2] };
 }
 
+/** La misma placa para el muro norte: en espejo. */
+function mirrored({ canvas, anchor }: Stamp): Stamp {
+  const [flipped, ctx] = createCanvas(canvas.width, canvas.height);
+  ctx.scale(-1, 1);
+  ctx.drawImage(canvas, -canvas.width, 0);
+  return { canvas: flipped, anchor: [canvas.width - anchor[0], anchor[1]] };
+}
+
 /** Polvo de cal de la capa de decoración (no hay ilustración: una losa encima de otra no serviría). */
 function chalkDust(): Stamp {
   const [canvas, ctx] = createCanvas(TILE_WIDTH, TILE_HEIGHT);
@@ -315,13 +253,27 @@ export function createEscenarioArt(
     register(buttressKey(side), stamp(image(broken), broken, broken.near, small, BUTTRESS));
   }
   register(DOOR_KEY, stamp(image(DOOR), DOOR, DOOR.far, footing(DOOR.far, DOOR.near, DOOR_PITCH, 'north')));
-  register(INSCRIPTION_KEY, plaqueStamp(image(FLOORS[0]!), FLOORS[0]!));
+  const plaque = plaqueStamp(image(FLOORS[0]!), FLOORS[0]!);
+  register(INSCRIPTION_KEY, plaque);
+  register(PLAQUE_NORTH_KEY, mirrored(plaque));
   register(CHALK_KEY, chalkDust());
   register(MENU_BELL_KEY, stamp(image(BELL), BELL, BELL.base, uniform(MENU_BELL.scale), MENU_BELL.crop));
   prop('prop_atrium_column_broken', COLUMN);
   prop('prop_atrium_broken_bell', BELL);
   prop('prop_atrium_brazier', BRAZIER_UNLIT);
   prop('prop_atrium_checkpoint_brazier_lit', BRAZIER);
+  const sheet = (spec: Sheet) => ({ image: image(spec), spec });
+  createLevelArt(
+    {
+      intact: sheet(WALLS.intact),
+      broken: sheet(WALLS.broken),
+      column: sheet(COLUMN),
+      bell: sheet(BELL),
+      door: sheet(DOOR),
+    },
+    { wall: WALLS.intact, door: DOOR, columnBase: COLUMN.base },
+    register,
+  );
 
   for (const { key } of SHEETS) scene.textures.remove(key);
   return {

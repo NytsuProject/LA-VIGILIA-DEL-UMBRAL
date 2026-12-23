@@ -31,12 +31,16 @@ export class CombatSystem {
   }
 
   releaseTanido(player: Player, enemies: readonly ChalkWarden[], emit: EventSink): void {
-    const { radius, interruptMs } = player.data.tanido;
+    const { radius, interruptMs, eliteTemple } = player.data.tanido;
     const reached = enemies.filter(
       (enemy) => !enemy.isDead && !enemy.invulnerable && distance(player.pos, enemy.pos) <= radius + enemy.data.hurtRadius,
     );
     emit({ type: 'tanido', at: player.pos, radius, hit: reached.length > 0 });
-    for (const enemy of reached) enemy.interrupt(interruptMs);
+    for (const enemy of reached) {
+      // GDD: a los menores los interrumpe; a un élite no lo corta, le carga el Temple.
+      if (enemy.data.rank === 'elite') enemy.pressure(eliteTemple, emit);
+      else enemy.interrupt(interruptMs);
+    }
   }
 
   private enemyConnects(player: Player, warden: ChalkWarden): WardenStrike | null {

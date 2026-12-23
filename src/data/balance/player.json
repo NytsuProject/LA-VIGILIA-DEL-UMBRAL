@@ -58,8 +58,9 @@
     "lungeLeadMs": 60
   },
   "echo": { "max": 100, "perParry": 30, "perPerfectPunish": 10, "punishWindowMs": 450 },
-  "tanido": { "cost": 100, "radius": 160, "startupMs": 150, "recoveryMs": 300, "interruptMs": 600 },
+  "tanido": { "cost": 100, "radius": 160, "startupMs": 150, "recoveryMs": 300, "interruptMs": 600, "eliteTemple": 40 },
   "vial": { "charges": 3, "heal": 45, "drinkMs": 650 },
   "interact": { "durationMs": 600, "range": 100 },
+  "relics": { "healthBonus": 20, "staminaBonus": 15 },
   "aim": { "deadZonePx": 14 }
 }

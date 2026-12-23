@@ -70,6 +70,15 @@ export class TelegraphView {
     this.icon = scene.add.graphics().setDepth(DEPTH.FX);
   }
 
+  destroy(): void {
+    for (const { outline, fill } of Object.values(this.decals)) {
+      outline.container.destroy();
+      fill.container.destroy();
+    }
+    this.ground.destroy();
+    this.icon.destroy();
+  }
+
   update(warden: ChalkWarden, feet: Vec2): void {
     for (const { outline, fill } of Object.values(this.decals)) {
       outline.hide();

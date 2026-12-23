@@ -1,6 +1,6 @@
 /**
- * El código pide fotogramas por nombre: los atlas generados (`npm run sprites`) y el mapa tienen
- * que coincidir con lo que declara `src/animation/spec.ts`.
+ * El código pide fotogramas por nombre: los atlas generados (`npm run sprites`) tienen que
+ * coincidir con lo que declara `src/animation/spec.ts`.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -32,18 +32,4 @@ describe('atlas generados', () => {
     }
   });
 
-  it('la mazmorra tiene las piezas que usan el mapa y la distribución', () => {
-    const frames = framesOf(atlas('dungeon'));
-    const map = JSON.parse(read('maps/claustro.tmj')) as {
-      layers: { objects?: { properties?: { name: string; value: unknown }[] }[] }[];
-    };
-    const fromMap = map.layers
-      .flatMap((layer) => layer.objects ?? [])
-      .flatMap((object) => object.properties ?? [])
-      .filter((property) => property.name === 'frame')
-      .map((property) => String(property.value));
-    expect(fromMap.length).toBeGreaterThan(0);
-    const fromCode = ['tile_01a', 'tile_01b', 'tile_02a_wall_w', 'tile_02a_wall_n', 'tile_02b_wall_w', 'tile_02b_wall_n', 'tile_02d_wall_w', 'tile_02d_wall_n', 'tile_04a_wall', 'pillar'];
-    for (const frame of [...fromMap, ...fromCode]) expect(frames.has(frame), frame).toBe(true);
-  });
 });

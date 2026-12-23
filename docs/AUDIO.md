@@ -33,8 +33,8 @@ Los nombres van sin el prefijo `aud_sound_`.
 |---|---|
 | `alert` | Un guardia te ve (sin la entrada del jefe) |
 | `enemy_telegraph_*`, `enemy_swing`, `enemy_hit`, `poise_break` | Los guardias suenan como el jefe |
-| `enemy_impact_ground` | Un guardia se desploma o se sella el umbral |
-| Vial (sintetizado) | Al abrir el cofre |
+| `enemy_impact_ground` | Un guardia se desploma, se sella el umbral o se levanta la tranca |
+| Vial (sintetizado) | Al tomar una reliquia |
 
 | Música | Cuándo |
 |---|---|

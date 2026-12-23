@@ -61,7 +61,7 @@ export function atriumOf(arena: ArenaModel): ArenaModel {
   return { ...arena, width: Math.max(...tiles.map((t) => t.i)) + 1, height: Math.max(...tiles.map((t) => t.j)) + 1 };
 }
 
-interface Step {
+export interface Step {
   at: number;
   /** Desplazamiento hasta la mitad visible: decide si el tramo está roto. */
   mid: number;
@@ -69,7 +69,7 @@ interface Step {
 }
 
 /** Reparte tramos entre `from` y `to` sin superar la separación natural (si no, habría huecos). */
-function run(from: number, to: number, finish: 'door' | 'edge'): Step[] {
+export function run(from: number, to: number, finish: 'door' | 'edge'): Step[] {
   if (finish === 'door') {
     const count = Math.max(1, Math.ceil((to - from) / WALL_PITCH));
     const spacing = (to - from) / count;
@@ -171,21 +171,28 @@ function scatter(i: number, j: number): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** Bordes delanteros de una casilla: al sur o al este no hay suelo. */
+export interface Front {
+  south: boolean;
+  east: boolean;
+}
+
 /**
  * La losa de cada casilla del suelo (clave `i,j`): siempre la misma entre partidas y sin repetir
- * entre casillas contiguas. `stones` son las casillas donde el mapa ponía un escombro.
+ * entre casillas contiguas. `stones` son las casillas donde el mapa ponía un escombro y `front`
+ * dice cuáles dan a un borde delantero (por defecto, los del rectángulo del mapa).
  */
 export function layoutFloor(
   arena: Pick<ArenaModel, 'width' | 'height' | 'ground'>,
   stones: ReadonlySet<string>,
+  front: (i: number, j: number) => Front = (i, j) => ({ south: j === arena.height - 1, east: i === arena.width - 1 }),
 ): Map<string, SlabChoice> {
   const floor = new Map<string, SlabChoice>();
   const same = (a: SlabChoice, b: SlabChoice | undefined): boolean => a.sheet === b?.sheet && a.quadrant === b.quadrant;
   // Por filas: al elegir una casilla ya están puestas la de su izquierda y la de encima.
   for (const tile of [...arena.ground].sort((a, b) => a.j - b.j || a.i - b.i)) {
     const { i, j } = tile;
-    const south = j === arena.height - 1;
-    const east = i === arena.width - 1;
+    const { south, east } = front(i, j);
     let options = SLABS[tile.key.replace('env_atrium_floor_', '')] ?? SLABS.intact!;
     if (south || east) {
       const quadrants: readonly Quadrant[] = south && east ? ['bottom'] : south ? HAS_SOUTH_SIDE : HAS_EAST_SIDE;

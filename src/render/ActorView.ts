@@ -46,6 +46,14 @@ export class ActorView {
     }
   }
 
+  /** Cuerpo sin vida que solo decora: queda tendido y no vuelve a cambiar. */
+  lay(feet: Vec2, frame: Frame): void {
+    this.fallen = true;
+    this.apply(frame);
+    this.sprite.setPosition(feet.x, feet.y).setDepth(DEPTH.DECOR + 1);
+    this.shadow.setVisible(false);
+  }
+
   /** Un caído queda tendido en el suelo: los demás pasan por encima. */
   setFallen(fallen: boolean): void {
     this.fallen = fallen;

@@ -8,13 +8,13 @@ import { SHEETS } from '../animation/spec';
 import { assetUrl, imageKey } from '../app/assets';
 import { GAME_HEIGHT, GAME_WIDTH, MAP_KEY, MAP_PATH } from '../app/constants';
 import { getServices } from '../app/services';
-import { CHALK_WARDEN_DATA, GUARD_DATA, PLAYER_DATA, validateBalance, validateEnemy } from '../data';
+import { CHALK_WARDEN_DATA, ELDER_DATA, GUARD_DATA, PLAYER_DATA, validateBalance, validateEnemy } from '../data';
 import { createEnvironmentTextures, createFxTextures, createUiAndVfxTextures } from '../render/textures';
 import { createEscenarioArt } from '../render/textures/escenarioArt';
 import { parseTiledMap, type ArenaModel } from '../world/TilemapLoader';
 
-/** Atlas generados por `npm run sprites`: las hojas de personajes y las piezas de la mazmorra. */
-const ATLASES = [...Object.keys(SHEETS), 'dungeon'];
+/** Atlas de las hojas de personajes, generados por `npm run sprites`. */
+const ATLASES = Object.keys(SHEETS);
 
 export class PreloadScene extends Phaser.Scene {
   private readonly errors: string[] = [];
@@ -44,7 +44,11 @@ export class PreloadScene extends Phaser.Scene {
     const services = getServices(this);
     let arena: ArenaModel | undefined;
     try {
-      this.errors.push(...validateBalance(PLAYER_DATA, CHALK_WARDEN_DATA), ...validateEnemy(GUARD_DATA));
+      this.errors.push(
+        ...validateBalance(PLAYER_DATA, CHALK_WARDEN_DATA),
+        ...validateEnemy(GUARD_DATA),
+        ...validateEnemy(ELDER_DATA),
+      );
       // Un atlas que llega roto no dispara FILE_LOAD_ERROR.
       for (const atlas of ATLASES) {
         if (!this.textures.exists(atlas)) this.errors.push(`Falta el atlas \"sprites/${atlas}.json\" (npm run sprites)`);
@@ -63,9 +67,9 @@ export class PreloadScene extends Phaser.Scene {
       for (const key of new Set(used)) {
         if (!this.textures.exists(key)) this.errors.push(`Falta el asset "${key}" usado por el mapa (sin PNG ni placeholder)`);
       }
-      const dungeon = this.textures.get('dungeon');
-      for (const { frame } of arena.scenery) {
-        if (!dungeon.has(frame)) this.errors.push(`Falta la pieza "${frame}" en el atlas de la mazmorra`);
+      const kinds = new Set([CHALK_WARDEN_DATA, GUARD_DATA, ELDER_DATA].map((data) => data.id));
+      for (const { id, kind } of arena.enemies) {
+        if (!kinds.has(kind)) this.errors.push(`"${id}": enemigo desconocido ${kind}`);
       }
     } catch (error) {
       this.errors.push(error instanceof Error ? error.message : String(error));

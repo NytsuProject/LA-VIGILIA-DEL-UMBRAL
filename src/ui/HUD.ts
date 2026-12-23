@@ -70,7 +70,7 @@ export class HUD {
     this.healthText = uiText(scene, 338, 7, '', 14);
     this.staminaText = uiText(scene, 288, 37, 'Aliento', 13, UI_COLORS.muted);
     this.echoText = uiText(scene, 238, 63, 'Eco', 13, UI_COLORS.muted);
-    // Un hueco más para la carga del cofre, oculto hasta ganarla.
+    // Un hueco más para la carga de la reliquia, oculto hasta hallarla.
     for (let i = 0; i <= vialMax; i += 1) {
       this.vials.push(scene.add.image(14 + i * 30, 88, 'ui_hud_vial_icon').setOrigin(0).setVisible(i < vialMax));
     }

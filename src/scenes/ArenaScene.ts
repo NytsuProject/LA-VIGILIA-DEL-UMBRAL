@@ -13,16 +13,18 @@ import { musicStateFor } from '../audio/music';
 import { CameraRig, type CameraFocus } from '../camera/CameraRig';
 import { FixedStepClock } from '../core/FixedStepClock';
 import { distance, lerp, rotate, type Vec2 } from '../core/math';
-import { CHALK_WARDEN_DATA, GUARD_DATA, PLAYER_DATA } from '../data';
+import { CHALK_WARDEN_DATA, ELDER_DATA, GUARD_DATA, PLAYER_DATA } from '../data';
+import type { EnemyRank } from '../data/types';
 import { aimPointFromView } from '../input/aim';
 import type { InputFrame } from '../input/InputMap';
 import { createBot, type Bot } from '../qa/bots';
-import { ActorView } from '../render/ActorView';
+import { ActorView, type ActorSkin } from '../render/ActorView';
 import { ArenaView } from '../render/ArenaView';
 import { DebugOverlay } from '../render/DebugOverlay';
 import { EffectsView } from '../render/EffectsView';
-import { BOSS_SKIN, GUARD_SKIN, PLAYER_SKIN } from '../render/skins';
+import { BOSS_SKIN, ELDER_SKIN, GUARD_SKIN, PLAYER_SKIN } from '../render/skins';
 import { TelegraphView } from '../render/TelegraphView';
+import type { ChalkWarden } from '../entities/ChalkWarden';
 import { ArenaSim } from '../sim/ArenaSim';
 import type { SimEvent } from '../sim/events';
 import { worldToScreen } from '../world/IsometricCoordinates';
@@ -30,7 +32,14 @@ import { worldToScreen } from '../world/IsometricCoordinates';
 /** Distancia en pantalla a la que la cámara encuadra también a quien te amenaza. */
 const FRAMING_RANGE_PX = 640;
 
-/** Vista de un enemigo (mismo orden que `sim.enemies`: el jefe, primero). */
+/** Piel y altura del icono de aviso según la talla del enemigo. */
+const LOOKS: Readonly<Record<EnemyRank, { skin: ActorSkin; iconHeight: number }>> = {
+  boss: { skin: BOSS_SKIN, iconHeight: 132 },
+  elite: { skin: ELDER_SKIN, iconHeight: 122 },
+  normal: { skin: GUARD_SKIN, iconHeight: 102 },
+};
+
+/** Vista de un enemigo. */
 interface Foe {
   view: ActorView;
   telegraph: TelegraphView;
@@ -43,7 +52,8 @@ export class ArenaScene extends Phaser.Scene {
   private bot: Bot | null = null;
   private arenaView!: ArenaView;
   private playerView!: ActorView;
-  private foes: Foe[] = [];
+  /** Por `uid`: al descansar o reintentar los enemigos se reponen y el élite vencido ya no está. */
+  private readonly foes = new Map<number, Foe>();
   private effects!: EffectsView;
   private debug!: DebugOverlay;
   private rig!: CameraRig;
@@ -65,7 +75,7 @@ export class ArenaScene extends Phaser.Scene {
         new ArenaSim(arena, {
           playerData: PLAYER_DATA,
           enemyData: CHALK_WARDEN_DATA,
-          guardData: GUARD_DATA,
+          minions: [GUARD_DATA, ELDER_DATA],
           seed,
           progress,
           start: params.start,
@@ -82,10 +92,8 @@ export class ArenaScene extends Phaser.Scene {
     this.arenaView = new ArenaView(this, arena, origins, this.services.escenario);
     this.arenaView.setCheckpointLit(sim.progress.rested);
     this.playerView = new ActorView(this, PLAYER_SKIN, 'N');
-    this.foes = sim.enemies.map((enemy) => ({
-      view: new ActorView(this, enemy.isBoss ? BOSS_SKIN : GUARD_SKIN),
-      telegraph: new TelegraphView(this, enemy.isBoss ? 132 : 102),
-    }));
+    // Los objetos de la escena anterior ya se destruyeron con ella.
+    this.foes.clear();
     this.effects = new EffectsView(this);
     this.debug = new DebugOverlay(this);
     this.debug.setEnabled(params.debug);
@@ -106,6 +114,26 @@ export class ArenaScene extends Phaser.Scene {
     this.scene.launch('UI', { session: this.session });
     this.exposeForQa();
     this.render(0);
+  }
+
+  private foe(enemy: ChalkWarden): Foe {
+    let foe = this.foes.get(enemy.uid);
+    if (!foe) {
+      const { skin, iconHeight } = LOOKS[enemy.data.rank];
+      foe = { view: new ActorView(this, skin), telegraph: new TelegraphView(this, iconHeight) };
+      this.foes.set(enemy.uid, foe);
+    }
+    return foe;
+  }
+
+  private dropGoneFoes(): void {
+    const present = new Set(this.session.sim.enemies.map((enemy) => enemy.uid));
+    for (const [uid, { view, telegraph }] of this.foes) {
+      if (present.has(uid)) continue;
+      view.destroy();
+      telegraph.destroy();
+      this.foes.delete(uid);
+    }
   }
 
   override update(_time: number, delta: number): void {
@@ -150,14 +178,16 @@ export class ArenaScene extends Phaser.Scene {
     this.sprintDust(playerFeet);
     this.playerView.update(dtMs, playerFeet, worldToScreen(player.facing), playerFrame(player), player.invulnerable ? 0.55 : 1);
 
+    this.dropGoneFoes();
     const enemyFeet = enemies.map((enemy) => worldToScreen(lerp(enemy.prevPos, enemy.pos, alpha)));
     enemies.forEach((enemy, index) => {
-      const { view, telegraph } = this.foes[index]!;
+      const { view, telegraph } = this.foe(enemy);
       const feet = enemyFeet[index]!;
       const frame = enemyFrame(enemy);
       // Los golpes en redondo giran el cuerpo entero.
       const facing = frame.turn === undefined ? enemy.facing : rotate(enemy.facing, frame.turn);
-      view.setFallen(enemy.isDead && enemy.stateTime >= DEATH_ANIM_MS);
+      const lying = enemy.lurking === 'fallen' && enemy.state === 'Dormant';
+      view.setFallen(lying || (enemy.isDead && enemy.stateTime >= DEATH_ANIM_MS));
       view.update(dtMs, feet, worldToScreen(facing), frame);
       telegraph.update(enemy, feet);
       if (enemy.isBoss) this.bossStep(frame);
@@ -165,8 +195,14 @@ export class ArenaScene extends Phaser.Scene {
     this.effects.update(player, playerFeet, enemies, enemyFeet, dtMs);
 
     this.arenaView.setGate(sim.gateClosed);
-    this.arenaView.setChestOpen(sim.progress.chestOpened);
-    this.arenaView.update(dtMs, [playerFeet, ...enemyFeet.filter((_, index) => !enemies[index]!.isDead)]);
+    for (const relic of sim.arena.relics) this.arenaView.setRelicTaken(relic.id, sim.hasRelic(relic.id));
+    for (const shortcut of sim.arena.shortcuts) this.arenaView.setShortcutOpen(shortcut.id, sim.isShortcutOpen(shortcut.id));
+    // Lo que se desvanece para no tapar a nadie no delata a un emboscado que aún espera.
+    const seen = enemyFeet.filter((_, index) => {
+      const enemy = enemies[index]!;
+      return !enemy.isDead && !(enemy.lurking && enemy.state === 'Dormant');
+    });
+    this.arenaView.update(dtMs, [playerFeet, ...seen]);
 
     const center = this.rig.update(dtMs, this.cameraFocus(playerFeet, enemyFeet));
     this.cameras.main.centerOn(Math.round(center.x), Math.round(center.y));
@@ -224,9 +260,9 @@ export class ArenaScene extends Phaser.Scene {
     const playerFeet = worldToScreen(sim.player.pos);
     // El enemigo del que habla el evento (sin marca, el jefe).
     const uid = 'enemy' in event ? event.enemy : undefined;
-    const index = Math.max(0, sim.enemies.findIndex((enemy) => enemy.uid === uid));
-    const foe = this.foes[index]!.view;
-    const foeFeet = worldToScreen(sim.enemies[index]!.pos);
+    const source = sim.enemies.find((enemy) => enemy.uid === uid) ?? sim.warden;
+    const foe = this.foe(source).view;
+    const foeFeet = worldToScreen(source.pos);
     const between = { x: (playerFeet.x + foeFeet.x) / 2, y: (playerFeet.y + foeFeet.y) / 2 - 48 };
     switch (event.type) {
       case 'damage':
@@ -301,9 +337,12 @@ export class ArenaScene extends Phaser.Scene {
         this.effects.motes(worldToScreen(sim.arena.brazier ?? sim.player.pos), 0xffc27a, 18);
         this.effects.label(playerFeet, 'El brasero vela por ti', '#ffd98a');
         break;
-      case 'chest':
+      case 'relic':
         this.effects.motes(worldToScreen(event.at), 0xe6c27a, 14);
-        this.effects.label(playerFeet, '+1 Vial de Ceniza', '#ffd98a');
+        break;
+      case 'shortcut':
+        this.effects.dust(worldToScreen(event.at), 0.8);
+        this.shake(0.003, 220);
         break;
       case 'gate':
         if (event.closed) {

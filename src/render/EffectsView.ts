@@ -52,6 +52,8 @@ export class EffectsView {
       }
     }
     enemies.forEach((enemy, index) => this.drawArc(enemy, enemyFeet[index]!, index));
+    // Tras reponerse la zona puede haber menos enemigos que estelas.
+    for (const slash of this.foeSlashes.slice(enemies.length)) slash.hide();
   }
 
   /** Estela del filo en los abanicos anchos (la estocada y las franjas tienen la suya). */

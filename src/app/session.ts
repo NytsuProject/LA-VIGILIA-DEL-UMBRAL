@@ -21,7 +21,8 @@ export class CombatSession {
 
   /**
    * Cada reintento usa una semilla nueva: la IA no repite exactamente las mismas decisiones. Se
-   * conserva el avance (brasero y cofre), salvo que ya se hubiera vencido al jefe.
+   * conserva el avance (brasero, reliquias, atajos y el élite vencido), salvo que ya se hubiera
+   * vencido al jefe.
    */
   retry(): void {
     this.attempt += 1;

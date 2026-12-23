@@ -13,6 +13,7 @@ import { add, degToRad, distance, length, normalize, rotateTowards, scale, sub, 
 import type { EnemyAttackData, EnemyAttackId, EnemyData, EnemyPattern, EnemyPhase } from '../data/types';
 import type { EventSink } from '../sim/events';
 import { clearDistance, type Bounds, type Obstacle } from '../world/CollisionLayer';
+import type { Ambush } from '../world/TilemapLoader';
 
 export type WardenState =
   | 'Dormant'
@@ -68,12 +69,19 @@ export interface WardenStrike {
   attack: EnemyAttackData;
 }
 
+/** Un emboscado tarda algo más en levantarse: el jugador tiene tiempo de verlo venir. */
+const AMBUSH_ALERT_MS = 900;
+
 export class ChalkWarden {
   private static nextUid = 1;
   /** Identificador estable de esta instancia (los eventos y las vistas lo usan). */
   readonly uid = ChalkWarden.nextUid++;
-  /** Puesto al que vuelve un guardia. */
-  readonly home: Vec2;
+  /** Puesto al que vuelve un guardia (en una ronda, donde la dejó al verte). */
+  home: Vec2;
+  /** Recorrido de ronda; vacío si vigila un puesto. */
+  patrol: readonly Vec2[] = [];
+  /** Emboscado: agazapado o tendido, ciego hasta que se pasa cerca (o se le golpea). */
+  lurking: Ambush | null = null;
   pos: Vec2;
   prevPos: Vec2;
   facing: Vec2;
@@ -125,6 +133,11 @@ export class ChalkWarden {
 
   get isDead(): boolean {
     return this.health.isDead;
+  }
+
+  /** Cuánto dura la alerta antes de ir a por ti (levantarse de una emboscada es más lento). */
+  get alertMs(): number {
+    return this.lurking ? Math.max(this.data.alertMs, AMBUSH_ALERT_MS) : this.data.alertMs;
   }
 
   get isBoss(): boolean {
@@ -290,6 +303,12 @@ export class ChalkWarden {
   interrupt(ms: number): void {
     if (this.isDead || this.invulnerable || this.fsm.state === 'Stagger') return;
     this.stun('Hitstun', ms);
+  }
+
+  /** Temple sin daño (Tañido contra un élite). */
+  pressure(amount: number, emit: EventSink): void {
+    if (this.isDead || this.invulnerable || this.fsm.state === 'Stagger') return;
+    this.applyPressure(amount, emit);
   }
 
   private applyPressure(amount: number, emit: EventSink): boolean {

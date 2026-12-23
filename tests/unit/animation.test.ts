@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOSS_ATTACKS, enemyFrame, GUARD_ATTACKS, PLAYER_ATTACKS, playerFrame } from '../../src/animation/resolve';
 import { SHEETS, type Frame } from '../../src/animation/spec';
-import { CHALK_WARDEN_DATA, GUARD_DATA } from '../../src/data';
+import { CHALK_WARDEN_DATA, ELDER_DATA, GUARD_DATA } from '../../src/data';
 import type { EnemyAttackId, EnemyData, PlayerAttackId } from '../../src/data/types';
 import { Harness, passiveEnemy } from '../support/simHarness';
 
@@ -140,8 +140,42 @@ describe('enemigos', () => {
     for (const id of Object.keys(CHALK_WARDEN_DATA.attacks) as EnemyAttackId[]) checkAttack(CHALK_WARDEN_DATA, id, BOSS_ATTACKS, 'greatsword');
   });
 
-  it('los guardias pelean con la hoja del caballero', () => {
-    for (const id of Object.keys(GUARD_DATA.attacks) as EnemyAttackId[]) checkAttack(GUARD_DATA, id, GUARD_ATTACKS, 'knight');
+  it('los guardias y el Guardián Mayor pelean con la hoja del caballero', () => {
+    for (const data of [GUARD_DATA, ELDER_DATA]) {
+      for (const id of Object.keys(data.attacks) as EnemyAttackId[]) checkAttack(data, id, GUARD_ATTACKS, 'knight');
+    }
+  });
+
+  const guard = (): Harness => new Harness({ enemy: { ...structuredClone(GUARD_DATA), detectionRadius: 0, patterns: [] } });
+
+  it.each([
+    ['crouched', 'Crouch'],
+    ['fallen', 'Die'],
+  ] as const)('un emboscado %s espera en su pose y se levanta durante la alerta', (lurking, clip) => {
+    const h = guard();
+    const last = SHEETS.knight.clips[clip] - 1;
+    h.warden.lurking = lurking;
+    expect(enemyFrame(h.warden)).toMatchObject({ clip, index: last });
+    h.warden.fsm.go('Alert');
+    const frames: number[] = [];
+    for (let t = 0; t < h.warden.alertMs; t += 50) {
+      const frame = enemyFrame(h.warden);
+      expect(frame.clip).toBe(clip);
+      frames.push(frame.index);
+      h.warden.fsm.tick(50);
+    }
+    expect(frames).toEqual([...frames].sort((a, b) => b - a));
+    expect(frames[0]).toBe(last);
+    expect(frames.at(-1)).toBeLessThan(last / 2);
+  });
+
+  it('el de ronda camina aunque no te haya visto; quieto, respira', () => {
+    const h = guard();
+    expect(enemyFrame(h.warden).clip).toBe('Idle');
+    h.warden.prevPos = h.warden.pos;
+    h.warden.pos = { x: h.warden.pos.x + h.warden.facing.x, y: h.warden.pos.y + h.warden.facing.y };
+    expect(h.warden.state).toBe('Dormant');
+    expect(enemyFrame(h.warden).clip).toBe('Walk');
   });
 
   it('el molinete gira todo el cuerpo mientras golpea', () => {

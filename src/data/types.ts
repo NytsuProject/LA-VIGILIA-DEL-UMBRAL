@@ -95,9 +95,12 @@ export interface PlayerData {
   /** Cursor más cerca del pecho que este radio (px en pantalla): no cambia la dirección. */
   aim: { deadZonePx: number };
   echo: { max: number; perParry: number; perPerfectPunish: number; punishWindowMs: number };
-  tanido: { cost: number; radius: number; startupMs: number; recoveryMs: number; interruptMs: number };
+  /** `eliteTemple`: a un élite no lo interrumpe, le suma este Temple. */
+  tanido: { cost: number; radius: number; startupMs: number; recoveryMs: number; interruptMs: number; eliteTemple: number };
   vial: { charges: number; heal: number; drinkMs: number };
   interact: { durationMs: number; range: number };
+  /** Lo que suman las reliquias del nivel al máximo de Vida y de Aliento. */
+  relics: { healthBonus: number; staminaBonus: number };
 }
 
 /** Área de daño de un ataque enemigo, en el plano del suelo. */

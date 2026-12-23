@@ -91,7 +91,7 @@ export class Player {
   readonly fsm = new StateMachine<PlayerState>('Idle');
   echo = 0;
   vialCharges: number;
-  /** Cargas de Vial ganadas (cofre). */
+  /** Cargas de Vial ganadas (reliquia). */
   private vialBonus = 0;
   /** Dirección de apuntado (mundo, unitaria) según el cursor. null mientras no haya cursor. */
   aim: Vec2 | null = null;
@@ -402,6 +402,16 @@ export class Player {
   addVial(): void {
     this.vialBonus += 1;
     this.vialCharges += 1;
+  }
+
+  /** Vida máxima ganada con una reliquia. */
+  addMaxHealth(amount: number): void {
+    this.health.raise(amount);
+  }
+
+  /** Aliento máximo ganado con una reliquia. */
+  addMaxStamina(amount: number): void {
+    this.stamina.raise(amount);
   }
 
   restore(): void {
