@@ -105,11 +105,19 @@ export function cuesFor(event: SimEvent): readonly Cue[] {
     case 'perfectDodge':
       return one('perfect_dodge');
     case 'death':
-      return event.actor === 'warden'
-        ? [{ id: 'boss_death' }, { id: 'boss_victory', delayMs: VICTORY_STING_DELAY_MS }]
-        : one('death');
+      if (event.actor === 'player') return one('death');
+      // Un guardia solo se desploma; la caída del jefe tiene su propia resolución.
+      return event.boss === false
+        ? one('impact_ground')
+        : [{ id: 'boss_death' }, { id: 'boss_victory', delayMs: VICTORY_STING_DELAY_MS }];
     case 'enemyAlert':
-      return [{ id: 'alert' }, { id: 'boss_intro', delayMs: BOSS_INTRO_DELAY_MS }];
+      return event.boss === false ? one('alert') : [{ id: 'alert' }, { id: 'boss_intro', delayMs: BOSS_INTRO_DELAY_MS }];
+    case 'gate':
+      return event.closed ? one('impact_ground') : [];
+    case 'relic':
+      return one('heal');
+    case 'shortcut':
+      return one('impact_ground');
     case 'tanido':
       return one('tanido');
     case 'heal':

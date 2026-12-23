@@ -1,66 +1,62 @@
 /**
- * Sprite de un actor. Usa el PNG final (chr_/enm_…) si existe para ese fotograma, con ocho
- * direcciones si las hay (si no, el cardinal). Sin arte final, el placeholder del sector o, si
- * no está generado, el cardinal. Nunca se espeja.
+ * Sprite de un actor a partir de los atlas de las hojas (ocho direcciones, sin espejar) con su
+ * sombra. Los pies del fotograma quedan en la posición del actor.
  */
 import Phaser from 'phaser';
-import { frameName, type ActorEntity } from '../animation/spec';
-import { CHARACTER_CANVAS_PX, CHARACTER_ORIGIN } from '../app/constants';
+import { frameName, SHEETS, type Frame, type SheetId } from '../animation/spec';
 import type { Vec2 } from '../core/math';
 import { DEPTH, depthForFeet } from '../world/DepthSorter';
-import { cardinalFor, sectorFor, type Cardinal, type Direction8 } from '../world/Direction';
-import { PLACEHOLDER_ATLAS } from './textures';
+import { sectorFor, type Direction8 } from '../world/Direction';
 
-/** Si falta el arte final de una animación, se usa este antes que el placeholder. */
-const ANIM_FALLBACK: Readonly<Record<string, string>> = {
-  sprint: 'walk',
-  guard_walk: 'guard',
-  telegraph_backslash: 'telegraph_slash',
-  attack_backslash: 'attack_slash',
-  telegraph_cleave: 'telegraph_thrust',
-  attack_cleave: 'attack_thrust',
-  telegraph_overhead: 'telegraph_slash',
-  attack_overhead: 'attack_slash',
-  telegraph_sweep: 'telegraph_slash',
-  attack_sweep: 'attack_slash',
-  telegraph_burst: 'telegraph_slash',
-  attack_burst: 'attack_slash',
-  telegraph_eruption: 'telegraph_slash',
-  attack_eruption: 'attack_slash',
-  awaken: 'idle',
-};
+export interface ActorSkin {
+  /** Escala y tinte con que se muestra cada hoja que use este actor. */
+  sheets: Partial<Record<SheetId, { scale: number; tint?: number }>>;
+  shadowRadius: number;
+}
 
 export class ActorView {
   readonly sprite: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private sector: Direction8;
-  private cardinal: Cardinal;
   private flashMs = 0;
+  private tint = 0xffffff;
+  private fallen = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly entity: ActorEntity,
-    initialDirection: Cardinal,
-    shadowRadius: number,
+    private readonly skin: ActorSkin,
+    initialDirection: Direction8 = 'S',
   ) {
     this.sector = initialDirection;
-    this.cardinal = initialDirection;
+    const { shadowRadius } = skin;
     this.shadow = scene.add.ellipse(0, 0, shadowRadius * 2.2, shadowRadius * 1.1, 0x050406, 0.42).setDepth(DEPTH.GROUND_FX);
-    this.sprite = scene.add
-      .image(0, 0, PLACEHOLDER_ATLAS[entity], frameName(entity, 'idle', initialDirection, 0))
-      .setOrigin(CHARACTER_ORIGIN.x, CHARACTER_ORIGIN.y);
+    const sheet = Object.keys(skin.sheets)[0] as SheetId;
+    this.sprite = scene.add.image(0, 0, sheet);
+    this.apply({ sheet, clip: sheet === 'knight' ? 'Idle' : '2hIdle5', index: 0 } as Frame);
   }
 
-  update(dtMs: number, feet: Vec2, facingOnScreen: Vec2, anim: string, index: number, alpha = 1): void {
+  update(dtMs: number, feet: Vec2, facingOnScreen: Vec2, frame: Frame, alpha = 1): void {
     this.sector = sectorFor(facingOnScreen, this.sector);
-    this.cardinal = cardinalFor(facingOnScreen, this.cardinal);
-    this.applyFrame(anim, index);
-    this.sprite.setPosition(feet.x, feet.y).setDepth(depthForFeet(feet.y)).setAlpha(alpha);
-    this.shadow.setPosition(feet.x, feet.y);
+    this.apply(frame);
+    this.sprite.setPosition(feet.x, feet.y).setDepth(this.fallen ? DEPTH.DECOR + 1 : depthForFeet(feet.y)).setAlpha(alpha);
+    this.shadow.setPosition(feet.x, feet.y).setVisible(!this.fallen);
     if (this.flashMs > 0) {
       this.flashMs -= dtMs;
-      if (this.flashMs <= 0) this.sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+      if (this.flashMs <= 0) this.sprite.setTint(this.tint).setTintMode(Phaser.TintModes.MULTIPLY);
     }
+  }
+
+  /** Cuerpo sin vida que solo decora: queda tendido y no vuelve a cambiar. */
+  lay(feet: Vec2, frame: Frame): void {
+    this.fallen = true;
+    this.apply(frame);
+    this.sprite.setPosition(feet.x, feet.y).setDepth(DEPTH.DECOR + 1);
+    this.shadow.setVisible(false);
+  }
+
+  /** Un caído queda tendido en el suelo: los demás pasan por encima. */
+  setFallen(fallen: boolean): void {
+    this.fallen = fallen;
   }
 
   flash(color = 0xffffff, ms = 90): void {
@@ -81,27 +77,20 @@ export class ActorView {
       .setDepth(sprite.depth - 1);
   }
 
-  private applyFrame(anim: string, index: number): void {
-    const fallback = ANIM_FALLBACK[anim];
-    const real =
-      this.finalFrame(anim, index) ?? (fallback ? this.finalFrame(fallback, fallback === 'guard' ? 0 : index) : null);
-    if (real) {
-      this.sprite.setTexture(real);
-      this.sprite.setScale(CHARACTER_CANVAS_PX / this.sprite.height);
-      return;
-    }
-    const atlas = PLACEHOLDER_ATLAS[this.entity];
-    const exact = frameName(this.entity, anim, this.sector, index);
-    const name = this.scene.textures.get(atlas).has(exact) ? exact : frameName(this.entity, anim, this.cardinal, index);
-    this.sprite.setTexture(atlas, name).setScale(1);
+  destroy(): void {
+    this.sprite.destroy();
+    this.shadow.destroy();
   }
 
-  /** PNG final del fotograma (8 direcciones si las hay; si no, cardinal) o null. */
-  private finalFrame(anim: string, index: number): string | null {
-    const { textures } = this.scene;
-    const exact = frameName(this.entity, anim, this.sector, index);
-    if (textures.exists(exact)) return exact;
-    const cardinal = frameName(this.entity, anim, this.cardinal, index);
-    return textures.exists(cardinal) ? cardinal : null;
+  private apply(frame: Frame): void {
+    const { size, feet } = SHEETS[frame.sheet];
+    const look = this.skin.sheets[frame.sheet];
+    this.tint = look?.tint ?? 0xffffff;
+    this.sprite
+      .setTexture(frame.sheet, frameName(frame.clip, this.sector, frame.index))
+      // El origen va sobre el lienzo original (los fotogramas vienen recortados).
+      .setOrigin(feet.x / size, feet.y / size)
+      .setScale(look?.scale ?? 1);
+    if (this.flashMs <= 0) this.sprite.setTint(this.tint);
   }
 }

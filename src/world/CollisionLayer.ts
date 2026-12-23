@@ -6,7 +6,7 @@ import { clamp, type Vec2 } from '../core/math';
 
 export type Obstacle =
   | { kind: 'circle'; id: string; x: number; y: number; r: number }
-  | { kind: 'box'; id: string; minX: number; minY: number; maxX: number; maxY: number };
+  | { kind: 'box'; id: string; minX: number; minY: number; maxX: number; maxY: number; wall?: boolean };
 
 export interface Bounds {
   minX: number;
@@ -19,6 +19,9 @@ function pushOutOfObstacle(pos: Vec2, radius: number, obstacle: Obstacle): Vec2 
   if (obstacle.kind === 'circle') {
     const dx = pos.x - obstacle.x;
     const dy = pos.y - obstacle.y;
+    const reach = radius + obstacle.r;
+    // Descarte barato: en un mapa con muchos muros casi todo queda lejos.
+    if (dx >= reach || dx <= -reach || dy >= reach || dy <= -reach) return pos;
     const dist = Math.hypot(dx, dy);
     const min = radius + obstacle.r;
     if (dist >= min) return pos;
@@ -26,8 +29,10 @@ function pushOutOfObstacle(pos: Vec2, radius: number, obstacle: Obstacle): Vec2 
     return { x: obstacle.x + (dx / dist) * min, y: obstacle.y + (dy / dist) * min };
   }
 
-  const cx = clamp(pos.x, obstacle.minX, obstacle.maxX);
-  const cy = clamp(pos.y, obstacle.minY, obstacle.maxY);
+  const { minX, minY, maxX, maxY } = obstacle;
+  if (pos.x <= minX - radius || pos.x >= maxX + radius || pos.y <= minY - radius || pos.y >= maxY + radius) return pos;
+  const cx = clamp(pos.x, minX, maxX);
+  const cy = clamp(pos.y, minY, maxY);
   const dx = pos.x - cx;
   const dy = pos.y - cy;
   const dist = Math.hypot(dx, dy);
@@ -98,6 +103,7 @@ function segmentHitsCircle(a: Vec2, b: Vec2, cx: number, cy: number, r: number):
 
 /** Método de las "slabs" para segmento contra AABB. */
 function segmentHitsBox(a: Vec2, b: Vec2, minX: number, minY: number, maxX: number, maxY: number): boolean {
+  if ((a.x <= minX && b.x <= minX) || (a.x >= maxX && b.x >= maxX) || (a.y <= minY && b.y <= minY) || (a.y >= maxY && b.y >= maxY)) return false;
   let tMin = 0;
   let tMax = 1;
   for (const [start, delta, lo, hi] of [

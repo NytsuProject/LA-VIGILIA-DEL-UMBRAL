@@ -9,7 +9,7 @@ import { ArenaSim } from '../../src/sim/ArenaSim';
 import type { SimEvent } from '../../src/sim/events';
 import { parseTiledMap, type ArenaModel } from '../../src/world/TilemapLoader';
 
-export const MAP_URL = new URL('../../public/assets/maps/atrium_combat_lab.tmj', import.meta.url);
+export const MAP_URL = new URL('../../public/assets/maps/claustro.tmj', import.meta.url);
 
 export const loadArena = (): ArenaModel => parseTiledMap(JSON.parse(readFileSync(MAP_URL, 'utf8')));
 
@@ -22,6 +22,15 @@ export function openArena(): ArenaModel {
     playerSpawn: { x: 0, y: 0 },
     enemySpawn: { x: 90, y: 0 },
     brazier: { x: -60, y: 0 },
+    rooms: [],
+    enemies: [],
+    bossRoom: null,
+    gate: null,
+    bossEntry: null,
+    relics: [],
+    plaques: [],
+    remains: [],
+    shortcuts: [],
   };
 }
 

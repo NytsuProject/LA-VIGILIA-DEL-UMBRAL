@@ -1,0 +1,96 @@
+{
+  "id": "vigil_elder",
+  "name": "Guardián Mayor",
+  "rank": "elite",
+  "maxHp": 280,
+  "moveSpeed": 108,
+  "turnRateDegPerSec": 180,
+  "radius": 22,
+  "hurtRadius": 27,
+  "detectionRadius": 320,
+  "alertMs": 800,
+  "preferredRange": 100,
+  "minRange": 58,
+  "movement": {
+    "strafeSpeedFactor": 0.35,
+    "backstepSpeedFactor": 0.45,
+    "commitRange": 135,
+    "longRangeChance": 0,
+    "decisionMs": [700, 1200],
+    "alignTimeoutMs": 1200,
+    "linkAlignMs": 500,
+    "pursuitSpeedFactor": 1.25,
+    "rushRange": 320,
+    "rushSpeedFactor": 1.4,
+    "chaseDecisionMs": [600, 1000],
+    "chaseLongRangeChance": 0,
+    "flankCounterChance": 0
+  },
+  "anticipation": {
+    "trackMs": 400,
+    "minSpeed": 90,
+    "straightness": 0.8,
+    "maxLeadDeg": 35,
+    "maxLeadPx": 70,
+    "aimToleranceDeg": 8,
+    "orbitDegPerSec": 55,
+    "retreatSpeed": 90
+  },
+  "memory": {
+    "halfLifeMs": 3500,
+    "closeRange": 92,
+    "farRange": 200,
+    "guardRange": 160,
+    "frontDeg": 50,
+    "flankDeg": 110,
+    "recoveries": 6,
+    "rolls": 6
+  },
+  "poise": { "max": 90, "staggerMs": 1300, "resetTo": 25, "decayDelayMs": 2500, "decayPerSec": 12, "parryGain": 40 },
+  "hitstunMs": 260,
+  "flinchImmunityMs": 1600,
+  "parriedRecoveryMs": 950,
+  "pressureAfterBlocks": 2,
+  "leash": { "radius": 460, "giveUpMs": 3000 },
+  "damageScale": 0.8,
+  "windupExtraMs": 100,
+  "phases": [{ "id": "dominio", "name": "Guardia", "fromHpRatio": 1, "repositionMs": [600, 1100], "adaptStrength": 0.4, "transitionMs": 0 }],
+  "patterns": [
+    {
+      "id": "corte", "name": "Corte",
+      "steps": [{ "move": "slash" }],
+      "weights": { "dominio": 1.2 },
+      "cooldownMs": 1600
+    },
+    {
+      "id": "barrido", "name": "Barrido",
+      "steps": [{ "move": "sweep" }],
+      "weights": { "dominio": 1.6 },
+      "cooldownMs": 3000,
+      "adapt": { "front": 0.4 }
+    },
+    {
+      "id": "hendidura", "name": "Hendidura",
+      "steps": [{ "move": "cleave", "leadMs": 250 }],
+      "weights": { "dominio": 1.2 },
+      "cooldownMs": 3500
+    },
+    {
+      "id": "corte_molinete", "name": "Corte y molinete",
+      "steps": [
+        { "move": "slash" },
+        { "move": "spin", "gapMs": 260, "requires": { "maxRange": 150, "maxAngleDeg": 120 } }
+      ],
+      "weights": { "dominio": 1 },
+      "cooldownMs": 6000
+    },
+    {
+      "id": "caida", "name": "Caída",
+      "steps": [{ "move": "overhead", "windupMs": 1150 }],
+      "weights": { "dominio": 0.8 },
+      "cooldownMs": 5500,
+      "antiGuard": true,
+      "adapt": { "guarding": 1.5 }
+    }
+  ]
+}

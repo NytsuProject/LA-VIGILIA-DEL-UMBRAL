@@ -28,14 +28,14 @@ interface Report {
 }
 
 function playEncounter(style: BotStyle, seed: number): Report {
-  const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: CHALK_WARDEN_DATA, seed });
+  const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: CHALK_WARDEN_DATA, seed, start: 'boss' });
   const bot = createBot(style, seed);
   const violations = new Set<string>();
   const counts = { telegraphs: 0, parries: 0, dodges: 0, blocks: 0 };
   let playerHitsThisSwing = 0;
   let enemyHitsThisSwing = 0;
   let telegraph: { at: number; ms: number } | null = null;
-  const { bounds, obstacles } = sim.arena;
+  const { bounds } = sim.arena;
 
   while (sim.status === 'fighting' && sim.timeMs < LIMIT_MS) {
     const input = bot(sim);
@@ -74,7 +74,7 @@ function playEncounter(style: BotStyle, seed: number): Report {
       if (actor.pos.x < bounds.minX || actor.pos.x > bounds.maxX || actor.pos.y < bounds.minY || actor.pos.y > bounds.maxY) {
         violations.add('actor fuera de la arena');
       }
-      if (obstacles.some((o) => overlapsObstacle(actor.pos, radius, o, 1.5))) violations.add('actor dentro de un obstáculo');
+      if (sim.obstacles.some((o) => overlapsObstacle(actor.pos, radius, o, 1.5))) violations.add('actor dentro de un obstáculo');
     }
     if (warden.activeStrike() && warden.state !== 'Attack') violations.add('hitbox enemigo fuera de Attack');
     if (player.activeStrike() && player.attackPhase !== 'active') violations.add('hitbox jugador fuera de active');
@@ -131,7 +131,7 @@ describe('secuencia de encuentros', () => {
 
   it('el resultado no depende de la frecuencia de refresco', () => {
     const at = (hz: number) => {
-      const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: CHALK_WARDEN_DATA, seed: 3 });
+      const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: CHALK_WARDEN_DATA, seed: 3, start: 'boss' });
       const bot = createBot('aggressive', 3);
       const clock = new FixedStepClock(5);
       let steps = 0;

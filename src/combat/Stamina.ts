@@ -8,12 +8,25 @@ export class Stamina {
   /** Aliento gastado desde el inicio o el último reinicio (métricas). */
   private spent = 0;
 
+  private limit: number;
+
   constructor(
-    readonly max: number,
+    max: number,
     private readonly regenPerSec: number,
     private readonly delayMs: number,
   ) {
+    this.limit = max;
     this.value = max;
+  }
+
+  get max(): number {
+    return this.limit;
+  }
+
+  /** Más Aliento máximo (reliquia); lo que se gana llega lleno. */
+  raise(amount: number): void {
+    this.limit += amount;
+    this.value += amount;
   }
 
   get current(): number {

@@ -95,9 +95,12 @@ export interface PlayerData {
   /** Cursor más cerca del pecho que este radio (px en pantalla): no cambia la dirección. */
   aim: { deadZonePx: number };
   echo: { max: number; perParry: number; perPerfectPunish: number; punishWindowMs: number };
-  tanido: { cost: number; radius: number; startupMs: number; recoveryMs: number; interruptMs: number };
+  /** `eliteTemple`: a un élite no lo interrumpe, le suma este Temple. */
+  tanido: { cost: number; radius: number; startupMs: number; recoveryMs: number; interruptMs: number; eliteTemple: number };
   vial: { charges: number; heal: number; drinkMs: number };
   interact: { durationMs: number; range: number };
+  /** Lo que suman las reliquias del nivel al máximo de Vida y de Aliento. */
+  relics: { healthBonus: number; staminaBonus: number };
 }
 
 /** Área de daño de un ataque enemigo, en el plano del suelo. */
@@ -191,7 +194,7 @@ export const ENEMY_RANKS = ['normal', 'elite', 'boss'] as const;
 export type EnemyRank = (typeof ENEMY_RANKS)[number];
 
 export interface EnemyData {
-  id: 'chalk_warden';
+  id: string;
   name: string;
   rank: EnemyRank;
   maxHp: number;
@@ -267,6 +270,11 @@ export interface EnemyData {
   flinchImmunityMs: number;
   parriedRecoveryMs: number;
   pressureAfterBlocks: number;
+  /**
+   * Solo guardias: se rinden y vuelven a su puesto si el jugador los aleja más de `radius` px de él
+   * o si lo pierden de vista `giveUpMs`. El jefe no tiene correa.
+   */
+  leash?: { radius: number; giveUpMs: number };
   phases: EnemyPhase[];
   attacks: Record<EnemyAttackId, EnemyAttackData>;
   patterns: EnemyPattern[];

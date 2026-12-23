@@ -1,67 +1,59 @@
 /**
- * Animaciones y número de fotogramas según production/04_Manifiesto_Assets.csv.
- * Los placeholders generados respetan los mismos conteos y nombres que el arte final.
+ * Hojas de animación del arte del juego y fotogramas de cada clip. Las listas deben coincidir
+ * con las de `scripts/pack-sprites.mjs` (lo comprueba `tests/unit/sprites.test.ts`).
  */
 import type { Direction8 } from '../world/Direction';
 
-export const WATCHER_ANIMS = {
-  idle: 4,
-  walk: 6,
-  sprint: 6,
-  guard_walk: 4,
-  light_attack: 6,
-  heavy_attack: 8,
-  dodge: 6,
-  guard: 2,
-  parry: 2,
-  hit: 2,
-  death: 6,
-  heal: 6,
+export const SHEETS = {
+  /** El Vigía y los guardias (`Personaje/`). */
+  knight: {
+    clips: {
+      Idle: 17,
+      Run: 8,
+      Walk: 11,
+      WalkBack: 12,
+      WalkLeft: 11,
+      WalkRight: 11,
+      StrafeLeft: 6,
+      StrafeRight: 6,
+      StrafeBack: 5,
+      Attack: 15,
+      Kick: 12,
+      SpinAttack: 17,
+      JumpAttack: 23,
+      Slide: 15,
+      Block: 6,
+      Block2: 8,
+      Impact: 9,
+      Knock: 10,
+      Die: 27,
+      CastSky: 20,
+      PowerUp: 16,
+      Crouch: 6,
+    },
+    /** Lado del fotograma original y punto de los pies dentro de él. */
+    size: 256,
+    feet: { x: 128, y: 136 },
+  },
+  /** El Custodio con mandoble (`Personaje_2/`). */
+  greatsword: {
+    clips: { '2hIdle5': 26, '2hWalk': 9, Slash: 12 },
+    size: 512,
+    feet: { x: 258, y: 263 },
+  },
 } as const;
 
-export const WARDEN_ANIMS = {
-  idle: 3,
-  walk: 4,
-  telegraph_slash: 3,
-  attack_slash: 5,
-  telegraph_thrust: 3,
-  attack_thrust: 5,
-  // Ataques del jefe (aún no están en el manifiesto de arte).
-  telegraph_backslash: 3,
-  attack_backslash: 5,
-  telegraph_cleave: 3,
-  attack_cleave: 5,
-  telegraph_overhead: 3,
-  attack_overhead: 5,
-  telegraph_sweep: 3,
-  attack_sweep: 5,
-  telegraph_burst: 3,
-  attack_burst: 5,
-  telegraph_eruption: 3,
-  attack_eruption: 5,
-  awaken: 3,
-  hit: 2,
-  stagger: 3,
-  death: 5,
-} as const;
+export type SheetId = keyof typeof SHEETS;
+export type KnightClip = keyof (typeof SHEETS)['knight']['clips'];
+export type GreatswordClip = keyof (typeof SHEETS)['greatsword']['clips'];
 
-/**
- * Zancada de los placeholders: cada pie avanza y retrocede esta amplitud (px de fotograma).
- * El arte final puede tener otra; la cadencia se ajusta aquí.
- */
-export const STRIDE_AMPLITUDE = { walk: 14, sprint: 20, guard_walk: 6 } as const;
+export type Frame =
+  | { sheet: 'knight'; clip: KnightClip; index: number; turn?: number }
+  | { sheet: 'greatsword'; clip: GreatswordClip; index: number; turn?: number };
 
-export type WatcherAnim = keyof typeof WATCHER_ANIMS;
-export type WardenAnim = keyof typeof WARDEN_ANIMS;
+/** Numeración de las hojas: dir1 mira al suroeste y avanza en sentido horario en pantalla. */
+export const SHEET_DIRECTION: Readonly<Record<Direction8, number>> = { SW: 1, W: 2, NW: 3, N: 4, NE: 5, E: 6, SE: 7, S: 8 };
 
-export interface Frame<A extends string> {
-  anim: A;
-  index: number;
-}
-
-export type ActorEntity = 'watcher' | 'chalkwarden';
-const PREFIX: Record<ActorEntity, string> = { watcher: 'chr', chalkwarden: 'enm' };
-
-/** Nombre según GDD §17: {tipo}_{entidad}_{animacion}_{direccion}_{frame}. */
-export const frameName = (entity: ActorEntity, anim: string, direction: Direction8, index: number): string =>
-  `${PREFIX[entity]}_${entity}_${anim}_${direction}_${String(index).padStart(3, '0')}`;
+/** Nombre del fotograma dentro del atlas. */
+export const frameName = (clip: string, direction: Direction8, index: number): string =>
+  `${clip}/${SHEET_DIRECTION[direction]}/${index}`;

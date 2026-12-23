@@ -188,7 +188,7 @@ Los bots no son personas: no aprenden patrones ni dudan al castigar. Se espera q
 
 ## Animaciones y audio
 
-El audio usa los archivos de `public/assets/audio` (tabla en [`AUDIO.md`](AUDIO.md)). Las animaciones siguen siendo placeholders y estos nombres todavía no están en `production/04_Manifiesto_Assets.csv`: `telegraph_` y `attack_` de `backslash`, `cleave`, `overhead`, `sweep`, `burst` y `eruption`, más `awaken`. La embestida usa las de `thrust` y el Molinete las de `sweep`. Si hay arte final de `slash`/`thrust`/`idle`, se usa como reserva.
+El audio usa los archivos de `public/assets/audio` (tabla en [`AUDIO.md`](AUDIO.md)). Las animaciones salen de las hojas de `public/assets/Personaje_2` (mandoble): todos los golpes son tramos distintos del mismo tajo, y la muerte usa la hoja Knight ([`COMBAT_LAB.md`](COMBAT_LAB.md#arte-de-personajes)).
 
 ## Evidencia
 

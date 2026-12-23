@@ -19,7 +19,7 @@ import { Knockback } from '../combat/Knockback';
 import { Stamina } from '../combat/Stamina';
 import { Swing } from '../combat/Swing';
 import { StateMachine } from '../ai/StateMachine';
-import { add, degToRad, dot, length, normalize, scale, sub, ZERO, type Vec2 } from '../core/math';
+import { add, degToRad, length, normalize, scale, sub, ZERO, type Vec2 } from '../core/math';
 import type { CancelWindows, PlayerAttackData, PlayerAttackId, PlayerData } from '../data/types';
 import { InputBuffer, type BufferedAction } from '../input/InputBuffer';
 import type { ButtonAction, InputFrame } from '../input/InputMap';
@@ -78,8 +78,6 @@ export interface HitSource {
 }
 
 const NO_STEP: PlayerStep = { displacement: ZERO, tanidoReleased: false, restCompleted: false };
-/** Retrocede (ciclo de piernas invertido) si se desplaza a más de 110° de donde mira. */
-const BACKPEDAL_COS = Math.cos(degToRad(70));
 
 export class Player {
   pos: Vec2;
@@ -93,12 +91,11 @@ export class Player {
   readonly fsm = new StateMachine<PlayerState>('Idle');
   echo = 0;
   vialCharges: number;
+  /** Cargas de Vial ganadas (reliquia). */
+  private vialBonus = 0;
   /** Dirección de apuntado (mundo, unitaria) según el cursor. null mientras no haya cursor. */
   aim: Vec2 | null = null;
-  /**
-   * Distancia caminada o corrida desde que empezó la locomoción (sincroniza los pies).
-   * Baja al retroceder, para que el ciclo se reproduzca al revés.
-   */
+  /** Distancia caminada o corrida desde que empezó la locomoción (sincroniza los pies). */
   stride = 0;
   /** Aliento agotado corriendo: hay que soltar Shift antes de volver a correr. */
   sprintLocked = false;
@@ -197,7 +194,7 @@ export class Player {
     // Al soltar WASD el estado ya es Idle, pero los pies siguen hasta que termina la frenada.
     const walking = this.fsm.is('Move', 'Sprint', 'Guard', 'ParryWindow') || (this.fsm.state === 'Idle' && this.locomoting);
     if (!walking) this.stride = 0;
-    else this.stride += dot(moved, this.facing) < -step * BACKPEDAL_COS ? -step : step;
+    else this.stride += step;
   }
 
   hurtbox(): Hurtbox {
@@ -396,10 +393,31 @@ export class Player {
     return true;
   }
 
+  /** Cargas tras descansar: las de base más las ganadas. */
+  get maxVials(): number {
+    return this.data.vial.charges + this.vialBonus;
+  }
+
+  /** Una carga de Vial más, ahora y en cada descanso. */
+  addVial(): void {
+    this.vialBonus += 1;
+    this.vialCharges += 1;
+  }
+
+  /** Vida máxima ganada con una reliquia. */
+  addMaxHealth(amount: number): void {
+    this.health.raise(amount);
+  }
+
+  /** Aliento máximo ganado con una reliquia. */
+  addMaxStamina(amount: number): void {
+    this.stamina.raise(amount);
+  }
+
   restore(): void {
     this.health.reset();
     this.stamina.reset();
-    this.vialCharges = this.data.vial.charges;
+    this.vialCharges = this.maxVials;
     this.sprintLocked = false;
     this.velocity = ZERO;
     this.knockback.clear();

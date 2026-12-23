@@ -13,6 +13,7 @@ import { add, degToRad, distance, length, normalize, rotateTowards, scale, sub, 
 import type { EnemyAttackData, EnemyAttackId, EnemyData, EnemyPattern, EnemyPhase } from '../data/types';
 import type { EventSink } from '../sim/events';
 import { clearDistance, type Bounds, type Obstacle } from '../world/CollisionLayer';
+import type { Ambush } from '../world/TilemapLoader';
 
 export type WardenState =
   | 'Dormant'
@@ -26,6 +27,8 @@ export type WardenState =
   | 'Hitstun'
   | 'Stagger'
   | 'Transition'
+  /** Solo guardias: vuelve a su puesto tras perder al jugador. */
+  | 'Return'
   | 'Dead';
 
 export interface Push {
@@ -66,7 +69,19 @@ export interface WardenStrike {
   attack: EnemyAttackData;
 }
 
+/** Un emboscado tarda algo más en levantarse: el jugador tiene tiempo de verlo venir. */
+const AMBUSH_ALERT_MS = 900;
+
 export class ChalkWarden {
+  private static nextUid = 1;
+  /** Identificador estable de esta instancia (los eventos y las vistas lo usan). */
+  readonly uid = ChalkWarden.nextUid++;
+  /** Puesto al que vuelve un guardia (en una ronda, donde la dejó al verte). */
+  home: Vec2;
+  /** Recorrido de ronda; vacío si vigila un puesto. */
+  patrol: readonly Vec2[] = [];
+  /** Emboscado: agazapado o tendido, ciego hasta que se pasa cerca (o se le golpea). */
+  lurking: Ambush | null = null;
   pos: Vec2;
   prevPos: Vec2;
   facing: Vec2;
@@ -79,6 +94,8 @@ export class ChalkWarden {
   combo: ComboRun | null = null;
   /** La recuperación en curso es una pausa entre golpes: no se le puede hacer retroceder. */
   linking = false;
+  /** Suelo recorrido (px): la animación de marcha avanza con él, así no patina. */
+  stride = 0;
   /** Persigue a un jugador que huye (anda más deprisa). */
   pursuing = false;
   /** Índice en `data.phases`. */
@@ -98,6 +115,7 @@ export class ChalkWarden {
     spawn: Vec2,
     initialFacing: Vec2,
   ) {
+    this.home = spawn;
     this.pos = spawn;
     this.prevPos = spawn;
     this.facing = normalize(initialFacing);
@@ -115,6 +133,35 @@ export class ChalkWarden {
 
   get isDead(): boolean {
     return this.health.isDead;
+  }
+
+  /** Cuánto dura la alerta antes de ir a por ti (levantarse de una emboscada es más lento). */
+  get alertMs(): number {
+    return this.lurking ? Math.max(this.data.alertMs, AMBUSH_ALERT_MS) : this.data.alertMs;
+  }
+
+  get isBoss(): boolean {
+    return this.data.rank === 'boss';
+  }
+
+  /** Te ha visto y va a por ti (un guardia que vuelve a su puesto ya no cuenta). */
+  get isHunting(): boolean {
+    return !this.isDead && !this.fsm.is('Dormant', 'Return');
+  }
+
+  /** Guardia que se rinde: olvida el ataque en curso y regresa. */
+  beginReturn(): void {
+    this.endAttack();
+    this.knockback.clear();
+    this.fsm.go('Return');
+  }
+
+  /** De vuelta en su puesto: se recupera del todo y queda a la espera. */
+  settle(facing: Vec2): void {
+    this.health.reset();
+    this.poise.reset();
+    this.facing = facing;
+    this.fsm.go('Dormant');
   }
 
   get phaseData(): EnemyPhase {
@@ -258,10 +305,16 @@ export class ChalkWarden {
     this.stun('Hitstun', ms);
   }
 
+  /** Temple sin daño (Tañido contra un élite). */
+  pressure(amount: number, emit: EventSink): void {
+    if (this.isDead || this.invulnerable || this.fsm.state === 'Stagger') return;
+    this.applyPressure(amount, emit);
+  }
+
   private applyPressure(amount: number, emit: EventSink): boolean {
     if (!this.poise.add(amount)) return false;
     this.stun('Stagger', this.data.poise.staggerMs);
-    emit({ type: 'poiseBreak', at: this.pos });
+    emit({ type: 'poiseBreak', at: this.pos, enemy: this.uid, boss: this.isBoss });
     return true;
   }
 
@@ -274,6 +327,6 @@ export class ChalkWarden {
   private die(emit: EventSink): void {
     this.endAttack();
     this.fsm.go('Dead');
-    emit({ type: 'death', actor: 'warden', at: this.pos });
+    emit({ type: 'death', actor: 'warden', at: this.pos, enemy: this.uid, boss: this.isBoss });
   }
 }

@@ -44,7 +44,7 @@ function hitRate(style: BotStyle, phase: number): number {
   let attacks = 0;
   let hits = 0;
   for (const seed of [1, 2, 3, 4]) {
-    const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: immortal(), seed });
+    const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: immortal(), seed, start: 'boss' });
     sim.warden.phase = phase;
     const bot = createBot(style, seed);
     let open = false;
@@ -66,7 +66,7 @@ function hitRate(style: BotStyle, phase: number): number {
 
 /** Combate completo contra el Custodio tal como se juega. */
 function fight(style: BotStyle, seed: number): { won: boolean; seconds: number } {
-  const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: CHALK_WARDEN_DATA, seed });
+  const sim = new ArenaSim(loadArena(), { playerData: PLAYER_DATA, enemyData: CHALK_WARDEN_DATA, seed, start: 'boss' });
   const bot = createBot(style, seed);
   while (sim.status === 'fighting' && sim.timeMs < 600_000) sim.step(bot(sim));
   return { won: sim.status === 'won', seconds: sim.timeMs / 1000 };

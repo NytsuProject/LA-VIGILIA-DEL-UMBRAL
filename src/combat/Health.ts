@@ -1,8 +1,21 @@
 export class Health {
   private value: number;
 
-  constructor(readonly max: number) {
+  private limit: number;
+
+  constructor(max: number) {
+    this.limit = max;
     this.value = max;
+  }
+
+  get max(): number {
+    return this.limit;
+  }
+
+  /** Más vida máxima (reliquia); lo que se gana llega lleno. */
+  raise(amount: number): void {
+    this.limit += amount;
+    this.value += amount;
   }
 
   get current(): number {
@@ -29,6 +42,6 @@ export class Health {
   }
 
   reset(): void {
-    this.value = this.max;
+    this.value = this.limit;
   }
 }

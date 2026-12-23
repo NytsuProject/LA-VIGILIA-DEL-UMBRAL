@@ -49,6 +49,8 @@ export class MetricsRecorder {
     this.previousState = player.state;
 
     for (const event of events) {
+      // Las métricas son del jefe: lo que hagan los guardias no cuenta.
+      if ('boss' in event && event.boss === false) continue;
       switch (event.type) {
         case 'playerAttack':
           t.attacks += 1;

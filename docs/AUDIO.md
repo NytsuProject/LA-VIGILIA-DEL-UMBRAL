@@ -25,9 +25,16 @@ Los nombres van sin el prefijo `aud_sound_`.
 | `enemy_swing` | En cada golpe con la hoja |
 | `enemy_impact_ground` | Hendidura, Caída, Estallido y Brote |
 | `enemy_hit`, `poise_break` | Al recibir un golpe o romperse su Temple |
-| `boss_footstep` | Una pisada por ciclo de marcha, más floja cuanto más lejos |
+| `boss_footstep` | En cada apoyo al andar (dos por ciclo), más floja cuanto más lejos |
 | `boss_phase_change` | Al pasar a la segunda fase |
 | `boss_death` + `boss_victory` | Al morir; la resolución entra 2,4 s después |
+
+| Exploración | Cuándo |
+|---|---|
+| `alert` | Un guardia te ve (sin la entrada del jefe) |
+| `enemy_telegraph_*`, `enemy_swing`, `enemy_hit`, `poise_break` | Los guardias suenan como el jefe |
+| `enemy_impact_ground` | Un guardia se desploma, se sella el umbral o se levanta la tranca |
+| Vial (sintetizado) | Al tomar una reliquia |
 
 | Música | Cuándo |
 |---|---|
