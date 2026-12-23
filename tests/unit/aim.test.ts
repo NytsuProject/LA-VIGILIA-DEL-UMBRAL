@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHEST_HEIGHT_PX } from '../../src/app/constants';
 import { degToRad, type Vec2 } from '../../src/core/math';
-import { PLAYER_DATA } from '../../src/data';
+import { CHALK_WARDEN_DATA, PLAYER_DATA } from '../../src/data';
 import { aimPointFromView, viewPointFromAim } from '../../src/input/aim';
 import { sectorFor } from '../../src/world/Direction';
 import { worldToScreen } from '../../src/world/IsometricCoordinates';
@@ -118,12 +118,12 @@ describe('apuntado', () => {
   it('el golpe sale hacia el cursor: apuntando al otro lado no alcanza', () => {
     const away = new Harness();
     away.aimToward(-1, 0).run(10).press('light').run(600);
-    expect(away.warden.health.current).toBe(120);
+    expect(away.warden.health.current).toBe(CHALK_WARDEN_DATA.maxHp);
 
     const toward = new Harness();
     toward.player.facing = { x: -1, y: 0 };
     toward.aimToward(1, 0).press('light').run(600);
-    expect(toward.warden.health.current).toBe(120 - PLAYER_DATA.attacks.light1.damage);
+    expect(toward.warden.health.current).toBe(CHALK_WARDEN_DATA.maxHp - PLAYER_DATA.attacks.light1.damage);
   });
 
   it('el rodamiento va con WASD, sin importar el cursor, y el Vigía lo encara', () => {

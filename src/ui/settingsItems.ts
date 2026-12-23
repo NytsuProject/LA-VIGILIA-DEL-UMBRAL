@@ -19,6 +19,7 @@ export function settingsItems(scene: Phaser.Scene, services: Services, onChange:
   return [
     setting('masterVolume', 'Volumen maestro', (s) => percent(s.masterVolume)),
     setting('sfxVolume', 'Volumen de efectos', (s) => percent(s.sfxVolume)),
+    setting('musicVolume', 'Volumen de música', (s) => percent(s.musicVolume)),
     setting('muted', 'Silenciar', (s) => (s.muted ? 'Sí' : 'No')),
     setting('screenShake', 'Sacudida de cámara', (s) => (s.screenShake === 0 ? 'Desactivada' : percent(s.screenShake))),
     setting('hitstop', 'Hitstop', (s) => (s.hitstop === 0 ? 'Desactivado' : percent(s.hitstop))),

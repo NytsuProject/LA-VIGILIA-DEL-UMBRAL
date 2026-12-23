@@ -16,7 +16,7 @@ export class CombatSystem {
   resolve(player: Player, warden: ChalkWarden, ctx: PlayerContext): number {
     // Ambos golpes se comprueban antes de aplicar ninguno (los intercambios son posibles).
     const enemyStrike = this.enemyConnects(player, warden);
-    const playerStrike = this.playerConnects(player, warden);
+    const playerStrike = this.playerConnects(player, warden, ctx.emit);
     let hitstop = 0;
     if (enemyStrike) hitstop = this.applyEnemyStrike(player, warden, enemyStrike, ctx);
     if (playerStrike) hitstop = Math.max(hitstop, this.applyPlayerStrike(player, warden, playerStrike, ctx.emit));
@@ -25,7 +25,7 @@ export class CombatSystem {
 
   releaseTanido(player: Player, warden: ChalkWarden, emit: EventSink): void {
     const { radius, interruptMs } = player.data.tanido;
-    const hit = !warden.isDead && distance(player.pos, warden.pos) <= radius + warden.data.hurtRadius;
+    const hit = !warden.isDead && !warden.invulnerable && distance(player.pos, warden.pos) <= radius + warden.data.hurtRadius;
     emit({ type: 'tanido', at: player.pos, radius, hit });
     if (hit) warden.interrupt(interruptMs);
   }
@@ -34,14 +34,20 @@ export class CombatSystem {
     const strike = warden.activeStrike();
     if (!strike || player.isDead || strike.swing.hasResolved('player')) return null;
     if (!hitboxOverlaps(strike.hitbox, player.hurtbox())) return null;
-    return segmentBlocked(warden.pos, player.pos, this.obstacles) ? null : strike;
+    return segmentBlocked(strike.source, player.pos, this.obstacles) ? null : strike;
   }
 
-  private playerConnects(player: Player, warden: ChalkWarden): PlayerStrike | null {
+  private playerConnects(player: Player, warden: ChalkWarden, emit: EventSink): PlayerStrike | null {
     const strike = player.activeStrike();
     if (!strike || warden.isDead || strike.swing.hasResolved('warden')) return null;
     if (!hitboxOverlaps(strike.hitbox, warden.hurtbox())) return null;
-    return segmentBlocked(player.pos, warden.pos, this.obstacles) ? null : strike;
+    if (segmentBlocked(player.pos, warden.pos, this.obstacles)) return null;
+    if (warden.invulnerable) {
+      strike.swing.markResolved('warden');
+      emit({ type: 'deflected', at: warden.pos });
+      return null;
+    }
+    return strike;
   }
 
   private applyEnemyStrike(player: Player, warden: ChalkWarden, strike: WardenStrike, ctx: PlayerContext): number {
@@ -60,17 +66,21 @@ export class CombatSystem {
     // Una esquiva no "consume" el swing: si sigue activo tras los i-frames, puede alcanzar.
     if (outcome.kind !== 'dodged') strike.swing.markResolved('player');
     player.receiveHit(outcome, strike.swing.id, strike.attack.hitstunMs, ctx, {
-      from: warden.pos,
+      // Un brote de suelo empuja desde su centro; el resto, desde el Custodio.
+      from: strike.attack.shape.kind === 'target' ? strike.source : warden.pos,
       knockback: strike.attack.knockback,
     });
 
     switch (outcome.kind) {
       case 'parried':
-        warden.parried(ctx.emit, {
-          direction: subtract(warden.pos, player.pos),
-          distance: parry.knockback,
-          durationMs: feel.knockbackMs,
-        });
+        // Un brote de suelo no es su arma: desviarlo evita el daño, pero a él no le afecta.
+        if (strike.attack.shape.kind !== 'target') {
+          warden.parried(ctx.emit, {
+            direction: subtract(warden.pos, player.pos),
+            distance: parry.knockback,
+            durationMs: feel.knockbackMs,
+          });
+        }
         return feel.hitstopMs.parry;
       case 'blocked':
         warden.consecutiveBlocks += 1;

@@ -126,6 +126,39 @@ export function segmentBlocked(a: Vec2, b: Vec2, obstacles: readonly Obstacle[],
   );
 }
 
+/**
+ * Cuánto se puede avanzar desde `from` en `direction` (unitaria), hasta `max`, sin cruzar un
+ * obstáculo (inflado en `inflate`) ni salir de la arena.
+ */
+export function clearDistance(
+  from: Vec2,
+  direction: Vec2,
+  max: number,
+  inflate: number,
+  obstacles: readonly Obstacle[],
+  bounds: Bounds,
+): number {
+  const within = (value: number, start: number, lo: number, hi: number): boolean =>
+    value >= Math.min(lo + inflate, start) && value <= Math.max(hi - inflate, start);
+  const free = (travel: number): boolean => {
+    const to = { x: from.x + direction.x * travel, y: from.y + direction.y * travel };
+    return (
+      within(to.x, from.x, bounds.minX, bounds.maxX) &&
+      within(to.y, from.y, bounds.minY, bounds.maxY) &&
+      !segmentBlocked(from, to, obstacles, inflate)
+    );
+  };
+  if (free(max)) return max;
+  let low = 0;
+  let high = max;
+  for (let i = 0; i < 12; i += 1) {
+    const middle = (low + high) / 2;
+    if (free(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
 /** Separa dos actores. `shareA` = fracción del empuje que recibe A. */
 export function separateCircles(
   a: Vec2,

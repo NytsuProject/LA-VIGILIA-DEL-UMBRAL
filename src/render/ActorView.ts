@@ -12,7 +12,23 @@ import { cardinalFor, sectorFor, type Cardinal, type Direction8 } from '../world
 import { PLACEHOLDER_ATLAS } from './textures';
 
 /** Si falta el arte final de una animación, se usa este antes que el placeholder. */
-const ANIM_FALLBACK: Readonly<Record<string, string>> = { sprint: 'walk', guard_walk: 'guard' };
+const ANIM_FALLBACK: Readonly<Record<string, string>> = {
+  sprint: 'walk',
+  guard_walk: 'guard',
+  telegraph_backslash: 'telegraph_slash',
+  attack_backslash: 'attack_slash',
+  telegraph_cleave: 'telegraph_thrust',
+  attack_cleave: 'attack_thrust',
+  telegraph_overhead: 'telegraph_slash',
+  attack_overhead: 'attack_slash',
+  telegraph_sweep: 'telegraph_slash',
+  attack_sweep: 'attack_slash',
+  telegraph_burst: 'telegraph_slash',
+  attack_burst: 'attack_slash',
+  telegraph_eruption: 'telegraph_slash',
+  attack_eruption: 'attack_slash',
+  awaken: 'idle',
+};
 
 export class ActorView {
   readonly sprite: Phaser.GameObjects.Image;

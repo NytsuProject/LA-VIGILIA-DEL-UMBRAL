@@ -50,7 +50,7 @@ describe('ciclo de la IA', () => {
     expect(h.count('enemyAttack')).toBeLessThanOrEqual(starts.length);
   });
 
-  it('no gira durante el ataque y nunca gira más rápido que su límite', () => {
+  it('no gira durante el aviso, el golpe ni la recuperación, y nunca más rápido que su límite', () => {
     const h = new Harness({ enemy: enemy() });
     const maxStep = degToRad(CHALK_WARDEN_DATA.turnRateDegPerSec) * 0.005 + 1e-9;
     let locked: { x: number; y: number } | null = null;
@@ -62,7 +62,8 @@ describe('ciclo de la IA', () => {
       const previous = h.warden.state;
       h.run(5);
       if (h.warden.state === 'Telegraph' && previous !== 'Telegraph') locked = h.warden.facing;
-      if (['Telegraph', 'Attack', 'Recovery'].includes(h.warden.state)) {
+      // La pausa entre golpes de un combo no es compromiso: se reorienta a velocidad limitada.
+      if (['Telegraph', 'Attack'].includes(h.warden.state) || (h.warden.state === 'Recovery' && !h.warden.linking)) {
         if (locked) expect(angleBetween(h.warden.facing, locked)).toBeLessThan(1e-9);
       } else {
         locked = null;
@@ -78,13 +79,23 @@ describe('ciclo de la IA', () => {
     expect(h.player.health.current).toBe(100);
   });
 
-  it('tras repetir guardia prioriza la estocada de presión (siempre anunciada)', () => {
-    const h = new Harness({ enemy: enemy() });
-    h.warden.consecutiveBlocks = CHALK_WARDEN_DATA.pressureAfterBlocks;
-    h.warden.fsm.go('Approach');
-    h.until(() => h.warden.state === 'Telegraph');
-    expect(h.warden.attack?.id).toBe('thrust');
-    expect(h.count('enemyTelegraph', (e) => e.attack === 'thrust')).toBe(1);
+  it('tras repetir guardia favorece los patrones anti-guardia, sin convertirlos en seguros', () => {
+    const picks = (blocks: number): number => {
+      let antiGuard = 0;
+      for (let seed = 1; seed <= 100; seed += 1) {
+        const h = new Harness({ enemy: enemy(), seed });
+        h.warden.consecutiveBlocks = blocks;
+        h.warden.fsm.go('Approach');
+        h.until(() => h.warden.state === 'Telegraph');
+        const [first] = h.events.filter((e) => e.type === 'enemyTelegraph');
+        if (first?.type === 'enemyTelegraph' && ['presion_estocada', 'caida'].includes(first.pattern!)) antiGuard += 1;
+      }
+      return antiGuard;
+    };
+    const calm = picks(0);
+    const pressing = picks(CHALK_WARDEN_DATA.pressureAfterBlocks);
+    expect(pressing).toBeGreaterThan(calm * 1.6);
+    expect(pressing).toBeLessThan(90);
   });
 
   it('el aturdimiento ligero no se puede encadenar indefinidamente', () => {
@@ -93,7 +104,7 @@ describe('ciclo de la IA', () => {
     expect(h.warden.state).toBe('Hitstun');
     h.run(600);
     h.press('light').run(200);
-    expect(h.warden.health.current).toBe(76);
+    expect(h.warden.health.current).toBe(CHALK_WARDEN_DATA.maxHp - 44);
     expect(h.warden.state).not.toBe('Hitstun');
   });
 
@@ -114,7 +125,10 @@ describe('ciclo de la IA', () => {
     const arena = openArena();
     arena.enemySpawn = { x: 320, y: 0 };
     arena.obstacles = [{ kind: 'circle', id: 'column', x: 160, y: 0, r: 40 }];
-    const h = new Harness({ arena, enemy: enemy() });
+    // Sin ataques a distancia: para atacar tiene que llegar andando.
+    const data = enemy();
+    data.patterns = data.patterns.filter((p) => data.attacks[p.steps[0]!.move].engage.minRange < 100);
+    const h = new Harness({ arena, enemy: data });
     h.warden.fsm.go('Approach');
     h.until(() => h.warden.state === 'Telegraph', 8000);
     expect(Math.hypot(...Object.values(sub(h.warden.pos, h.player.pos)) as [number, number])).toBeLessThan(150);

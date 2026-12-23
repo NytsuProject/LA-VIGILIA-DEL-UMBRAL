@@ -14,6 +14,8 @@ interface LvduQaHandle {
   readonly paused: boolean;
   readonly debug: boolean;
   readonly sounds: readonly string[];
+  /** Música pedida y sonando, y archivos de audio ya descodificados. */
+  audio(): { state: string; playing: string[]; loaded: string[] };
   fps(): number;
 }
 

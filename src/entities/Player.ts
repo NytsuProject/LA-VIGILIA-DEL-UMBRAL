@@ -104,7 +104,7 @@ export class Player {
   sprintLocked = false;
   /** Dirección de la esquiva en curso (mundo). */
   dodgeDirection: Vec2 = ZERO;
-  attack: { id: PlayerAttackId; swing: Swing } | null = null;
+  attack: { id: PlayerAttackId; swing: Swing; struck: boolean } | null = null;
 
   private readonly buffer: InputBuffer;
   private clock = 0;
@@ -209,7 +209,7 @@ export class Player {
     if (!this.attack || this.attackPhase !== 'active') return null;
     const attack = this.data.attacks[this.attack.id];
     return {
-      hitbox: { origin: this.pos, direction: this.facing, reach: attack.reach, arcRad: degToRad(attack.arcDeg) },
+      hitbox: { kind: 'sector', origin: this.pos, direction: this.facing, reach: attack.reach, arcRad: degToRad(attack.arcDeg) },
       swing: this.attack.swing,
       attackId: this.attack.id,
       attack,
@@ -246,6 +246,7 @@ export class Player {
       case 'LightAttack':
       case 'HeavyAttack':
         if (this.attackPhase === 'done') this.enterNeutral();
+        else this.announceStrike(ctx);
         break;
       case 'Dodge':
         if (this.fsm.time >= this.data.dodge.durationMs + this.data.dodge.recoveryMs) {
@@ -530,9 +531,15 @@ export class Player {
     const forward = Math.max(0, this.velocity.x * this.facing.x + this.velocity.y * this.facing.y);
     this.velocity = scale(this.facing, forward);
     const data = this.data.attacks[id];
-    this.attack = { id, swing: new Swing() };
+    this.attack = { id, swing: new Swing(), struck: false };
     this.fsm.go(data.kind === 'light' ? 'LightAttack' : 'HeavyAttack');
     ctx.emit({ type: 'playerAttack', attack: id, kind: data.kind, at: this.pos, facing: this.facing });
+  }
+
+  private announceStrike(ctx: PlayerContext): void {
+    if (!this.attack || this.attack.struck || this.attackPhase !== 'active') return;
+    this.attack.struck = true;
+    ctx.emit({ type: 'playerStrike', attack: this.attack.id, kind: this.data.attacks[this.attack.id].kind, at: this.pos });
   }
 
   private startDodge(entry: BufferedAction, input: InputFrame, ctx: PlayerContext): void {

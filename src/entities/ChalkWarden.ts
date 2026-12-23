@@ -1,17 +1,18 @@
 /**
- * Custodio de Cal: estado físico y reacciones al daño. Las decisiones (cuándo acercarse,
- * atacar, etc.) viven en ai/ChalkWardenAI.
+ * Custodio de Cal: estado físico, ataque en curso y reacciones al daño. Las decisiones (cuándo
+ * acercarse, qué patrón usar, etc.) viven en ai/ChalkWardenAI.
  */
-import type { Hitbox } from '../combat/Hitbox';
+import { enemyArea, type Hitbox } from '../combat/Hitbox';
 import type { Hurtbox } from '../combat/Hurtbox';
 import { Knockback } from '../combat/Knockback';
 import { Health } from '../combat/Health';
 import { Poise } from '../combat/Poise';
 import { Swing } from '../combat/Swing';
 import { StateMachine } from '../ai/StateMachine';
-import { degToRad, length, normalize, rotateTowards, sub, type Vec2 } from '../core/math';
-import type { EnemyAttackData, EnemyAttackId, EnemyData } from '../data/types';
+import { add, degToRad, distance, length, normalize, rotateTowards, scale, sub, type Vec2 } from '../core/math';
+import type { EnemyAttackData, EnemyAttackId, EnemyData, EnemyPattern, EnemyPhase } from '../data/types';
 import type { EventSink } from '../sim/events';
+import { clearDistance, type Bounds, type Obstacle } from '../world/CollisionLayer';
 
 export type WardenState =
   | 'Dormant'
@@ -24,6 +25,7 @@ export type WardenState =
   | 'Reposition'
   | 'Hitstun'
   | 'Stagger'
+  | 'Transition'
   | 'Dead';
 
 export interface Push {
@@ -32,8 +34,33 @@ export interface Push {
   durationMs: number;
 }
 
+/** Ataque en curso, desde su aviso hasta que acaba su recuperación. */
+export interface WardenAttack {
+  id: EnemyAttackId;
+  swing: Swing;
+  /** Área de daño, fijada al empezar el aviso. */
+  area: Hitbox;
+  /** Desde dónde sale el golpe (oclusión por obstáculos). */
+  source: Vec2;
+  /** Duración del aviso de este golpe (puede sustituir la del ataque). */
+  windupMs: number;
+  /** El patrón tiene más pasos: el aviso lo indica sin decir cuáles. */
+  chains: boolean;
+  /** El aviso se cortó sin golpe (amago). */
+  feinted: boolean;
+  /** Avance del paso ofensivo, recortado si hay algo delante. */
+  stepDistance: number;
+}
+
+export interface ComboRun {
+  pattern: EnemyPattern;
+  /** Índice del paso en curso. */
+  step: number;
+}
+
 export interface WardenStrike {
   hitbox: Hitbox;
+  source: Vec2;
   swing: Swing;
   attackId: EnemyAttackId;
   attack: EnemyAttackData;
@@ -47,13 +74,23 @@ export class ChalkWarden {
   readonly poise: Poise;
   readonly knockback = new Knockback();
   readonly fsm = new StateMachine<WardenState>('Dormant');
-  attack: { id: EnemyAttackId; swing: Swing } | null = null;
-  readonly cooldowns: Record<EnemyAttackId, number> = { slash: 0, thrust: 0 };
-  /** Guardias consecutivas del jugador frente a sus golpes (dispara la estocada de presión). */
+  attack: WardenAttack | null = null;
+  /** Patrón en curso; cualquier interrupción lo descarta. */
+  combo: ComboRun | null = null;
+  /** La recuperación en curso es una pausa entre golpes: no se le puede hacer retroceder. */
+  linking = false;
+  /** Persigue a un jugador que huye (anda más deprisa). */
+  pursuing = false;
+  /** Índice en `data.phases`. */
+  phase = 0;
+  /** Enfriamiento por patrón (ms). */
+  readonly cooldowns: Record<string, number> = {};
+  /** Guardias consecutivas del jugador frente a sus golpes (favorece la presión anti-guardia). */
   consecutiveBlocks = 0;
   /** Duración de la recuperación en curso (se alarga si le hacen parry). */
   recoveryMs = 0;
   stunMs = 0;
+  transitionMs = 0;
   private flinchImmunityMs = 0;
 
   constructor(
@@ -80,9 +117,18 @@ export class ChalkWarden {
     return this.health.isDead;
   }
 
+  get phaseData(): EnemyPhase {
+    return this.data.phases[this.phase]!;
+  }
+
   /** Fase comprometida: la orientación queda bloqueada y los golpes no lo interrumpen. */
   get isCommitted(): boolean {
     return this.fsm.is('Telegraph', 'Attack');
+  }
+
+  /** Durante la transición de fase no recibe daño (dura poco y no ataca). */
+  get invulnerable(): boolean {
+    return this.fsm.is('Transition');
   }
 
   get currentAttack(): EnemyAttackData | null {
@@ -96,20 +142,16 @@ export class ChalkWarden {
   activeStrike(): WardenStrike | null {
     const attack = this.currentAttack;
     if (!this.attack || !attack || this.fsm.state !== 'Attack' || this.fsm.time >= attack.activeMs) return null;
-    return {
-      hitbox: { origin: this.pos, direction: this.facing, reach: attack.reach, arcRad: degToRad(attack.arcDeg) },
-      swing: this.attack.swing,
-      attackId: this.attack.id,
-      attack,
-    };
+    const { area, source, swing, id } = this.attack;
+    return { hitbox: area, source, swing, attackId: id, attack };
   }
 
   tick(dtMs: number): void {
     this.fsm.tick(dtMs);
     this.poise.update(dtMs);
     this.flinchImmunityMs = Math.max(0, this.flinchImmunityMs - dtMs);
-    for (const id of Object.keys(this.cooldowns) as EnemyAttackId[]) {
-      this.cooldowns[id] = Math.max(0, this.cooldowns[id] - dtMs);
+    for (const id of Object.keys(this.cooldowns)) {
+      this.cooldowns[id] = Math.max(0, this.cooldowns[id]! - dtMs);
     }
   }
 
@@ -119,20 +161,69 @@ export class ChalkWarden {
     this.facing = rotateTowards(this.facing, direction, degToRad(this.data.turnRateDegPerSec) * (dtMs / 1000));
   }
 
-  beginTelegraph(id: EnemyAttackId): void {
-    this.attack = { id, swing: new Swing() };
-    this.cooldowns[id] = this.data.attacks[id].cooldownMs;
+  /**
+   * Empieza el aviso de un golpe con la orientación actual. El área queda fijada aquí; `target`
+   * solo lo usan los ataques de suelo. Con `world`, las franjas y los avances se acortan ante
+   * muros y columnas, así lo dibujado es lo que golpea.
+   */
+  beginTelegraph(
+    id: EnemyAttackId,
+    options: { windupMs?: number; chains?: boolean; target?: Vec2; world?: { obstacles: readonly Obstacle[]; bounds: Bounds } } = {},
+  ): void {
+    const attack = this.data.attacks[id];
+    const target = options.target ?? add(this.pos, scale(this.facing, 150));
+    let lineLength: number | undefined;
+    let stepDistance = attack.step?.distance ?? 0;
+    // El paso ofensivo acaba justo delante del punto apuntado, sin atravesarlo.
+    if (options.target && attack.step) {
+      stepDistance = Math.min(stepDistance, Math.max(0, distance(this.pos, options.target) - this.data.radius * 2));
+    }
+    if (options.world && attack.shape.kind === 'line') {
+      const { obstacles, bounds } = options.world;
+      lineLength = clearDistance(this.pos, this.facing, attack.shape.length, 0, obstacles, bounds);
+      if (attack.step) {
+        stepDistance = clearDistance(this.pos, this.facing, stepDistance, this.data.radius * 0.8, obstacles, bounds);
+      }
+    }
+    this.knockback.clear();
+    this.linking = false;
+    this.attack = {
+      id,
+      swing: new Swing(),
+      ...enemyArea(attack.shape, this.pos, this.facing, target, lineLength),
+      stepDistance,
+      windupMs: options.windupMs ?? attack.telegraphMs,
+      chains: options.chains ?? false,
+      feinted: false,
+    };
     this.fsm.go('Telegraph');
   }
 
-  beginRecovery(ms: number): void {
+  /** `linking`: pausa entre golpes de un patrón, no una ventana de castigo completa. */
+  beginRecovery(ms: number, linking = false): void {
     this.recoveryMs = ms;
+    this.linking = linking;
     this.fsm.go('Recovery');
+  }
+
+  beginTransition(ms: number): void {
+    this.endAttack();
+    this.knockback.clear();
+    this.poise.reset();
+    this.transitionMs = ms;
+    this.fsm.go('Transition');
+  }
+
+  /** Olvida el ataque y el patrón en curso. */
+  endAttack(): void {
+    this.attack = null;
+    this.combo = null;
+    this.linking = false;
   }
 
   /** Golpe del jugador. Devuelve true si rompió el Temple. */
   takeHit(damage: number, temple: number, emit: EventSink, push?: Push): boolean {
-    if (this.isDead) return false;
+    if (this.isDead || this.invulnerable) return false;
     this.health.damage(damage);
     if (this.health.isDead) {
       this.die(emit);
@@ -142,7 +233,7 @@ export class ChalkWarden {
     // Comprometido en un ataque no retrocede: su alcance y geometría no cambian.
     if (push && !this.isCommitted) this.knockback.apply(push.direction, push.distance, push.durationMs);
     if (broke) return true;
-    const flinchable = !this.isCommitted && this.fsm.state !== 'Stagger' && this.flinchImmunityMs <= 0;
+    const flinchable = !this.isCommitted && !this.linking && this.fsm.state !== 'Stagger' && this.flinchImmunityMs <= 0;
     if (flinchable) {
       this.flinchImmunityMs = this.data.flinchImmunityMs;
       this.stun('Hitstun', this.data.hitstunMs);
@@ -150,10 +241,12 @@ export class ChalkWarden {
     return false;
   }
 
-  /** Parry del jugador: corta el ataque, abre una recuperación larga y suma Temple. */
+  /** Parry del jugador: corta el ataque y el patrón, abre una recuperación larga y suma Temple. */
   parried(emit: EventSink, push?: Push): void {
     if (this.isDead) return;
     this.consecutiveBlocks = 0;
+    this.combo = null;
+    if (this.attack) this.attack.chains = false;
     this.beginRecovery(this.data.parriedRecoveryMs);
     if (push) this.knockback.apply(push.direction, push.distance, push.durationMs);
     this.applyPressure(this.data.poise.parryGain, emit);
@@ -161,7 +254,7 @@ export class ChalkWarden {
 
   /** Tañido sobre un enemigo estándar: interrumpe cualquier acción. */
   interrupt(ms: number): void {
-    if (this.isDead || this.fsm.state === 'Stagger') return;
+    if (this.isDead || this.invulnerable || this.fsm.state === 'Stagger') return;
     this.stun('Hitstun', ms);
   }
 
@@ -173,13 +266,13 @@ export class ChalkWarden {
   }
 
   private stun(state: 'Hitstun' | 'Stagger', ms: number): void {
-    this.attack = null;
+    this.endAttack();
     this.stunMs = ms;
     this.fsm.go(state);
   }
 
   private die(emit: EventSink): void {
-    this.attack = null;
+    this.endAttack();
     this.fsm.go('Dead');
     emit({ type: 'death', actor: 'warden', at: this.pos });
   }
