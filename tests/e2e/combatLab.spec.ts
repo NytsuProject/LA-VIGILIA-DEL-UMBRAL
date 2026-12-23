@@ -3,6 +3,7 @@
  * través de window.__lvdu (?qa=1 o ?bot=) y espera por estado, nunca por tiempo de pared.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { readdirSync } from 'node:fs';
 
 /** Errores de consola, excepciones y respuestas fallidas (p. ej. rutas rotas en la subruta). */
 function collectProblems(page: Page): string[] {
@@ -35,6 +36,16 @@ const sim = (page: Page) =>
     };
   });
 
+/**
+ * La pelea completa dura unos 3 min; para probar el flujo de victoria se recorta la vida del jefe
+ * con el gancho de QA (el cambio de fase sigue ocurriendo porque queda por debajo de la mitad).
+ */
+const weakenWarden = (page: Page, hp: number) =>
+  page.evaluate((target) => {
+    const { health } = window.__lvdu!.sim.warden;
+    health.damage(health.current - target);
+  }, hp);
+
 /** Confirma "Comenzar vigilia" en el menú y espera a que arranque el Atrio. */
 async function enterFromMenu(page: Page): Promise<void> {
   await page.goto('./?qa=1');
@@ -56,7 +67,7 @@ test('arranca en una subruta, entra desde el menú y responde al teclado', async
   await enterFromMenu(page);
   await expect.poll(async () => (await sim(page))?.time ?? 0).toBeGreaterThan(200);
   const before = (await sim(page))!;
-  expect(before).toMatchObject({ status: 'fighting', hp: 100, wardenHp: 120 });
+  expect(before).toMatchObject({ status: 'fighting', hp: 100, wardenHp: 900 });
 
   // W (arriba en pantalla) lleva hacia el norte del mundo.
   await page.keyboard.down('KeyW');
@@ -127,7 +138,12 @@ test('el Vigía mira al cursor mientras WASD lo mueve, y el golpe sale hacia all
   expect(problems).toEqual([]);
 });
 
-test('la barra del jefe aparece con el encuentro, sin fijar objetivo, y se retira al vencer', async ({ page }) => {
+test('la barra del jefe aparece sin fijar objetivo, anuncia la segunda fase y se retira al vencer', async ({ page }) => {
+  const bossName = () =>
+    page.evaluate(() => {
+      const ui = window.__lvdu!.game.scene.getScene('UI') as unknown as { boss: { name: { text: string } } };
+      return ui.boss.name.text;
+    });
   const bossBar = () =>
     page.evaluate(() => {
       const ui = window.__lvdu!.game.scene.getScene('UI') as unknown as { boss: { container: { visible: boolean } } };
@@ -138,6 +154,9 @@ test('la barra del jefe aparece con el encuentro, sin fijar objetivo, y se retir
   await expect.poll(async () => (await sim(page))?.time ?? 0).toBeGreaterThan(0);
   expect(await bossBar()).toBe(false);
   await expect.poll(bossBar).toBe(true);
+  expect(await bossName()).toBe('Custodio de Cal');
+  await weakenWarden(page, 240);
+  await expect.poll(bossName, { timeout: 90_000 }).toContain('Despertar');
   await expect.poll(async () => (await sim(page))!.status, { timeout: 90_000 }).toBe('won');
   await expect.poll(bossBar).toBe(false);
 });
@@ -184,10 +203,14 @@ test('Esc pausa la simulación y la reanuda', async ({ page }) => {
 test('combate esencial: el parry derrota al Custodio', async ({ page }) => {
   const problems = collectProblems(page);
   await page.goto('./?bot=parrier&seed=3');
+  await expect.poll(async () => (await sim(page))?.time ?? 0).toBeGreaterThan(0);
+  await weakenWarden(page, 240);
   await expect.poll(async () => (await sim(page))?.status, { timeout: 90_000 }).toBe('won');
   expect((await sim(page))!.hp).toBeGreaterThan(0);
   const sounds = await page.evaluate(() => [...window.__lvdu!.sounds]);
-  expect(sounds).toEqual(expect.arrayContaining(['enemy_telegraph_thrust', 'parry', 'death']));
+  expect(sounds).toEqual(expect.arrayContaining(['alert', 'boss_intro', 'phase_shift', 'parry', 'boss_death', 'boss_victory']));
+  // Qué ataques salen depende del sorteo de patrones; lo que no puede faltar es que suenen distintos.
+  expect(new Set(sounds.filter((cue) => cue.startsWith('enemy_telegraph_'))).size).toBeGreaterThan(1);
 
   // Enter en el cartel de victoria vuelve a empezar.
   await expect
@@ -199,6 +222,26 @@ test('combate esencial: el parry derrota al Custodio', async ({ page }) => {
       { intervals: [500] },
     )
     .toBe('fighting');
+  expect(problems).toEqual([]);
+});
+
+test('audio: se cargan todos los sonidos y la música sigue el combate', async ({ page }) => {
+  const problems = collectProblems(page);
+  await enterFromMenu(page);
+  const files = readdirSync('public/assets/audio').filter((name) => /^aud_sound_.+\.(ogg|mp3|wav)$/i.test(name));
+  const audio = () => page.evaluate(() => window.__lvdu!.audio());
+  await expect.poll(async () => (await audio()).loaded.length, { timeout: 90_000 }).toBe(files.length);
+  await expect.poll(audio).toMatchObject({ state: 'atrium', playing: ['music_atrium'] });
+
+  // Acercarse despierta al Custodio: entra la música de la primera fase.
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await audio()).state).toBe('phase1');
+  await page.keyboard.up('KeyW');
+  await expect.poll(async () => (await audio()).playing).toEqual(['music_boss_phase1']);
+
+  // Por debajo de la mitad de vida llegan la segunda pista y el ambiente.
+  await weakenWarden(page, 300);
+  await expect.poll(async () => (await audio()).playing).toEqual(['music_boss_phase2', 'boss_phase2_ambience']);
   expect(problems).toEqual([]);
 });
 
@@ -215,5 +258,5 @@ test('morir muestra la pantalla de caída y reintentar deja un estado válido', 
       { intervals: [500] },
     )
     .toBe('fighting');
-  expect((await sim(page))!).toMatchObject({ hp: 100, wardenHp: 120 });
+  expect((await sim(page))!).toMatchObject({ hp: 100, wardenHp: 900 });
 });

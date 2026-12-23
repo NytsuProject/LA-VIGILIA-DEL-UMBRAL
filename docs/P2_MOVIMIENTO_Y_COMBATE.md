@@ -117,7 +117,7 @@ Encuentros con bots, 20 semillas (victorias · duración · daño recibido):
 
 \* No comparable: el bot que esquiva se ajustó (rueda en diagonal hacia el flanco y castiga con menos Aliento), porque con las reglas nuevas su lógica antigua (atacar solo con ≥38 de Aliento) dejaba algún combate sin terminar.
 
-**El bot que machaca botones ahora gana 20 de 20** (antes 17). Encadenar más rápido lo favorece, justo lo contrario de lo que pide GDD §9. Las opciones medidas están en [`COMBAT_LAB.md`](COMBAT_LAB.md#balance-machacar-botones-gana); no se ha cambiado ningún valor del Custodio salvo el empuje.
+**El bot que machaca botones ahora gana 20 de 20** (antes 17). Encadenar más rápido lo favorece, justo lo contrario de lo que pide GDD §9. En P2 no se cambió ningún valor del Custodio salvo el empuje; se resolvió después con el jefe de dos fases ([`COMBAT_LAB.md`](COMBAT_LAB.md#balance-machacar-botones-ya-no-gana)).
 
 Vídeos (izquierda antes, derecha P2), grabados en Chromium sin GPU con el reloj del juego avanzado paso a paso: muestran el comportamiento, no el rendimiento en tiempo real.
 

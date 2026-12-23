@@ -24,6 +24,9 @@ export class MenuScene extends Phaser.Scene {
   create(): void {
     const services = getServices(this);
     this.cameras.main.setBackgroundColor('#0b0c0e');
+    services.audio.reset();
+    services.audio.setDucked(false);
+    services.audio.setMusicState('atrium');
     this.bell = this.add.image(GAME_WIDTH / 2, 250, 'prop_atrium_broken_bell').setScale(2.6);
     uiText(this, GAME_WIDTH / 2, 120, 'LA VIGILIA DEL UMBRAL', 54, UI_COLORS.text, { strokeThickness: 6 }).setOrigin(0.5);
     uiText(this, GAME_WIDTH / 2, 176, 'Combat Lab · Atrio de la Campana Muda', 20, UI_COLORS.muted).setOrigin(0.5);
@@ -48,7 +51,7 @@ export class MenuScene extends Phaser.Scene {
       GAME_WIDTH / 2,
       270,
       [...settingsItems(this, services), { label: () => 'Volver', activate: () => this.showSettings(false) }],
-      38,
+      36,
       20,
     );
     this.showSettings(false);

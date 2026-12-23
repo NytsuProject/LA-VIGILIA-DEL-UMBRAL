@@ -1,10 +1,18 @@
 import playerJson from './balance/player.json';
 import chalkWardenJson from './enemies/chalkWarden.json';
-import { ENEMY_RANKS, type EnemyData, type PlayerData } from './types';
+import { ENEMY_RANKS, HABIT_IDS, PHASE_IDS, type EnemyData, type PlayerData } from './types';
 
 // TypeScript tipa los textos de un JSON como `string`: Widen comprueba al compilar que no falten
 // campos ni cambien de tipo. Los valores los revisa validateBalance().
-type Widen<T> = T extends string ? string : T extends number ? number : T extends object ? { [K in keyof T]: Widen<T[K]> } : T;
+type Widen<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends boolean
+      ? boolean
+      : T extends object
+        ? { [K in keyof T]: Widen<T[K]> }
+        : T;
 const playerShape: Widen<PlayerData> = playerJson;
 const chalkWardenShape: Widen<EnemyData> = chalkWardenJson;
 
@@ -71,18 +79,149 @@ export function validateBalance(player: PlayerData, enemy: EnemyData): string[] 
 
   positive(player.aim.deadZonePx, 'player.aim.deadZonePx');
 
-  if (!ENEMY_RANKS.includes(enemy.rank)) errors.push(`enemy.rank inválido: ${String(enemy.rank)}`);
+  errors.push(...validateEnemy(enemy));
+  return errors;
+}
+
+/** Margen mínimo para reaccionar entre dos golpes de un patrón. */
+const REACTION_MS = 300;
+/** Margen tras un amago: quien esquivó de más debe recuperarse antes del golpe real. */
+const AFTER_FEINT_MS = 600;
+/** GDD §8: telegraph estándar mínimo 0,45 s. */
+const MIN_TELEGRAPH_MS = 450;
+
+export function validateEnemy(enemy: EnemyData): string[] {
+  const errors: string[] = [];
+  const check = (ok: boolean, message: string): void => {
+    if (!ok) errors.push(message);
+  };
+  const positive = (value: unknown, label: string): void =>
+    check(typeof value === 'number' && Number.isFinite(value) && value > 0, `${label} debe ser un número > 0 (es ${String(value)})`);
+  const nonNegative = (value: unknown, label: string): void =>
+    check(typeof value === 'number' && Number.isFinite(value) && value >= 0, `${label} debe ser un número >= 0 (es ${String(value)})`);
+  const telegraph = (ms: number, label: string): void =>
+    check(ms >= MIN_TELEGRAPH_MS, `${label} < ${MIN_TELEGRAPH_MS} ms (mínimo del GDD)`);
+  const span = (values: number[], label: string): void =>
+    check(values.length === 2 && values[0]! >= 0 && values[1]! >= values[0]!, `${label} debe ser [mínimo, máximo]`);
+
+  check(ENEMY_RANKS.includes(enemy.rank), `enemy.rank inválido: ${String(enemy.rank)}`);
   positive(enemy.maxHp, 'enemy.maxHp');
   positive(enemy.moveSpeed, 'enemy.moveSpeed');
   positive(enemy.turnRateDegPerSec, 'enemy.turnRateDegPerSec');
+  span(enemy.movement.decisionMs, 'enemy.movement.decisionMs');
+  positive(enemy.movement.alignTimeoutMs, 'enemy.movement.alignTimeoutMs');
+  nonNegative(enemy.movement.linkAlignMs, 'enemy.movement.linkAlignMs');
+  positive(enemy.movement.pursuitSpeedFactor, 'enemy.movement.pursuitSpeedFactor');
+  positive(enemy.movement.rushRange, 'enemy.movement.rushRange');
+  positive(enemy.movement.rushSpeedFactor, 'enemy.movement.rushSpeedFactor');
+  span(enemy.movement.chaseDecisionMs, 'enemy.movement.chaseDecisionMs');
+  nonNegative(enemy.movement.chaseLongRangeChance, 'enemy.movement.chaseLongRangeChance');
+  nonNegative(enemy.movement.flankCounterChance, 'enemy.movement.flankCounterChance');
+  positive(enemy.memory.halfLifeMs, 'enemy.memory.halfLifeMs');
+  for (const [key, value] of Object.entries(enemy.anticipation)) positive(value, `enemy.anticipation.${key}`);
+  check(enemy.anticipation.maxLeadDeg <= 90, 'enemy.anticipation.maxLeadDeg debe ser <= 90 (la anticipación es limitada)');
+  check(enemy.anticipation.straightness <= 1, 'enemy.anticipation.straightness debe ser <= 1');
+
   for (const [id, attack] of Object.entries(enemy.attacks)) {
-    positive(attack.telegraphMs, `enemy.${id}.telegraphMs`);
-    positive(attack.activeMs, `enemy.${id}.activeMs`);
-    positive(attack.recoveryMs, `enemy.${id}.recoveryMs`);
-    positive(attack.damage, `enemy.${id}.damage`);
-    nonNegative(attack.knockback, `enemy.${id}.knockback`);
-    // GDD §8: telegraph estándar mínimo 0,45 s.
-    if (attack.telegraphMs < 450) errors.push(`enemy.${id}.telegraphMs < 450 ms (mínimo del GDD)`);
+    const label = `enemy.${id}`;
+    positive(attack.telegraphMs, `${label}.telegraphMs`);
+    telegraph(attack.telegraphMs, `${label}.telegraphMs`);
+    positive(attack.activeMs, `${label}.activeMs`);
+    positive(attack.recoveryMs, `${label}.recoveryMs`);
+    positive(attack.damage, `${label}.damage`);
+    nonNegative(attack.guardCost, `${label}.guardCost`);
+    nonNegative(attack.hitstunMs, `${label}.hitstunMs`);
+    nonNegative(attack.knockback, `${label}.knockback`);
+    const { shape, step, engage } = attack;
+    switch (shape.kind) {
+      case 'sector':
+        positive(shape.reach, `${label}.shape.reach`);
+        check(shape.arcDeg > 0 && shape.arcDeg <= 360, `${label}.shape.arcDeg debe estar en (0, 360]`);
+        break;
+      case 'line':
+        positive(shape.length, `${label}.shape.length`);
+        positive(shape.width, `${label}.shape.width`);
+        break;
+      case 'circle':
+        positive(shape.radius, `${label}.shape.radius`);
+        nonNegative(shape.offset, `${label}.shape.offset`);
+        break;
+      case 'target':
+        positive(shape.radius, `${label}.shape.radius`);
+        positive(shape.maxDistance, `${label}.shape.maxDistance`);
+        break;
+      default:
+        errors.push(`${label}.shape.kind desconocido`);
+    }
+    if (step) {
+      positive(step.distance, `${label}.step.distance`);
+      check(step.durationMs > 0 && step.durationMs <= attack.telegraphMs, `${label}.step.durationMs fuera del telegraph`);
+      // El área se fija al empezar: debe cubrir el avance completo.
+      check(shape.kind === 'line' && shape.length > step.distance, `${label}: un paso ofensivo necesita una franja que lo cubra`);
+    }
+    check(engage.minRange >= 0 && engage.maxRange > engage.minRange, `${label}.engage: rango inválido`);
+    check(engage.angleDeg > 0 && engage.angleDeg <= 180, `${label}.engage.angleDeg debe estar en (0, 180]`);
+  }
+
+  const phaseIds = enemy.phases.map((phase) => phase.id);
+  check(enemy.phases.length > 0 && enemy.phases[0]!.fromHpRatio === 1, 'enemy.phases: la primera empieza con la vida entera');
+  enemy.phases.forEach((phase, i) => {
+    check(PHASE_IDS.includes(phase.id), `enemy.phases: id desconocido ${phase.id}`);
+    check(i === 0 || phase.fromHpRatio < enemy.phases[i - 1]!.fromHpRatio, `enemy.phases: ${phase.id} debe empezar con menos vida`);
+    check(phase.fromHpRatio > 0, `enemy.phases: ${phase.id}.fromHpRatio debe ser > 0`);
+    span(phase.repositionMs, `enemy.phases.${phase.id}.repositionMs`);
+    nonNegative(phase.adaptStrength, `enemy.phases.${phase.id}.adaptStrength`);
+    nonNegative(phase.transitionMs, `enemy.phases.${phase.id}.transitionMs`);
+  });
+
+  const seen = new Set<string>();
+  for (const pattern of enemy.patterns) {
+    const label = `enemy.patterns.${pattern.id}`;
+    check(!seen.has(pattern.id), `${label}: id repetido`);
+    seen.add(pattern.id);
+    check(pattern.steps.length > 0, `${label}: sin pasos`);
+    nonNegative(pattern.cooldownMs, `${label}.cooldownMs`);
+    const weights = Object.entries(pattern.weights);
+    check(weights.length > 0, `${label}: sin peso en ninguna fase`);
+    for (const [phase, weight] of weights) {
+      check(phaseIds.includes(phase as never), `${label}: fase desconocida ${phase}`);
+      positive(weight, `${label}.weights.${phase}`);
+    }
+    // El contragolpe de flanco sale sin girarse: su primer golpe debe poder empezar de espaldas.
+    const opener = pattern.steps[0] && enemy.attacks[pattern.steps[0].move];
+    check(!pattern.flankCounter || opener?.engage.angleDeg === 180, `${label}: flankCounter necesita un primer golpe de 180°`);
+    for (const [habit, factor] of Object.entries(pattern.adapt ?? {})) {
+      check(HABIT_IDS.includes(habit as never), `${label}: hábito desconocido ${habit}`);
+      nonNegative(factor, `${label}.adapt.${habit}`);
+    }
+    pattern.steps.forEach((step, i) => {
+      const attack = enemy.attacks[step.move];
+      if (!attack) {
+        errors.push(`${label}: ataque desconocido ${step.move}`);
+        return;
+      }
+      const windup = step.windupMs ?? attack.telegraphMs;
+      telegraph(windup, `${label}[${i}].windupMs`);
+      nonNegative(step.gapMs ?? 0, `${label}[${i}].gapMs`);
+      nonNegative(step.leadMs ?? 0, `${label}[${i}].leadMs`);
+      check((step.leadMs ?? 0) <= windup, `${label}[${i}].leadMs no puede superar el aviso`);
+      if (step.feintAtMs !== undefined) {
+        check(step.feintAtMs >= 250 && step.feintAtMs < windup, `${label}[${i}].feintAtMs fuera del aviso`);
+        check(i < pattern.steps.length - 1, `${label}[${i}]: un amago necesita un golpe después`);
+      }
+      const previous = pattern.steps[i - 1];
+      if (!previous) return;
+      const lead = (step.gapMs ?? 0) + windup;
+      const needed =
+        previous.feintAtMs !== undefined ? AFTER_FEINT_MS : (enemy.attacks[previous.move]?.hitstunMs ?? 0) + REACTION_MS;
+      check(lead >= needed, `${label}[${i}]: ${lead} ms no dan margen para reaccionar (mínimo ${needed})`);
+    });
+  }
+  for (const phase of enemy.phases) {
+    check(
+      enemy.patterns.length === 0 || enemy.patterns.some((p) => p.weights[phase.id] !== undefined),
+      `enemy.phases.${phase.id}: ningún patrón disponible`,
+    );
   }
   return errors;
 }

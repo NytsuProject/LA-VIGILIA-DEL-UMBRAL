@@ -95,8 +95,8 @@ export function playerFrame(player: Player): Frame<WatcherAnim> {
 
 export function wardenFrame(warden: ChalkWarden): Frame<WardenAnim> {
   const t = warden.stateTime;
-  const attackId = warden.attack?.id ?? 'slash';
-  const attack = warden.data.attacks[attackId];
+  const attack = warden.data.attacks[warden.attack?.id ?? 'slash'];
+  const { pose } = attack;
   const frame = (anim: WardenAnim, index: number): Frame<WardenAnim> => ({ anim, index });
   switch (warden.state) {
     case 'Dormant':
@@ -106,13 +106,17 @@ export function wardenFrame(warden: ChalkWarden): Frame<WardenAnim> {
       return frame('idle', loop(t, 6, WARDEN_ANIMS.idle));
     case 'Approach':
     case 'Reposition':
-      return frame('walk', loop(t, 8, WARDEN_ANIMS.walk));
+      return frame('walk', loop(t, warden.pursuing ? 11 : 8, WARDEN_ANIMS.walk));
     case 'Telegraph':
-      return frame(`telegraph_${attackId}`, over(t, attack.telegraphMs, WARDEN_ANIMS[`telegraph_${attackId}`]));
+      return frame(`telegraph_${pose}`, over(t, warden.attack?.windupMs ?? attack.telegraphMs, WARDEN_ANIMS[`telegraph_${pose}`]));
     case 'Attack':
-      return frame(`attack_${attackId}`, over(t, attack.activeMs, 2));
+      return frame(`attack_${pose}`, over(t, attack.activeMs, 2));
     case 'Recovery':
-      return frame(`attack_${attackId}`, 2 + over(t, warden.recoveryMs || attack.recoveryMs, 3));
+      // Tras un amago se recompone sin golpe; entre golpes, acaba el seguimiento en la pausa.
+      if (warden.attack?.feinted) return frame(`telegraph_${pose}`, 0);
+      return frame(`attack_${pose}`, 2 + over(t, warden.recoveryMs || attack.recoveryMs, 3));
+    case 'Transition':
+      return frame('awaken', over(t, warden.transitionMs * 0.6, WARDEN_ANIMS.awaken));
     case 'Hitstun':
       return frame('hit', over(t, warden.stunMs, WARDEN_ANIMS.hit));
     case 'Stagger':

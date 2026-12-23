@@ -172,6 +172,94 @@ const WARDEN_THRUST: readonly Partial_[] = [
   {},
 ];
 
+/** Ataques del jefe: aviso (3) y golpe (5). Cada uno con una silueta de preparación distinta. */
+const WARDEN_ATTACKS: Partial<Record<WardenAnim, readonly Partial_[]>> = {
+  // Revés: el filo carga a la izquierda, al contrario que el corte.
+  telegraph_backslash: [
+    { lean: 6, crouch: 4, hand: [4, -8, 46], blade: [-0.2, -0.95, 0.2] },
+    { lean: 3, crouch: 6, hand: [-4, -14, 52], blade: [-0.6, -0.75, 0.28], footLeft: [-6, 0] },
+    { lean: -1, crouch: 8, hand: [-8, -16, 55], blade: [-0.8, -0.55, 0.3], footLeft: [-8, 0], flash: true },
+  ],
+  attack_backslash: [
+    { lean: 9, hand: [9, -18, 46], blade: [0.35, -0.93, 0.05], footRight: [9, 0] },
+    { lean: 15, hand: [20, 3, 43], blade: [0.97, 0.22, 0], footRight: [12, 0] },
+    { lean: 13, hand: [12, 20, 40], blade: [0.2, 0.98, -0.1], footRight: [11, 0] },
+    { lean: 11, hand: [9, 21, 34], blade: [0.3, 0.75, -0.6], footRight: [9, 0] },
+    { lean: 9, footRight: [6, 0] },
+  ],
+  // Hendidura: a dos manos, hoja vertical.
+  telegraph_cleave: [
+    { lean: 4, crouch: 4, hand: [4, 10, 58], blade: [-0.1, 0.1, 0.99] },
+    { lean: -3, crouch: 5, hand: [0, 8, 66], blade: [-0.5, 0.05, 0.86], offHand: [2, -6, 62], footRight: [-8, 0] },
+    { lean: -6, crouch: 6, hand: [-3, 7, 68], blade: [-0.72, 0.05, 0.69], offHand: [-1, -5, 64], footRight: [-10, 0], flash: true },
+  ],
+  attack_cleave: [
+    { lean: 10, hand: [16, 5, 56], blade: [0.75, 0, 0.66], offHand: [13, -5, 52], footLeft: [11, 0] },
+    { lean: 18, crouch: 8, hand: [22, 4, 26], blade: [0.8, 0, -0.6], offHand: [19, -5, 26], footLeft: [13, 0] },
+    { lean: 17, crouch: 9, hand: [22, 4, 22], blade: [0.75, 0, -0.66], offHand: [19, -5, 22], footLeft: [13, 0] },
+    { lean: 12, crouch: 6, hand: [16, 9, 28], blade: [0.7, 0.1, -0.7], footLeft: [9, 0] },
+    {},
+  ],
+  // Caída de cal: se agacha, se alza entero y cae.
+  telegraph_overhead: [
+    { lean: 10, crouch: 9, hand: [10, 10, 40], blade: [0.3, 0.2, 0.9] },
+    { lean: 0, crouch: 1, bob: -3, hand: [-2, 4, 72], blade: [-0.45, 0, 0.89], offHand: [-2, -6, 70] },
+    { lean: -8, crouch: 0, bob: -5, hand: [-8, 2, 76], blade: [-0.88, 0, 0.47], offHand: [-8, -5, 72], footRight: [-8, 0], flash: true },
+  ],
+  attack_overhead: [
+    { lean: 6, bob: -6, hand: [10, 2, 70], blade: [0.4, 0, 0.92], offHand: [8, -4, 66] },
+    { lean: 20, crouch: 16, hand: [22, 2, 20], blade: [0.85, 0, -0.52], offHand: [18, -6, 22], footLeft: [13, 0] },
+    { lean: 19, crouch: 17, hand: [22, 2, 18], blade: [0.85, 0, -0.52], offHand: [18, -6, 20], footLeft: [13, 0] },
+    { lean: 13, crouch: 10, hand: [16, 10, 26], blade: [0.7, 0.2, -0.68], footLeft: [9, 0] },
+    {},
+  ],
+  // Barrido: muy bajo y con la hoja atrás del todo.
+  telegraph_sweep: [
+    { lean: 10, crouch: 9, hand: [2, 20, 34], blade: [-0.2, 0.98, -0.05] },
+    { lean: 8, crouch: 13, hand: [-8, 20, 32], blade: [-0.75, 0.66, -0.05], footRight: [-9, 0] },
+    { lean: 8, crouch: 15, hand: [-13, 18, 32], blade: [-0.95, 0.3, -0.05], footRight: [-11, 0], flash: true },
+  ],
+  attack_sweep: [
+    { lean: 12, crouch: 12, hand: [6, 22, 36], blade: [0.2, 0.98, 0], footLeft: [10, 0] },
+    { lean: 16, crouch: 10, hand: [22, 0, 38], blade: [1, -0.05, 0], footLeft: [12, 0] },
+    { lean: 14, crouch: 10, hand: [6, -22, 38], blade: [0, -1, 0], footLeft: [11, 0] },
+    { lean: 10, crouch: 8, hand: [-8, -18, 36], blade: [-0.8, -0.6, -0.05], footLeft: [9, 0] },
+    { lean: 8, crouch: 5, hand: [4, 0, 32], blade: [0.2, -0.5, -0.85] },
+  ],
+  // Estallido: se encoge sobre la hoja clavada y abre los brazos.
+  telegraph_burst: [
+    { lean: 8, crouch: 8, hand: [10, 6, 36], blade: [0, 0, -1], offHand: [10, -6, 36] },
+    { lean: 12, crouch: 13, hand: [10, 3, 30], blade: [0, 0, -1], offHand: [10, -3, 32] },
+    { lean: 14, crouch: 15, hand: [9, 2, 28], blade: [0, 0, -1], offHand: [9, -2, 30], flash: true },
+  ],
+  attack_burst: [
+    { lean: -6, crouch: 0, bob: -3, hand: [2, 24, 56], blade: [0, 0.75, 0.66], offHand: [2, -24, 56] },
+    { lean: -8, crouch: 0, bob: -3, hand: [0, 26, 60], blade: [0, 0.85, 0.53], offHand: [0, -26, 60] },
+    { lean: -6, crouch: 1, hand: [2, 24, 52], blade: [0, 0.9, 0.2], offHand: [2, -23, 52] },
+    { lean: 2, crouch: 4, hand: [6, 20, 40], blade: [0.2, 0.7, -0.7], offHand: [6, -19, 40] },
+    {},
+  ],
+  // Brote: la mano libre al cielo y abajo.
+  telegraph_eruption: [
+    { lean: 4, crouch: 4, offHand: [6, -14, 52] },
+    { lean: -2, crouch: 3, offHand: [2, -13, 68] },
+    { lean: -4, crouch: 2, offHand: [0, -11, 74], blade: [0.3, 0.1, -0.95], flash: true },
+  ],
+  attack_eruption: [
+    { lean: 8, offHand: [16, -10, 55] },
+    { lean: 16, crouch: 10, offHand: [22, -6, 24], footLeft: [10, 0] },
+    { lean: 15, crouch: 10, offHand: [22, -6, 22], footLeft: [10, 0] },
+    { lean: 10, crouch: 6, offHand: [16, -12, 28] },
+    {},
+  ],
+  // Cambio de fase: se encoge y se yergue con los brazos en alto.
+  awaken: [
+    { lean: 14, crouch: 12, hand: [10, 16, 26], blade: [0.5, 0.3, -0.8], offHand: [10, -14, 26] },
+    { lean: 0, crouch: 4, hand: [4, 22, 48], blade: [0.2, 0.8, 0.55], offHand: [4, -22, 46] },
+    { lean: -9, crouch: 0, bob: -3, hand: [0, 22, 66], blade: [0, 0.5, 0.86], offHand: [0, -22, 64], flash: true },
+  ],
+};
+
 export function wardenPose(anim: WardenAnim, index: number): Pose {
   const base = WARDEN_REST;
   switch (anim) {
@@ -200,5 +288,7 @@ export function wardenPose(anim: WardenAnim, index: number): Pose {
       };
     case 'death':
       return { ...base, fall: [0.15, 0.35, 0.56, 0.8, 1][index] ?? 1, lean: 12, hand: [14, 18, 24], blade: [0.8, 0.5, -0.3] };
+    default:
+      return { ...base, ...seq(WARDEN_ATTACKS[anim] ?? [], index) };
   }
 }

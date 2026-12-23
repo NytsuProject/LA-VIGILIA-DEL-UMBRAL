@@ -2,7 +2,8 @@
  * Simulación completa del Combat Lab, sin Phaser: la escena solo le da entrada y la dibuja.
  * Determinista para una semilla y una secuencia de entradas dadas.
  */
-import { ChalkWardenAI } from '../ai/ChalkWardenAI';
+import { ChalkWardenAI, type AiSnapshot } from '../ai/ChalkWardenAI';
+import type { ObservedPlayer } from '../ai/PlayerMemory';
 import { SIM_STEP_MS } from '../app/constants';
 import { CombatSystem } from '../combat/CombatSystem';
 import { add, distance, length, normalize, sub, type Vec2 } from '../core/math';
@@ -60,6 +61,11 @@ export class ArenaSim {
     return this.recorder.snapshot(this.player);
   }
 
+  /** Lo que la IA ha observado (depuración). */
+  get aiSnapshot(): AiSnapshot | null {
+    return this.ai.snapshot();
+  }
+
   get nearBrazier(): boolean {
     const brazier = this.arena.brazier;
     return !!brazier && distance(this.player.pos, brazier) <= this.options.playerData.interact.range;
@@ -104,9 +110,9 @@ export class ArenaSim {
 
     const playerStep = player.update(dtMs, input, ctx);
     const wardenMove = this.ai.update(warden, dtMs, {
-      playerPosition: player.pos,
-      playerAlive: !player.isDead,
+      player: observed(player),
       obstacles: this.arena.obstacles,
+      bounds: this.arena.bounds,
       emit: this.emit,
     });
     this.moveActors(playerStep.displacement, wardenMove, warden.knockback.step(dtMs));
@@ -137,6 +143,7 @@ export class ArenaSim {
   private rest(): void {
     this.player.restore();
     this.spawnWarden();
+    this.ai.reset();
     this.recorder = new MetricsRecorder(this.player.stamina.totalSpent);
     this.emit({ type: 'rest', at: this.player.pos });
   }
@@ -157,4 +164,15 @@ export class ArenaSim {
     player.pos = solve(p, playerRadius);
     warden.pos = solve(w, wardenRadius);
   }
+}
+
+/** Solo lo que se ve del Vigía: nada de input. */
+function observed(player: Player): ObservedPlayer {
+  return {
+    position: player.pos,
+    alive: !player.isDead,
+    guarding: player.guardActive || player.parryActive,
+    attacking: player.attack !== null,
+    roll: player.state === 'Dodge' ? player.dodgeDirection : null,
+  };
 }

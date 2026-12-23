@@ -32,7 +32,7 @@ export class PauseMenu {
         ...settingsItems(scene, services, actions.settingsChanged),
         { label: () => 'Salir al menú', activate: actions.quit },
       ],
-      42,
+      40,
       19,
     );
     this.container = scene.add.container(GAME_WIDTH / 2, GAME_HEIGHT / 2, [panel, title, this.list.container, help]);

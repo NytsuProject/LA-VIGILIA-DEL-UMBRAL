@@ -30,10 +30,7 @@ export const passiveEnemy = (): EnemyData => ({
   ...structuredClone(CHALK_WARDEN_DATA),
   detectionRadius: 0,
   moveSpeed: 0.0001,
-  attacks: {
-    slash: { ...CHALK_WARDEN_DATA.attacks.slash, engageRange: 0 },
-    thrust: { ...CHALK_WARDEN_DATA.attacks.thrust, engageRange: 0 },
-  },
+  patterns: [],
 });
 
 export interface SimOptions {

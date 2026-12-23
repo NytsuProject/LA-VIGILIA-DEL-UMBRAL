@@ -11,7 +11,7 @@ import { overlapsObstacle } from '../../src/world/CollisionLayer';
 import { loadArena } from '../support/simHarness';
 
 const SEEDS = [1, 2, 3];
-const LIMIT_MS = 120_000;
+const LIMIT_MS = 600_000;
 
 interface Report {
   style: BotStyle;
@@ -54,6 +54,9 @@ function playEncounter(style: BotStyle, seed: number): Report {
       if (event.type === 'damage' && event.target === 'warden' && (playerHitsThisSwing += 1) > 1) {
         violations.add('un swing del jugador golpeó dos veces');
       }
+      if (event.type === 'damage' && event.target === 'warden' && sim.warden.state === 'Transition') {
+        violations.add('daño durante la transición de fase');
+      }
       const hitOnPlayer = (event.type === 'damage' && event.target === 'player') || event.type === 'parry';
       if (hitOnPlayer && (enemyHitsThisSwing += 1) > 1) violations.add('un swing enemigo se resolvió dos veces');
       if (event.type === 'parry') counts.parries += 1;
@@ -65,7 +68,7 @@ function playEncounter(style: BotStyle, seed: number): Report {
     const inRange = (v: number, max: number) => v >= 0 && v <= max;
     if (!inRange(player.stamina.current, 100)) violations.add('stamina fuera de rango');
     if (!inRange(player.echo, 100)) violations.add('eco fuera de rango');
-    if (!inRange(player.health.current, 100) || !inRange(warden.health.current, 120)) violations.add('vida fuera de rango');
+    if (!inRange(player.health.current, 100) || !inRange(warden.health.current, warden.health.max)) violations.add('vida fuera de rango');
     for (const [actor, radius] of [[player, player.data.radius], [warden, warden.data.radius]] as const) {
       if (actor.isDead) continue;
       if (actor.pos.x < bounds.minX || actor.pos.x > bounds.maxX || actor.pos.y < bounds.minY || actor.pos.y > bounds.maxY) {
@@ -100,10 +103,14 @@ describe('secuencia de encuentros', () => {
     }
   });
 
-  it('el jugador puede derrotar al Custodio', () => {
-    for (const style of ['aggressive', 'parrier', 'dodger'] as const) {
+  it('jugar bien (parry o esquiva) derrota al Custodio', () => {
+    for (const style of ['parrier', 'dodger'] as const) {
       expect(reports.filter((r) => r.style === style && r.status === 'won').length, style).toBeGreaterThan(0);
     }
+  });
+
+  it('atacar sin defenderse ya no basta (GDD §9: castiga la impaciencia)', () => {
+    expect(reports.filter((r) => r.style === 'aggressive').every((r) => r.status === 'lost')).toBe(true);
   });
 
   it('el jugador puede morir (sin actuar pierde siempre)', () => {
