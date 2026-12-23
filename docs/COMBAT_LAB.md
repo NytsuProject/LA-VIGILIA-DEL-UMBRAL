@@ -1,6 +1,6 @@
 # Combat Lab (P0–P2.1 y jefe)
 
-Prototipo jugable del Atrio de la Campana Muda: El Vigía contra el Custodio de Cal. El arte son **placeholders generados en código**, listos para sustituirse por los assets del manifiesto. El audio usa los archivos de `public/assets/audio` ([`AUDIO.md`](AUDIO.md)).
+Prototipo jugable del Atrio de la Campana Muda: El Vigía contra el Custodio de Cal. El escenario usa las [ilustraciones de `public/assets/escenario`](#arte-del-escenario); personajes, efectos y HUD siguen siendo **placeholders generados en código**, listos para sustituirse por los assets del manifiesto. El audio usa los archivos de `public/assets/audio` ([`AUDIO.md`](AUDIO.md)).
 
 Reglas de movimiento y combate, medidas antes/después y desviaciones del GDD: [`P2_MOVIMIENTO_Y_COMBATE.md`](P2_MOVIMIENTO_Y_COMBATE.md). Apuntado con ratón, barra de jefe y animación: [`P2.1_APUNTADO_Y_HUD.md`](P2.1_APUNTADO_Y_HUD.md). Fases, patrones y memoria del Custodio: [`JEFE_CUSTODIO.md`](JEFE_CUSTODIO.md).
 
@@ -83,6 +83,21 @@ Copiar los archivos en `public/assets/` (cualquier subcarpeta) con el nombre del
 - Personajes: lienzo 256×256 con los pies en (128, 232); se muestran al 50 %.
 - El resto de PNG se escala al ancho de su placeholder conservando la proporción, así que conviene respetar su encuadre. En los marcos del HUD, también la zona de relleno (`src/render/textures/uiArt.ts`).
 - Si falta un fotograma se usa el placeholder. Sin sprite diagonal se usa el cardinal más cercano, sin espejar.
+
+## Arte del escenario
+
+Los PNG de `public/assets/escenario/` no se modifican: al cargar se recortan, se reducen y se ajustan a la proyección 2:1 (`src/render/textures/escenarioArt.ts`). Dónde va cada pieza se decide en `src/render/escenarioLayout.ts` a partir del mapa.
+
+| PNG | Uso |
+|---|---|
+| `Piso_1`–`Piso_4` | 16 losas; una por casilla según su tipo |
+| `muro_2`, `muro_1` | Tramos de muro intacto y roto, y los dos muñones; espejados en el muro norte |
+| `puerta_1`, `columna_1`, `campana_1` | Portón, columnas y campana (también en el menú) |
+| `farol_1`, `farol_1_apagado` | Brasero encendido y apagado (el apagado se derivó del encendido) |
+
+- Para cambiar un dibujo, sustituir el PNG conservando el encuadre (otra resolución sirve). Si cambia el encuadre, hay que volver a medir los puntos de apoyo en `escenarioArt.ts`.
+- Un PNG con nombre del manifiesto (`prop_atrium_broken_bell.png`…) tiene prioridad sobre la ilustración.
+- Sin dibujo propio: la placa de la inscripción (hecha con una losa), el polvo de cal del suelo (generado) y el escombro (una losa con cascotes). El arco superior no se muestra.
 
 ## Decisiones provisionales (revisar)
 

@@ -64,7 +64,7 @@ export class ArenaScene extends Phaser.Scene {
     this.sprintSteps = null;
 
     this.cameras.main.setBackgroundColor('#0b0c0e');
-    this.arenaView = new ArenaView(this, arena, origins);
+    this.arenaView = new ArenaView(this, arena, origins, this.services.escenario);
     this.arenaView.setCheckpointLit(save.data.checkpointLit);
     this.playerView = new ActorView(this, 'watcher', 'N', PLAYER_DATA.radius);
     this.wardenView = new ActorView(this, 'chalkwarden', 'S', CHALK_WARDEN_DATA.radius);

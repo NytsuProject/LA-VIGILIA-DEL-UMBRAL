@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../app/constants';
 import { getServices } from '../app/services';
+import { MENU_BELL_KEY } from '../render/textures/escenarioArt';
 import { MenuList } from '../ui/MenuList';
 import { settingsItems } from '../ui/settingsItems';
 import { uiText, UI_COLORS } from '../ui/theme';
@@ -27,7 +28,9 @@ export class MenuScene extends Phaser.Scene {
     services.audio.reset();
     services.audio.setDucked(false);
     services.audio.setMusicState('atrium');
-    this.bell = this.add.image(GAME_WIDTH / 2, 250, 'prop_atrium_broken_bell').setScale(2.6);
+    this.bell = services.escenario
+      ? this.add.image(GAME_WIDTH / 2, 262, MENU_BELL_KEY)
+      : this.add.image(GAME_WIDTH / 2, 250, 'prop_atrium_broken_bell').setScale(2.6);
     uiText(this, GAME_WIDTH / 2, 120, 'LA VIGILIA DEL UMBRAL', 54, UI_COLORS.text, { strokeThickness: 6 }).setOrigin(0.5);
     uiText(this, GAME_WIDTH / 2, 176, 'Combat Lab · Atrio de la Campana Muda', 20, UI_COLORS.muted).setOrigin(0.5);
 

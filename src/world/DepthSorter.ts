@@ -7,6 +7,8 @@ export const DEPTH = {
   DECOR: -90_000,
   /** Telegraphs, sombras y marcadores: sobre el suelo, bajo los actores. */
   GROUND_FX: -50_000,
+  /** Muros del borde trasero: nadie puede quedar detrás, así que van bajo todos los actores. */
+  BACKDROP: -1_000,
   ACTORS: 0,
   FX: 80_000,
   OVERHEAD: 100_000,

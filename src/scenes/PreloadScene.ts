@@ -9,6 +9,7 @@ import { GAME_HEIGHT, GAME_WIDTH, MAP_KEY, MAP_PATH } from '../app/constants';
 import { getServices } from '../app/services';
 import { CHALK_WARDEN_DATA, PLAYER_DATA, validateBalance } from '../data';
 import { createCharacterAtlas, createEnvironmentTextures, createFxTextures, createUiAndVfxTextures } from '../render/textures';
+import { createEscenarioArt } from '../render/textures/escenarioArt';
 import { parseTiledMap, type ArenaModel } from '../world/TilemapLoader';
 
 export class PreloadScene extends Phaser.Scene {
@@ -41,7 +42,10 @@ export class PreloadScene extends Phaser.Scene {
       this.errors.push(...validateBalance(PLAYER_DATA, CHALK_WARDEN_DATA));
       createCharacterAtlas(this, 'watcher');
       createCharacterAtlas(this, 'chalkwarden');
-      services.origins = createEnvironmentTextures(this);
+      const origins = createEnvironmentTextures(this);
+      const pngs = assetIndex.filter((path) => /\.(png|webp|jpg)$/i.test(path));
+      services.escenario = createEscenarioArt(this, origins, new Set(pngs.map(imageKey)));
+      services.origins = origins;
       createUiAndVfxTextures(this);
       createFxTextures(this, GAME_WIDTH, GAME_HEIGHT);
 

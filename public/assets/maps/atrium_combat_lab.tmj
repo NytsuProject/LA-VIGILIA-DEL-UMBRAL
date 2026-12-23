@@ -142,11 +142,11 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "width": 50.912,
-     "height": 50.912,
+     "width": 80,
+     "height": 80,
      "ellipse": true,
-     "x": 467.344,
-     "y": 236.944
+     "x": 452.8,
+     "y": 222.4
     },
     {
      "id": 6,
