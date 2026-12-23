@@ -1,25 +1,36 @@
 /** Efectos efímeros. Solo consumen eventos y estado: nunca influyen en la simulación. */
 import type Phaser from 'phaser';
 import { CHEST_HEIGHT_PX as CHEST } from '../app/constants';
+import type { Hitbox } from '../combat/Hitbox';
 import type { Vec2 } from '../core/math';
 import type { Player } from '../entities/Player';
 import type { ChalkWarden } from '../entities/ChalkWarden';
 import { DEPTH, depthForFeet } from '../world/DepthSorter';
+import { worldToScreen } from '../world/IsometricCoordinates';
+import { areaPoints, localToScreen } from './projection';
 import { GroundDecal } from './TelegraphView';
+
+const LIME = 0xd9d2c4;
+/** Cal viva: más clara que la cal corriente para leerse sobre la piedra. */
+const AWAKENED = 0xfff1d0;
 
 export class EffectsView {
   private readonly slash: GroundDecal;
   private readonly wardenSlash: GroundDecal;
+  private readonly aura: Phaser.GameObjects.Graphics;
+  private auraMs = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.slash = new GroundDecal(scene, 'vfx_combat_slash_light', DEPTH.FX);
     this.wardenSlash = new GroundDecal(scene, 'vfx_combat_slash_heavy', DEPTH.FX);
+    this.aura = scene.add.graphics().setDepth(DEPTH.GROUND_FX + 1);
   }
 
-  /** Arcos de corte sincronizados con la fase activa. */
-  update(player: Player, playerFeet: Vec2, warden: ChalkWarden, wardenFeet: Vec2): void {
+  /** Arcos de corte sincronizados con la fase activa y aura de la segunda fase. */
+  update(player: Player, playerFeet: Vec2, warden: ChalkWarden, wardenFeet: Vec2, dtMs: number): void {
     this.slash.hide();
     this.wardenSlash.hide();
+    this.drawAura(warden, wardenFeet, dtMs);
     if (player.attack) {
       const data = player.data.attacks[player.attack.id];
       const since = player.stateTime - data.startupMs;
@@ -37,14 +48,67 @@ export class EffectsView {
         this.slash.container.setDepth(depthForFeet(playerFeet.y, player.facing.x + player.facing.y > 0 ? 20 : -1));
       }
     }
-    const strike = warden.attack?.id === 'slash' && warden.state === 'Attack' ? warden.data.attacks.slash : null;
-    if (strike && warden.stateTime < strike.activeMs + 60) {
-      const t = warden.stateTime / (strike.activeMs + 60);
-      const angle = Math.atan2(warden.facing.y, warden.facing.x) + (t - 0.5);
-      this.wardenSlash.show({ x: wardenFeet.x, y: wardenFeet.y - CHEST }, angle, strike.reach, 0.9 - t * 0.5);
-      this.wardenSlash.image.setTint(0xd9d2c4);
-      this.wardenSlash.container.setDepth(depthForFeet(wardenFeet.y, warden.facing.x + warden.facing.y > 0 ? 20 : -1));
+    this.drawWardenArc(warden, wardenFeet);
+  }
+
+  /** Estela del filo en los abanicos anchos (la estocada y las franjas tienen la suya). */
+  private drawWardenArc(warden: ChalkWarden, feet: Vec2): void {
+    const { attack } = warden;
+    if (!attack || warden.state !== 'Attack') return;
+    const { area } = attack;
+    if (area.kind === 'line' || area.kind === 'circle') return;
+    const data = warden.data.attacks[attack.id];
+    if (data.pose === 'thrust' || warden.stateTime >= data.activeMs + 60) return;
+    const t = warden.stateTime / (data.activeMs + 60);
+    const facing = Math.atan2(warden.facing.y, warden.facing.x);
+    // El barrido recorre todo su arco; el revés, en sentido contrario.
+    const sweep = data.pose === 'sweep' ? (t - 0.5) * (area.arcRad - 1) : (t - 0.5) * (data.pose === 'backslash' ? -1 : 1);
+    this.wardenSlash.image.setFlipY(data.pose === 'backslash').setTint(LIME);
+    this.wardenSlash.show({ x: feet.x, y: feet.y - CHEST }, facing + sweep, area.reach, 0.9 - t * 0.5);
+    this.wardenSlash.container.setDepth(depthForFeet(feet.y, warden.facing.x + warden.facing.y > 0 ? 20 : -1));
+  }
+
+  /** Segunda fase: cal viva a sus pies (bajo los avisos) y motas que suben por el cuerpo. */
+  private drawAura(warden: ChalkWarden, feet: Vec2, dtMs: number): void {
+    this.aura.clear();
+    const before = this.auraMs;
+    this.auraMs += dtMs;
+    if (warden.phase === 0 || warden.isDead) return;
+    const { radius } = warden.data;
+    this.aura.fillStyle(AWAKENED, 0.18).fillEllipse(feet.x, feet.y, radius * 3, radius * 1.5, 32);
+    for (const offset of [0, 0.5]) {
+      const beat = ((this.auraMs / 1200 + offset) % 1);
+      const ring = radius * (1.2 + beat * 1.1);
+      this.aura.lineStyle(3, AWAKENED, 0.95 * (1 - beat)).strokeEllipse(feet.x, feet.y, ring * 2, ring, 32);
     }
+    if (Math.floor(before / 420) !== Math.floor(this.auraMs / 420)) this.motes(feet, AWAKENED, 3);
+  }
+
+  /** Impacto de un golpe enemigo sobre su área (el abanico ya tiene su estela). */
+  strikeArea(area: Hitbox): void {
+    if (area.kind === 'line') {
+      const streak = this.scene.add.graphics().setDepth(DEPTH.FX);
+      streak.fillStyle(0xffffff, 0.35).fillPoints(areaPoints(area) as Phaser.Math.Vector2[], true);
+      const from = localToScreen(area.origin, area.direction, 0, 0);
+      const to = localToScreen(area.origin, area.direction, area.length, 0);
+      streak.lineStyle(3, LIME, 0.9).lineBetween(from.x, from.y - CHEST, to.x, to.y - CHEST);
+      this.scene.tweens.add({ targets: streak, alpha: 0, duration: 220, onComplete: () => streak.destroy() });
+    } else if (area.kind === 'circle') {
+      const centre = worldToScreen(area.origin);
+      this.shockwave(centre, area.radius);
+      for (let i = 0; i < 6; i += 1) {
+        const angle = (i / 6) * Math.PI * 2;
+        this.dust({ x: centre.x + Math.cos(angle) * area.radius * 0.8, y: centre.y + Math.sin(angle) * area.radius * 0.4 }, 0.7);
+      }
+    }
+  }
+
+  /** Anillo que se abre sobre el suelo (radio en unidades de mundo). */
+  shockwave(centre: Vec2, radius: number, color = LIME): void {
+    const ring = this.scene.add.graphics().setDepth(DEPTH.GROUND_FX + 5).setPosition(centre.x, centre.y);
+    ring.lineStyle(5, color, 0.95).strokeEllipse(0, 0, radius * 2, radius, 48);
+    ring.setScale(0.4);
+    this.scene.tweens.add({ targets: ring, scale: 1.08, alpha: 0, duration: 360, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
   }
 
   impact(at: Vec2, heavy: boolean): void {

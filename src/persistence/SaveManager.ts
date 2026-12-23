@@ -8,6 +8,7 @@ export const SAVE_KEY = 'lvdu.save';
 export interface Settings {
   masterVolume: number;
   sfxVolume: number;
+  musicVolume: number;
   muted: boolean;
   /** Multiplicador de sacudida de cámara (0 = desactivada). */
   screenShake: number;
@@ -25,6 +26,7 @@ export interface SaveData {
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   masterVolume: 0.8,
   sfxVolume: 0.8,
+  musicVolume: 0.7,
   muted: false,
   screenShake: 1,
   hitstop: 1,
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
 export const SETTING_RANGES: Record<Exclude<keyof Settings, 'muted'>, { min: number; max: number; step: number }> = {
   masterVolume: { min: 0, max: 1, step: 0.1 },
   sfxVolume: { min: 0, max: 1, step: 0.1 },
+  musicVolume: { min: 0, max: 1, step: 0.1 },
   screenShake: { min: 0, max: 1, step: 0.25 },
   hitstop: { min: 0, max: 1, step: 0.25 },
   uiScale: { min: 0.8, max: 1.3, step: 0.1 },

@@ -40,6 +40,12 @@ describe('SaveManager', () => {
     expect(manager.data.settings.hitstop).toBe(0);
   });
 
+  it('un guardado anterior al volumen de música conserva lo suyo y recibe el valor por defecto', () => {
+    const manager = new SaveManager(memory(JSON.stringify({ saveVersion: 1, settings: { sfxVolume: 0.3, muted: false } })));
+    expect(manager.data.settings.sfxVolume).toBe(0.3);
+    expect(manager.data.settings.musicVolume).toBe(DEFAULT_SETTINGS.musicVolume);
+  });
+
   it('funciona aunque el almacenamiento lance errores', () => {
     const broken: StorageLike = {
       getItem: () => {

@@ -4,9 +4,12 @@
  */
 import Phaser from 'phaser';
 import { playerFrame, STRIDE_CYCLE_PX, wardenFrame } from '../animation/resolve';
+import type { Frame, WardenAnim } from '../animation/spec';
 import { GAME_HEIGHT, GAME_WIDTH, SIM_STEP_MS } from '../app/constants';
 import { getServices, type Services } from '../app/services';
 import { CombatSession } from '../app/session';
+import { footstepGain, FootstepTracker } from '../audio/footsteps';
+import { musicStateFor } from '../audio/music';
 import { CameraRig, type CameraFocus } from '../camera/CameraRig';
 import { FixedStepClock } from '../core/FixedStepClock';
 import { distance, lerp, type Vec2 } from '../core/math';
@@ -40,6 +43,7 @@ export class ArenaScene extends Phaser.Scene {
   private rig!: CameraRig;
   /** Medios ciclos de zancada ya marcados con polvo al correr (null: no se está corriendo). */
   private sprintSteps: number | null = null;
+  private readonly footsteps = new FootstepTracker();
 
   constructor() {
     super('Arena');
@@ -79,6 +83,7 @@ export class ArenaScene extends Phaser.Scene {
     this.rig.snap(this.cameraFocus(worldToScreen(arena.playerSpawn), worldToScreen(arena.enemySpawn)));
 
     controller.releaseAll();
+    this.services.audio.reset();
     this.bindSession();
     this.scene.launch('UI', { session: this.session });
     this.exposeForQa();
@@ -113,6 +118,8 @@ export class ArenaScene extends Phaser.Scene {
       this.react(event);
     }
     if (events.length > 0) this.session.bus.emit('sim', events);
+    audio.setMusicState(musicStateFor(this.session.sim));
+    audio.setDucked(this.session.paused);
     this.render(this.session.paused ? 0 : delta);
   }
 
@@ -126,11 +133,12 @@ export class ArenaScene extends Phaser.Scene {
     const pose = playerFrame(player);
     const enemyPose = wardenFrame(warden);
     this.sprintDust(playerFeet);
+    this.wardenStep(enemyPose);
 
     this.playerView.update(dtMs, playerFeet, worldToScreen(player.facing), pose.anim, pose.index, player.invulnerable ? 0.55 : 1);
     this.wardenView.update(dtMs, wardenFeet, worldToScreen(warden.facing), enemyPose.anim, enemyPose.index);
     this.telegraph.update(warden, wardenFeet);
-    this.effects.update(player, playerFeet, warden, wardenFeet);
+    this.effects.update(player, playerFeet, warden, wardenFeet, dtMs);
     this.arenaView.update(dtMs, [playerFeet, wardenFeet]);
 
     const center = this.rig.update(dtMs, this.cameraFocus(playerFeet, wardenFeet));
@@ -148,6 +156,13 @@ export class ArenaScene extends Phaser.Scene {
     const steps = Math.floor(player.stride / (STRIDE_CYCLE_PX.sprint / 2));
     if (steps !== this.sprintSteps) this.effects.dust(feet, 0.45);
     this.sprintSteps = steps;
+  }
+
+  private wardenStep(pose: Frame<WardenAnim>): void {
+    const { player, warden } = this.session.sim;
+    if (this.footsteps.step(pose.anim, pose.index, distance(warden.pos, warden.prevPos))) {
+      this.services.audio.play('boss_footstep', { gain: footstepGain(distance(player.pos, warden.pos)) });
+    }
   }
 
   private cameraFocus(playerFeet: Vec2, wardenFeet: Vec2): CameraFocus {
@@ -197,6 +212,23 @@ export class ArenaScene extends Phaser.Scene {
       case 'guardBreak':
         this.effects.label(playerFeet, '¡Guardia rota!', '#ff8a70');
         this.shake(0.008, 220);
+        break;
+      case 'enemyAttack':
+        this.effects.strikeArea(event.area);
+        if (event.area.kind === 'circle') this.shake(0.006, 200);
+        break;
+      case 'enemyFeint':
+        this.effects.dust(wardenFeet, 0.6);
+        break;
+      case 'enemyPhase':
+        this.wardenView.flash(0xf4efe2, 260);
+        this.effects.shockwave(wardenFeet, 150);
+        this.effects.shockwave(wardenFeet, 90);
+        this.effects.label(wardenFeet, `El Custodio: ${event.name}`, '#f4efe2');
+        this.shake(0.007, 420);
+        break;
+      case 'deflected':
+        this.effects.spark({ x: between.x, y: between.y }, 0.5);
         break;
       case 'poiseBreak':
         this.effects.spark(wardenFeet, 1.1);
@@ -254,6 +286,7 @@ export class ArenaScene extends Phaser.Scene {
       if (command === 'resume') session.setPaused(false);
       if (command === 'retry') {
         this.clock.reset();
+        services.audio.reset();
         if (services.params.bot) this.bot = createBot(services.params.bot, services.params.seed + session.attempt + 1);
         session.retry();
         this.arenaView.setCheckpointLit(services.save.data.checkpointLit);
@@ -298,6 +331,7 @@ export class ArenaScene extends Phaser.Scene {
         return debug.visible;
       },
       sounds: this.services.audio.history,
+      audio: () => ({ ...this.services.audio.musicStatus, loaded: this.services.audio.loaded }),
       fps: () => this.game.loop.actualFps,
     };
   }

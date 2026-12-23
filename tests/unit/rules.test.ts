@@ -26,9 +26,10 @@ describe('datos de balance', () => {
     const { costs } = PLAYER_DATA.stamina;
     expect([costs.light, light1.damage, light1.startupMs, light1.activeMs, light1.recoveryMs]).toEqual([14, 22, 160, 80, 280]);
     expect([costs.heavy, heavy.damage, heavy.startupMs, heavy.activeMs, heavy.recoveryMs]).toEqual([30, 42, 320, 100, 550]);
-    expect(CHALK_WARDEN_DATA.maxHp).toBe(120);
-    expect(CHALK_WARDEN_DATA.attacks.slash).toMatchObject({ telegraphMs: 500, activeMs: 120, recoveryMs: 650, reach: 112, arcDeg: 110, damage: 18 });
-    expect(CHALK_WARDEN_DATA.attacks.thrust).toMatchObject({ telegraphMs: 620, activeMs: 100, recoveryMs: 700, reach: 144, arcDeg: 35, damage: 22 });
+    // El GDD §9 llama «hipótesis de prueba» a la vida 120; el jefe usa 900 para durar 3–4 min.
+    expect(CHALK_WARDEN_DATA.maxHp).toBe(900);
+    expect(CHALK_WARDEN_DATA.attacks.slash).toMatchObject({ telegraphMs: 500, activeMs: 120, recoveryMs: 650, shape: { reach: 112, arcDeg: 110 }, damage: 18 });
+    expect(CHALK_WARDEN_DATA.attacks.thrust).toMatchObject({ telegraphMs: 620, activeMs: 100, recoveryMs: 700, shape: { reach: 144, arcDeg: 35 }, damage: 22 });
   });
 
   it('movimiento, esquiva y Aliento usan los valores de la iteración P2', () => {

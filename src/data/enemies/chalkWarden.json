@@ -2,17 +2,50 @@
   "id": "chalk_warden",
   "name": "Custodio de Cal",
   "rank": "boss",
-  "maxHp": 120,
+  "maxHp": 900,
   "moveSpeed": 150,
   "turnRateDegPerSec": 240,
   "radius": 24,
   "hurtRadius": 26,
   "detectionRadius": 400,
   "alertMs": 450,
-  "repositionMs": 500,
   "preferredRange": 96,
   "minRange": 62,
-  "alignToleranceDeg": 12,
+  "movement": {
+    "strafeSpeedFactor": 0.45,
+    "backstepSpeedFactor": 0.6,
+    "commitRange": 140,
+    "longRangeChance": 0.45,
+    "decisionMs": [450, 900],
+    "alignTimeoutMs": 900,
+    "linkAlignMs": 500,
+    "pursuitSpeedFactor": 1.45,
+    "rushRange": 300,
+    "rushSpeedFactor": 1.7,
+    "chaseDecisionMs": [150, 300],
+    "chaseLongRangeChance": 0.9,
+    "flankCounterChance": 0.6
+  },
+  "anticipation": {
+    "trackMs": 400,
+    "minSpeed": 90,
+    "straightness": 0.8,
+    "maxLeadDeg": 55,
+    "maxLeadPx": 110,
+    "aimToleranceDeg": 5,
+    "orbitDegPerSec": 45,
+    "retreatSpeed": 90
+  },
+  "memory": {
+    "halfLifeMs": 3500,
+    "closeRange": 92,
+    "farRange": 170,
+    "guardRange": 160,
+    "frontDeg": 45,
+    "flankDeg": 100,
+    "recoveries": 5,
+    "rolls": 4
+  },
   "poise": {
     "max": 100, "staggerMs": 900, "resetTo": 30,
     "decayDelayMs": 3000, "decayPerSec": 12, "parryGain": 30
@@ -21,16 +54,291 @@
   "flinchImmunityMs": 1200,
   "parriedRecoveryMs": 850,
   "pressureAfterBlocks": 2,
+  "phases": [
+    { "id": "dominio", "name": "Dominio", "fromHpRatio": 1, "repositionMs": [700, 1200], "adaptStrength": 0.5, "transitionMs": 0 },
+    { "id": "despertar", "name": "Despertar", "fromHpRatio": 0.5, "repositionMs": [450, 900], "adaptStrength": 1, "transitionMs": 1500 }
+  ],
   "attacks": {
     "slash": {
+      "name": "Corte horizontal", "pose": "slash",
+      "shape": { "kind": "sector", "reach": 112, "arcDeg": 110 },
       "telegraphMs": 500, "activeMs": 120, "recoveryMs": 650,
-      "reach": 112, "arcDeg": 110, "damage": 18, "guardCost": 16,
-      "hitstunMs": 350, "cooldownMs": 900, "engageRange": 105, "hitstopMs": 80, "knockback": 22
+      "damage": 18, "guardCost": 16, "hitstunMs": 350, "hitstopMs": 80, "knockback": 22,
+      "step": null,
+      "engage": { "minRange": 0, "maxRange": 105, "angleDeg": 12 }
+    },
+    "backslash": {
+      "name": "Revés", "pose": "backslash",
+      "shape": { "kind": "sector", "reach": 116, "arcDeg": 130 },
+      "telegraphMs": 500, "activeMs": 120, "recoveryMs": 700,
+      "damage": 16, "guardCost": 16, "hitstunMs": 300, "hitstopMs": 70, "knockback": 18,
+      "step": null,
+      "engage": { "minRange": 0, "maxRange": 115, "angleDeg": 20 }
     },
     "thrust": {
+      "name": "Estocada", "pose": "thrust",
+      "shape": { "kind": "sector", "reach": 144, "arcDeg": 35 },
       "telegraphMs": 620, "activeMs": 100, "recoveryMs": 700,
-      "reach": 144, "arcDeg": 35, "damage": 22, "guardCost": 22,
-      "hitstunMs": 400, "cooldownMs": 2200, "engageRange": 140, "hitstopMs": 90, "knockback": 30
+      "damage": 22, "guardCost": 22, "hitstunMs": 400, "hitstopMs": 90, "knockback": 30,
+      "step": null,
+      "engage": { "minRange": 0, "maxRange": 140, "angleDeg": 12 }
+    },
+    "lunge": {
+      "name": "Estocada de avance", "pose": "thrust",
+      "shape": { "kind": "line", "length": 420, "width": 40 },
+      "telegraphMs": 700, "activeMs": 110, "recoveryMs": 900,
+      "damage": 20, "guardCost": 20, "hitstunMs": 400, "hitstopMs": 90, "knockback": 34,
+      "step": { "distance": 240, "durationMs": 320 },
+      "engage": { "minRange": 130, "maxRange": 300, "angleDeg": 8 }
+    },
+    "cleave": {
+      "name": "Hendidura", "pose": "cleave",
+      "shape": { "kind": "line", "length": 180, "width": 40 },
+      "telegraphMs": 560, "activeMs": 90, "recoveryMs": 750,
+      "damage": 24, "guardCost": 26, "hitstunMs": 400, "hitstopMs": 100, "knockback": 26,
+      "step": null,
+      "engage": { "minRange": 50, "maxRange": 170, "angleDeg": 10 }
+    },
+    "overhead": {
+      "name": "Caída de cal", "pose": "overhead",
+      "shape": { "kind": "circle", "radius": 58, "offset": 78 },
+      "telegraphMs": 850, "activeMs": 100, "recoveryMs": 1000,
+      "damage": 30, "guardCost": 40, "hitstunMs": 500, "hitstopMs": 120, "knockback": 36,
+      "step": null,
+      "engage": { "minRange": 40, "maxRange": 125, "angleDeg": 14 }
+    },
+    "sweep": {
+      "name": "Barrido", "pose": "sweep",
+      "shape": { "kind": "sector", "reach": 128, "arcDeg": 230 },
+      "telegraphMs": 760, "activeMs": 140, "recoveryMs": 850,
+      "damage": 20, "guardCost": 24, "hitstunMs": 400, "hitstopMs": 90, "knockback": 44,
+      "step": null,
+      "engage": { "minRange": 0, "maxRange": 120, "angleDeg": 40 }
+    },
+    "burst": {
+      "name": "Estallido de cal", "pose": "burst",
+      "shape": { "kind": "circle", "radius": 132, "offset": 0 },
+      "telegraphMs": 950, "activeMs": 100, "recoveryMs": 1100,
+      "damage": 24, "guardCost": 30, "hitstunMs": 450, "hitstopMs": 110, "knockback": 52,
+      "step": null,
+      "engage": { "minRange": 0, "maxRange": 110, "angleDeg": 180 }
+    },
+    "eruption": {
+      "name": "Brote de cal", "pose": "eruption",
+      "shape": { "kind": "target", "radius": 54, "maxDistance": 460 },
+      "telegraphMs": 800, "activeMs": 100, "recoveryMs": 800,
+      "damage": 18, "guardCost": 18, "hitstunMs": 350, "hitstopMs": 80, "knockback": 16,
+      "step": null,
+      "engage": { "minRange": 150, "maxRange": 320, "angleDeg": 25 }
+    },
+    "spin": {
+      "name": "Molinete", "pose": "sweep",
+      "shape": { "kind": "circle", "radius": 116, "offset": 0 },
+      "telegraphMs": 640, "activeMs": 120, "recoveryMs": 800,
+      "damage": 18, "guardCost": 22, "hitstunMs": 350, "hitstopMs": 80, "knockback": 40,
+      "step": null,
+      "engage": { "minRange": 0, "maxRange": 120, "angleDeg": 180 }
     }
-  }
+  },
+  "patterns": [
+    {
+      "id": "corte", "name": "Corte",
+      "steps": [{ "move": "slash" }],
+      "weights": { "dominio": 2.4, "despertar": 1 },
+      "cooldownMs": 900,
+      "adapt": { "close": 0.3 }
+    },
+    {
+      "id": "corte_retardado", "name": "Corte retardado",
+      "steps": [{ "move": "slash", "windupMs": 900, "leadMs": 700 }],
+      "weights": { "dominio": 0.8, "despertar": 0.6 },
+      "cooldownMs": 5000,
+      "adapt": { "greedy": 0.5 }
+    },
+    {
+      "id": "cruz", "name": "Cortes cruzados",
+      "steps": [
+        { "move": "slash", "leadMs": 400 },
+        { "move": "backslash", "gapMs": 220, "windupMs": 500, "leadMs": 420, "gapStep": 30, "requires": { "maxRange": 190, "maxAngleDeg": 120 } }
+      ],
+      "weights": { "dominio": 1.4, "despertar": 1.2 },
+      "cooldownMs": 4000,
+      "adapt": { "orbiting": 2, "front": 0.3 }
+    },
+    {
+      "id": "estocada", "name": "Estocada",
+      "steps": [{ "move": "thrust", "leadMs": 520 }],
+      "weights": { "dominio": 1.8, "despertar": 1 },
+      "cooldownMs": 2200,
+      "adapt": { "front": 0.8, "orbiting": 0.5 }
+    },
+    {
+      "id": "hendidura", "name": "Hendidura",
+      "steps": [{ "move": "cleave", "leadMs": 480 }],
+      "weights": { "dominio": 1.4, "despertar": 0.8 },
+      "cooldownMs": 3000,
+      "adapt": { "front": 1 }
+    },
+    {
+      "id": "castigo_frontal", "name": "Castigo frontal",
+      "steps": [
+        { "move": "slash" },
+        { "move": "thrust", "gapMs": 420, "windupMs": 520, "gapStep": -46, "leadMs": 350, "requires": { "maxRange": 175, "maxAngleDeg": 90 } }
+      ],
+      "weights": { "dominio": 1.8, "despertar": 1.4 },
+      "cooldownMs": 4500,
+      "adapt": { "front": 1, "greedy": 1 }
+    },
+    {
+      "id": "presion_estocada", "name": "Estocada de presión",
+      "steps": [
+        { "move": "thrust", "leadMs": 500 },
+        { "move": "overhead", "gapMs": 380, "windupMs": 750, "gapStep": 50, "leadMs": 600, "requires": { "maxRange": 200, "maxAngleDeg": 100 } }
+      ],
+      "weights": { "dominio": 0.8, "despertar": 0.8 },
+      "cooldownMs": 5000,
+      "antiGuard": true,
+      "adapt": { "guarding": 2 }
+    },
+    {
+      "id": "caida", "name": "Caída de cal",
+      "steps": [{ "move": "overhead", "leadMs": 700 }],
+      "weights": { "dominio": 1, "despertar": 0.6 },
+      "cooldownMs": 5000,
+      "antiGuard": true,
+      "adapt": { "guarding": 1.5 }
+    },
+    {
+      "id": "estallido", "name": "Estallido de cal",
+      "steps": [{ "move": "burst" }],
+      "weights": { "dominio": 0.5, "despertar": 0.7 },
+      "cooldownMs": 8000,
+      "adapt": { "close": 1.5, "flank": 1.5, "orbiting": 0.5 }
+    },
+    {
+      "id": "avance", "name": "Estocada de avance",
+      "steps": [{ "move": "lunge", "leadMs": 500 }],
+      "weights": { "dominio": 1.4, "despertar": 1 },
+      "cooldownMs": 3500,
+      "adapt": { "far": 2, "retreating": 2 }
+    },
+    {
+      "id": "avance_tardio", "name": "Embestida retardada",
+      "steps": [{ "move": "lunge", "windupMs": 1050, "leadMs": 700 }],
+      "weights": { "dominio": 0.5, "despertar": 0.8 },
+      "cooldownMs": 6000,
+      "adapt": { "retreating": 1.5, "greedy": 0.5 }
+    },
+    {
+      "id": "persecucion", "name": "Persecución",
+      "steps": [
+        { "move": "slash" },
+        { "move": "lunge", "gapMs": 200, "windupMs": 560, "gapStep": 40, "leadMs": 450, "requires": { "maxRange": 320, "maxAngleDeg": 100 } }
+      ],
+      "weights": { "dominio": 1.2, "despertar": 1.2 },
+      "cooldownMs": 4500,
+      "adapt": { "retreating": 2.5 }
+    },
+    {
+      "id": "barrido", "name": "Barrido",
+      "steps": [{ "move": "sweep", "leadMs": 600 }],
+      "weights": { "dominio": 0.8, "despertar": 0.8 },
+      "cooldownMs": 5000,
+      "adapt": { "flank": 2, "sameSideRoll": 1.5, "orbiting": 2 }
+    },
+    {
+      "id": "molinete", "name": "Molinete",
+      "steps": [{ "move": "spin" }],
+      "weights": { "dominio": 0.7, "despertar": 0.8 },
+      "cooldownMs": 4500,
+      "flankCounter": true,
+      "adapt": { "flank": 2, "close": 1, "orbiting": 2 }
+    },
+    {
+      "id": "presion_doble", "name": "Presión: corte, revés y caída",
+      "steps": [
+        { "move": "slash" },
+        { "move": "backslash", "gapMs": 200, "gapStep": 30, "leadMs": 400, "requires": { "maxRange": 190, "maxAngleDeg": 120 } },
+        { "move": "overhead", "gapMs": 450, "windupMs": 800, "gapStep": 50, "leadMs": 650, "requires": { "maxRange": 190, "maxAngleDeg": 120 } }
+      ],
+      "weights": { "despertar": 2 },
+      "cooldownMs": 6000,
+      "adapt": { "guarding": 1, "greedy": 1 }
+    },
+    {
+      "id": "amago_barrido", "name": "Amago y barrido",
+      "steps": [
+        { "move": "overhead", "feintAtMs": 430 },
+        { "move": "sweep", "gapMs": 150, "windupMs": 620, "leadMs": 500, "requires": { "maxRange": 200, "maxAngleDeg": 180 } }
+      ],
+      "weights": { "despertar": 1.5 },
+      "cooldownMs": 6500,
+      "adapt": { "greedy": 1.5, "sameSideRoll": 1 }
+    },
+    {
+      "id": "barrido_estallido", "name": "Barrido y estallido",
+      "steps": [
+        { "move": "sweep", "leadMs": 600 },
+        { "move": "burst", "gapMs": 300, "windupMs": 880, "requires": { "maxRange": 200, "maxAngleDeg": 180 } }
+      ],
+      "weights": { "despertar": 1 },
+      "cooldownMs": 9000,
+      "adapt": { "close": 1.5, "flank": 1, "sameSideRoll": 1 }
+    },
+    {
+      "id": "torbellino", "name": "Torbellino",
+      "steps": [
+        { "move": "sweep", "leadMs": 600 },
+        { "move": "spin", "gapMs": 240, "requires": { "maxRange": 200, "maxAngleDeg": 180 } }
+      ],
+      "weights": { "despertar": 1.2 },
+      "cooldownMs": 7000,
+      "adapt": { "orbiting": 2, "flank": 1 }
+    },
+    {
+      "id": "hendidura_tardia", "name": "Hendidura retardada y corte",
+      "steps": [
+        { "move": "cleave", "windupMs": 950, "leadMs": 700 },
+        { "move": "slash", "gapMs": 240, "windupMs": 460, "gapStep": 50, "leadMs": 300, "requires": { "maxRange": 180, "maxAngleDeg": 100 } }
+      ],
+      "weights": { "despertar": 1.2 },
+      "cooldownMs": 6000,
+      "adapt": { "greedy": 1, "front": 0.5 }
+    },
+    {
+      "id": "caida_tardia", "name": "Caída retardada",
+      "steps": [{ "move": "overhead", "windupMs": 1200, "leadMs": 800 }],
+      "weights": { "despertar": 0.8 },
+      "cooldownMs": 7000,
+      "adapt": { "guarding": 0.5, "greedy": 0.5 }
+    },
+    {
+      "id": "brote", "name": "Brote de cal",
+      "steps": [{ "move": "eruption", "leadMs": 700 }],
+      "weights": { "dominio": 0.8, "despertar": 0.5 },
+      "cooldownMs": 5000,
+      "adapt": { "retreating": 2, "far": 1 }
+    },
+    {
+      "id": "brote_avance", "name": "Brote y avance",
+      "steps": [
+        { "move": "eruption", "leadMs": 700 },
+        { "move": "lunge", "gapMs": 250, "windupMs": 620, "leadMs": 450, "requires": { "maxRange": 320, "maxAngleDeg": 90 } }
+      ],
+      "weights": { "despertar": 1.2 },
+      "cooldownMs": 7000,
+      "adapt": { "far": 2, "retreating": 1 }
+    },
+    {
+      "id": "acoso", "name": "Acoso",
+      "steps": [
+        { "move": "lunge", "leadMs": 500 },
+        { "move": "slash", "gapMs": 230, "windupMs": 480, "gapStep": 60, "leadMs": 350, "requires": { "maxRange": 220, "maxAngleDeg": 100 } },
+        { "move": "lunge", "gapMs": 250, "windupMs": 620, "leadMs": 450, "requires": { "maxRange": 320, "maxAngleDeg": 90 } }
+      ],
+      "weights": { "despertar": 1.2 },
+      "cooldownMs": 7000,
+      "adapt": { "retreating": 2, "far": 1 }
+    }
+  ]
 }

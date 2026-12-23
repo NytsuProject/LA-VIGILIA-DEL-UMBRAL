@@ -16,6 +16,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     const save = SaveManager.fromBrowser();
     const audio = new AudioDirector(save.data.settings, audioFiles(assetIndex, assetUrl));
+    audio.prefetch();
     const controller = new KeyboardMouseController();
     controller.attach(window, this.game.canvas);
 

@@ -1,11 +1,11 @@
 /** Overlay de depuración (F2): colliders, pies, hurtbox, hitbox activa, dirección y estado. */
 import type Phaser from 'phaser';
 import { CHEST_HEIGHT_PX } from '../app/constants';
-import { degToRad, length, normalize, type Vec2 } from '../core/math';
+import { length, normalize, type Vec2 } from '../core/math';
 import type { ArenaSim } from '../sim/ArenaSim';
 import { DEPTH } from '../world/DepthSorter';
 import { worldToScreen } from '../world/IsometricCoordinates';
-import { sectorPoints, strokeGroundCircle } from './projection';
+import { areaPoints, strokeGroundCircle } from './projection';
 
 export class DebugOverlay {
   private readonly graphics: Phaser.GameObjects.Graphics;
@@ -78,9 +78,9 @@ export class DebugOverlay {
 
       const strike = actor.activeStrike();
       if (strike) {
-        const points = sectorPoints(strike.hitbox.origin, Math.atan2(strike.hitbox.direction.y, strike.hitbox.direction.x), strike.hitbox.arcRad, 0, strike.hitbox.reach);
+        const points = areaPoints(strike.hitbox);
         g.fillStyle(0xff3040, 0.35).fillPoints(points as Phaser.Math.Vector2[], true);
-        g.lineStyle(2, 0xff3040, 1).strokePoints(points as Phaser.Math.Vector2[], true);
+        g.lineStyle(2, 0xff3040, 1).strokePoints(points as Phaser.Math.Vector2[], true, true);
       }
     }
     // Apuntado: desde el pecho, donde se interpreta el cursor.
@@ -93,10 +93,8 @@ export class DebugOverlay {
     // Radio de detección y área prevista del ataque anunciado.
     g.lineStyle(1, 0x9aa0ff, 0.3);
     strokeGroundCircle(g, warden.pos, warden.data.detectionRadius);
-    const pending = warden.state === 'Telegraph' ? warden.currentAttack : null;
-    if (pending) {
-      const points = sectorPoints(warden.pos, Math.atan2(warden.facing.y, warden.facing.x), degToRad(pending.arcDeg), 0, pending.reach);
-      g.lineStyle(1, 0xff9040, 1).strokePoints(points as Phaser.Math.Vector2[], true);
+    if (warden.state === 'Telegraph' && warden.attack) {
+      g.lineStyle(1, 0xff9040, 1).strokePoints(areaPoints(warden.attack.area) as Phaser.Math.Vector2[], true, true);
     }
 
     const playerFeet = worldToScreen(player.pos);
@@ -111,11 +109,25 @@ export class DebugOverlay {
           `Aliento ${player.stamina.current.toFixed(0)} Eco ${player.echo}`,
       );
     const wardenFeet = worldToScreen(warden.pos);
+    const ai = sim.aiSnapshot;
+    const combo = warden.combo
+      ? `${warden.combo.pattern.id} ${warden.combo.step + 1}/${warden.combo.pattern.steps.length}`
+      : ai?.plan
+        ? `→ ${ai.plan}`
+        : '—';
+    const habits = ai
+      ? Object.entries(ai.habits)
+          .filter(([, value]) => value >= 0.2)
+          .map(([habit, value]) => `${habit} ${value.toFixed(1)}`)
+          .join(' · ')
+      : '';
     this.wardenText
       .setPosition(wardenFeet.x, wardenFeet.y + 16)
       .setText(
-        `${warden.state} ${Math.round(warden.stateTime)}ms${warden.attack ? ` (${warden.attack.id})` : ''}\n` +
-          `Temple ${warden.poise.current.toFixed(0)} PV ${warden.health.current}`,
+        `${warden.state} ${Math.round(warden.stateTime)}ms${warden.attack ? ` (${warden.attack.id})` : ''}${warden.linking ? ' enlace' : ''}\n` +
+          `Temple ${warden.poise.current.toFixed(0)} PV ${warden.health.current} · ${warden.phaseData.name}\n` +
+          `patrón ${combo}\n` +
+          (habits || 'sin hábitos'),
       );
   }
 }

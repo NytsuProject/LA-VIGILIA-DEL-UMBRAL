@@ -5,6 +5,7 @@
 import type Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../app/constants';
 import type { ChalkWarden } from '../entities/ChalkWarden';
+import { BAR_INNER } from '../render/textures/uiArt';
 import { Bar } from './HUD';
 import { uiText, UI_COLORS, updateText } from './theme';
 
@@ -17,14 +18,17 @@ export class BossHUD {
   private readonly health: Bar;
   private readonly temple: Bar;
   private readonly name: Phaser.GameObjects.Text;
+  /** Muesca en la vida donde empieza la fase siguiente. */
+  private readonly threshold: Phaser.GameObjects.Graphics;
   private deadMs = 0;
 
   constructor(scene: Phaser.Scene) {
     this.name = uiText(scene, 0, -34, '', 18).setOrigin(0.5, 0);
     this.health = new Bar(scene, -194, -10, 'ui_hud_target_health_frame', 0x9e3b2e, true);
     this.temple = new Bar(scene, -164, 16, 'ui_hud_target_temple_frame', 0xc7a45c);
+    this.threshold = scene.add.graphics();
     this.container = scene.add
-      .container(GAME_WIDTH / 2, GAME_HEIGHT - 40, [this.name, ...this.health.objects, ...this.temple.objects])
+      .container(GAME_WIDTH / 2, GAME_HEIGHT - 40, [this.name, ...this.health.objects, ...this.temple.objects, this.threshold])
       .setVisible(false);
   }
 
@@ -36,8 +40,16 @@ export class BossHUD {
     if (!this.container.visible) return;
     this.container.setAlpha(Math.min(1, (LINGER_MS - this.deadMs) / FADE_MS));
     const staggered = warden.state === 'Stagger';
-    updateText(this.name, staggered ? `${warden.data.name} — ¡Temple roto!` : warden.data.name, staggered ? UI_COLORS.accent : UI_COLORS.text);
+    const title = warden.phase === 0 ? warden.data.name : `${warden.data.name} · ${warden.phaseData.name}`;
+    updateText(this.name, staggered ? `${warden.data.name} — ¡Temple roto!` : title, staggered ? UI_COLORS.accent : UI_COLORS.text);
     this.health.draw(warden.health.current / warden.health.max, dtMs);
+    this.threshold.clear();
+    const next = warden.data.phases[warden.phase + 1];
+    if (next && !warden.isDead) {
+      const [ix, iy, width, height] = BAR_INNER.ui_hud_target_health_frame;
+      const x = -194 + ix + width * next.fromHpRatio;
+      this.threshold.fillStyle(0xf4efe2, 0.9).fillRect(x - 1, -10 + iy - 3, 2, height + 6);
+    }
     this.temple.draw(warden.isDead ? 0 : warden.poise.current / warden.poise.max, dtMs, staggered ? 0xf6e1a3 : 0xc7a45c);
   }
 }

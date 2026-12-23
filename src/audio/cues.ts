@@ -1,63 +1,125 @@
-/** Qué sonido corresponde a cada evento de la simulación (puro y testeable). */
+/** Qué sonidos corresponden a cada evento de la simulación (puro y testeable). */
+import type { EnemyAttackId } from '../data/types';
 import type { SimEvent } from '../sim/events';
 
-export type SoundId =
-  | 'sword_light'
-  | 'sword_heavy'
-  | 'parry'
-  | 'block'
-  | 'dodge'
-  | 'perfect_dodge'
-  | 'player_hit'
-  | 'enemy_hit'
-  | 'enemy_telegraph_slash'
-  | 'enemy_telegraph_thrust'
-  | 'enemy_swing'
-  | 'guard_break'
-  | 'poise_break'
-  | 'alert'
-  | 'death'
-  | 'tanido'
-  | 'heal'
-  | 'rest'
-  | 'denied';
+export const SOUND_IDS = [
+  'sword_light',
+  'sword_heavy',
+  'parry',
+  'block',
+  'dodge',
+  'perfect_dodge',
+  'player_hit',
+  'enemy_hit',
+  'enemy_telegraph_slash',
+  'enemy_telegraph_thrust',
+  'enemy_telegraph_backslash',
+  'enemy_telegraph_cleave',
+  'enemy_telegraph_overhead',
+  'enemy_telegraph_sweep',
+  'enemy_telegraph_burst',
+  'enemy_telegraph_eruption',
+  'enemy_feint',
+  'phase_shift',
+  'deflect',
+  'enemy_swing',
+  'impact_ground',
+  'guard_break',
+  'poise_break',
+  'alert',
+  'boss_intro',
+  'boss_death',
+  'boss_victory',
+  'boss_footstep',
+  'death',
+  'tanido',
+  'heal',
+  'rest',
+  'denied',
+] as const;
 
-export function cueFor(event: SimEvent): SoundId | null {
+export type SoundId = (typeof SOUND_IDS)[number];
+
+export interface Cue {
+  id: SoundId;
+  delayMs?: number;
+}
+
+/** Cada forma de ataque suena distinta al anunciarse (el Molinete comparte el del Barrido). */
+export const TELEGRAPH_CUES: Readonly<Record<EnemyAttackId, SoundId>> = {
+  slash: 'enemy_telegraph_slash',
+  backslash: 'enemy_telegraph_backslash',
+  thrust: 'enemy_telegraph_thrust',
+  lunge: 'enemy_telegraph_thrust',
+  cleave: 'enemy_telegraph_cleave',
+  overhead: 'enemy_telegraph_overhead',
+  sweep: 'enemy_telegraph_sweep',
+  burst: 'enemy_telegraph_burst',
+  eruption: 'enemy_telegraph_eruption',
+  spin: 'enemy_telegraph_sweep',
+};
+
+/** Golpes en los que se oye la hoja cortar el aire. */
+const SWINGS: ReadonlySet<EnemyAttackId> = new Set(['slash', 'backslash', 'thrust', 'lunge', 'cleave', 'overhead', 'sweep', 'spin']);
+/** Golpes que acaban contra el suelo. */
+const GROUND_HITS: ReadonlySet<EnemyAttackId> = new Set(['cleave', 'overhead', 'burst', 'eruption']);
+
+/** La introducción entra cuando el tono de alerta ya ha crecido; la victoria, tras la caída. */
+export const BOSS_INTRO_DELAY_MS = 550;
+export const VICTORY_STING_DELAY_MS = 2400;
+
+const one = (id: SoundId): readonly Cue[] => [{ id }];
+
+export function cuesFor(event: SimEvent): readonly Cue[] {
   switch (event.type) {
+    // El tajo ligero suena al lanzarlo; el fuerte, al bajar la hoja (tiene una preparación larga).
     case 'playerAttack':
-      return event.kind === 'light' ? 'sword_light' : 'sword_heavy';
+      return event.kind === 'light' ? one('sword_light') : [];
+    case 'playerStrike':
+      return event.kind === 'heavy' ? one('sword_heavy') : [];
     case 'enemyTelegraph':
-      return event.attack === 'slash' ? 'enemy_telegraph_slash' : 'enemy_telegraph_thrust';
+      return one(TELEGRAPH_CUES[event.attack]);
+    case 'enemyFeint':
+      return one('enemy_feint');
     case 'enemyAttack':
-      return 'enemy_swing';
+      return [
+        ...(SWINGS.has(event.attack) ? one('enemy_swing') : []),
+        ...(GROUND_HITS.has(event.attack) ? one('impact_ground') : []),
+      ];
+    case 'enemyPhase':
+      return one('phase_shift');
+    case 'deflected':
+      return one('deflect');
     case 'damage':
-      return event.target === 'player' ? 'player_hit' : 'enemy_hit';
+      return one(event.target === 'player' ? 'player_hit' : 'enemy_hit');
     case 'block':
-      return 'block';
+      return one('block');
     case 'parry':
-      return 'parry';
+      return one('parry');
     case 'guardBreak':
-      return 'guard_break';
+      return one('guard_break');
     case 'poiseBreak':
-      return 'poise_break';
+      return one('poise_break');
     case 'dodge':
-      return 'dodge';
+      return one('dodge');
     case 'perfectDodge':
-      return 'perfect_dodge';
+      return one('perfect_dodge');
     case 'death':
-      return 'death';
+      return event.actor === 'warden'
+        ? [{ id: 'boss_death' }, { id: 'boss_victory', delayMs: VICTORY_STING_DELAY_MS }]
+        : one('death');
     case 'enemyAlert':
-      return 'alert';
+      return [{ id: 'alert' }, { id: 'boss_intro', delayMs: BOSS_INTRO_DELAY_MS }];
     case 'tanido':
-      return 'tanido';
+      return one('tanido');
     case 'heal':
-      return 'heal';
+      return one('heal');
     case 'rest':
-      return 'rest';
+      return one('rest');
     case 'exhausted':
     case 'denied':
-      return 'denied';
+      return one('denied');
     default:
-      return null;
+      return [];
   }
 }

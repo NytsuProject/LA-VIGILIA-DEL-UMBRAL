@@ -1,8 +1,8 @@
-# Combat Lab (P0–P2.1)
+# Combat Lab (P0–P2.1 y jefe)
 
-Prototipo jugable del Atrio de la Campana Muda: El Vigía contra el Custodio de Cal. Todo el arte y el audio son **placeholders generados en código**, listos para sustituirse por los assets del manifiesto.
+Prototipo jugable del Atrio de la Campana Muda: El Vigía contra el Custodio de Cal. El arte son **placeholders generados en código**, listos para sustituirse por los assets del manifiesto. El audio usa los archivos de `public/assets/audio` ([`AUDIO.md`](AUDIO.md)).
 
-Reglas de movimiento y combate, medidas antes/después y desviaciones del GDD: [`P2_MOVIMIENTO_Y_COMBATE.md`](P2_MOVIMIENTO_Y_COMBATE.md). Apuntado con ratón, barra de jefe y animación: [`P2.1_APUNTADO_Y_HUD.md`](P2.1_APUNTADO_Y_HUD.md).
+Reglas de movimiento y combate, medidas antes/después y desviaciones del GDD: [`P2_MOVIMIENTO_Y_COMBATE.md`](P2_MOVIMIENTO_Y_COMBATE.md). Apuntado con ratón, barra de jefe y animación: [`P2.1_APUNTADO_Y_HUD.md`](P2.1_APUNTADO_Y_HUD.md). Fases, patrones y memoria del Custodio: [`JEFE_CUSTODIO.md`](JEFE_CUSTODIO.md).
 
 ## Ejecutar
 
@@ -36,15 +36,15 @@ En los menús: W/S para elegir, A/D para ajustar y Enter o Espacio para confirma
 
 ## Parámetros de URL para QA
 
-- `?bot=aggressive|dodger|parrier|turtle|idle&seed=N`: un piloto automático juega; salta el menú.
+- `?bot=aggressive|dodger|parrier|turtle|idle|walker|circler_cw|circler_ccw|hugger|punisher|competent&seed=N`: un piloto automático juega; salta el menú.
 - `?debug=1`: arranca con la capa de depuración.
-- `?qa=1`: expone `window.__lvdu` (simulación y sonidos pedidos) para pruebas.
+- `?qa=1`: expone `window.__lvdu` (simulación, sonidos pedidos y música en curso) para pruebas.
 
 ## Pruebas
 
 ```bash
 npm test                  # unitarias y secuencia de encuentros (Vitest)
-npm run test:encounters   # 5 estilos de bot × 3 semillas, con tabla de resultados
+npm run test:encounters   # 11 estilos de bot × 3 semillas (con tabla) y 7 escenarios del jefe
 npx playwright install chromium
 npm run test:e2e          # sobre el build servido en /vigilia/
 ```
@@ -53,7 +53,7 @@ La CI (`.github/workflows/ci.yml`) ejecuta lo mismo en cada PR y en `main`.
 
 Para usar otro Chromium: `CHROMIUM_PATH=/ruta/al/binario` y, si hacen falta flags, `CHROMIUM_ARGS="..."`.
 
-Estado a 2026-12-22: tipos sin errores, 133 pruebas Vitest y 8 e2e en verde. Las e2e y las capturas se hicieron en Chromium sin GPU (WebGL por software).
+Estado a 2026-12-22: tipos sin errores, 182 pruebas Vitest y 8 e2e en verde. Las e2e y las capturas se hicieron en Chromium sin GPU (WebGL por software).
 
 ## Estructura
 
@@ -89,32 +89,24 @@ Copiar los archivos en `public/assets/` (cualquier subcarpeta) con el nombre del
 1. **Brasero** cerca de la entrada, fuera del radio de detección del Custodio: el GDD no fija su posición.
 2. **No se descansa mientras el Custodio está despierto**: el GDD §10 no lo dice; sin esto el brasero rellena vida en pleno combate.
 3. **Velocidad uniforme sobre el suelo**: en pantalla son 180 px/s en horizontal y 90 en vertical. Si los 180 px/s del GDD eran píxeles de pantalla, cambiar `speedSpace` a `"screen"` en `player.json`.
-4. **Tañido**: el Custodio cuenta como enemigo estándar, así que lo interrumpe 0,6 s y no suma Temple (su `rank: boss` solo decide la barra del HUD). El Eco se gasta al lanzarlo aunque un golpe lo corte.
+4. **Tañido**: el Custodio cuenta como enemigo estándar, así que lo interrumpe 0,6 s y no suma Temple (su `rank: boss` solo decide la barra del HUD), salvo en el cambio de fase o con el Temple roto. El Eco se gasta al lanzarlo aunque un golpe lo corte.
 5. **Vial** interrumpido: no gasta carga.
 6. **Cadena** de hasta 3 ligeros (o ligero → fuerte) desde 90 ms de recuperación.
-7. **Valores que el GDD no define** (todos en JSON): detección 400, giro 240°/s, enfriamientos de corte 0,9 s y estocada 2,2 s, estocada de presión tras 2 bloqueos, recuperación tras parry 0,85 s, hitstun 0,25 s con 1,2 s de inmunidad, guardia de 180° al 40 % de velocidad, rearme del parry 0,3 s, carrera, cancelaciones, pasos y empujes (detalle en el documento de P2), zona muerta del cursor de 14 px y cursor leído a la altura del pecho (documento de P2.1).
+7. **Valores que el GDD no define** (todos en JSON): detección 400, giro 240°/s, patrones, fases y memoria del jefe (documento del jefe), más peso de los golpes anti-guardia tras 2 bloqueos, recuperación tras parry 0,85 s, hitstun 0,25 s con 1,2 s de inmunidad, guardia de 180° al 40 % de velocidad, rearme del parry 0,3 s, carrera, cancelaciones, pasos y empujes (detalle en el documento de P2), zona muerta del cursor de 14 px y cursor leído a la altura del pecho (documento de P2.1).
 8. Añadido `ENV-ATRIUM-OVERHEAD_ARCH` (P2) al manifiesto para probar la capa Overhead.
 
-## Balance: machacar botones gana
+## Balance: machacar botones ya no gana
 
-GDD §9 pide que el Custodio castigue la impaciencia. Con los valores aprobados no lo hace: 6 ligeros lo matan antes de que él dé suficientes golpes, y P2 (encadenado más rápido) lo acentuó. Medido con bots, 20 semillas por caso:
-
-| Variante del Custodio | Agresivo | Parry | Esquiva |
-|---|---|---|---|
-| Valores actuales | 20/20 | 20/20 | 20/20 |
-| Vida 200 | 11/20 | 20/20 | 0/20 |
-| Daño ×1,5 | 13/20 | 20/20 | 20/20 |
-| Aturdimiento al recibir golpes 0 ms (hoy 250) | 20/20 | 20/20 | 20/20 |
-
-Antes de P2 eran: actuales 17 · 20 · 20; vida 200: 6 · 20 · 0; daño ×1,5: 9 · 20 · 0. Con P2.1 (los bots apuntan con el "cursor") las cifras no cambian. Ahora subir el daño ya no hunde al bot que esquiva (también se le ajustó la lógica, así que no es una comparación limpia): es la opción más prometedora para probar a mano. Los bots no son personas (el de parry reacciona con precisión perfecta), así que no se ha cambiado ningún valor.
+GDD §9 pide que el Custodio castigue la impaciencia. Hasta P2.1 no lo hacía: el bot que solo ataca ganaba 20 de 20. Ahora gana 0 de 40, y tampoco bastan alejarse, rodearlo o solo castigar. El jefe tiene 900 de vida para acercar el combate a 3–4 minutos: el bot «competente» gana más o menos la mitad de las veces, en unos 3. Las medidas y cómo ajustarlo están en [`JEFE_CUSTODIO.md`](JEFE_CUSTODIO.md#resultados-con-bots). Los bots no son personas: falta probarlo a mano.
 
 ## Pendiente o sin verificar
 
-- Arte y audio finales (P2), incluidas las diagonales. El audio sintetizado no se ha escuchado.
+- Arte final (P2), incluidas las diagonales.
+- Audio: la mezcla está medida, pero nadie la ha escuchado dentro del juego, y los WAV pesan 70 MB.
 - Ecos como moneda y marca de muerte (GDD §10): no implementados.
 - Chrome, Edge, Firefox y Safari en equipos reales; 60 FPS con GPU; pantalla completa.
-- Playtest con personas.
+- Playtest con personas, en especial la dificultad del jefe.
 
 ## Capturas
 
-En [`docs/evidence/`](evidence/): vídeos y capturas de P2.1 en [`evidence/p21/`](evidence/p21/), y antes/después de P2 en [`evidence/p2/`](evidence/p2/). Las de P1 (con los controles antiguos) se tomaron del build servido en una subruta: menú, atrio, pausa, profundidad y capa Overhead, brasero, objetivo fijado, avisos de corte y estocada, parry, Temple roto, victoria, depuración y muerte.
+En [`docs/evidence/`](evidence/): el jefe en [`evidence/jefe/`](evidence/jefe/), vídeos y capturas de P2.1 en [`evidence/p21/`](evidence/p21/), y antes/después de P2 en [`evidence/p2/`](evidence/p2/). Las de P1 (con los controles antiguos) se tomaron del build servido en una subruta: menú, atrio, pausa, profundidad y capa Overhead, brasero, objetivo fijado, avisos de corte y estocada, parry, Temple roto, victoria, depuración y muerte.

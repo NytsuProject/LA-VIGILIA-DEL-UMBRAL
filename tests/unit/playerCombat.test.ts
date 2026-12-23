@@ -2,17 +2,20 @@
 import { describe, expect, it } from 'vitest';
 import { DEATH_ANIM_MS, playerFrame, wardenFrame } from '../../src/animation/resolve';
 import { WARDEN_ANIMS } from '../../src/animation/spec';
+import { CHALK_WARDEN_DATA } from '../../src/data';
 import { Harness } from '../support/simHarness';
+
+const WARDEN_HP = CHALK_WARDEN_DATA.maxHp;
 
 describe('ataques', () => {
   it('el ligero solo daña en la ventana activa y una sola vez por swing', () => {
     const h = new Harness();
     h.press('light').run(155);
-    expect(h.warden.health.current).toBe(120);
+    expect(h.warden.health.current).toBe(WARDEN_HP);
     h.run(5);
-    expect(h.warden.health.current).toBe(98);
+    expect(h.warden.health.current).toBe(WARDEN_HP - 22);
     h.run(1000);
-    expect(h.warden.health.current).toBe(98);
+    expect(h.warden.health.current).toBe(WARDEN_HP - 22);
     expect(h.count('damage', (e) => e.target === 'warden')).toBe(1);
     expect(h.warden.poise.current).toBe(18);
   });
@@ -20,9 +23,9 @@ describe('ataques', () => {
   it('el fuerte usa sus propios tiempos, daño y Temple', () => {
     const h = new Harness();
     h.press('heavy').run(315);
-    expect(h.warden.health.current).toBe(120);
+    expect(h.warden.health.current).toBe(WARDEN_HP);
     h.run(5);
-    expect(h.warden.health.current).toBe(78);
+    expect(h.warden.health.current).toBe(WARDEN_HP - 42);
     expect(h.warden.poise.current).toBe(35);
     expect(h.player.stamina.current).toBeCloseTo(70, 0);
   });
@@ -33,7 +36,7 @@ describe('ataques', () => {
     h.press('light').run(700);
     h.warden.pos = { x: -90, y: 0 };
     h.press('light').run(700);
-    expect(h.warden.health.current).toBe(120);
+    expect(h.warden.health.current).toBe(WARDEN_HP);
   });
 
   it('compromete: no hay esquiva ni segundo ataque simultáneo durante un ataque', () => {
@@ -179,7 +182,7 @@ describe('defensa', () => {
     expect(h.warden.recoveryMs).toBe(850);
     expect(h.warden.poise.current).toBe(30);
     h.press('heavy').run(500);
-    expect(h.warden.health.current).toBeLessThan(120);
+    expect(h.warden.health.current).toBeLessThan(WARDEN_HP);
   });
 
   it('sin Aliento, bloquear rompe la guardia y aturde', () => {
@@ -285,11 +288,11 @@ describe('habilidades y recursos', () => {
   it('el brasero restaura y repone al Custodio', () => {
     const h = new Harness();
     h.player.health.damage(60);
-    h.warden.health.damage(200);
+    h.warden.health.damage(WARDEN_HP);
     h.press('interact').run(610);
     expect(h.count('rest')).toBe(1);
     expect(h.player.health.current).toBe(100);
-    expect(h.warden.health.current).toBe(120);
+    expect(h.warden.health.current).toBe(WARDEN_HP);
     expect(h.sim.status).toBe('fighting');
   });
 
@@ -320,12 +323,12 @@ describe('muerte y reinicio', () => {
     h.sim.restart();
     expect(h.sim.status).toBe('fighting');
     expect([h.player.health.current, h.player.stamina.current, h.player.echo, h.player.vialCharges]).toEqual([100, 100, 0, 3]);
-    expect([h.warden.health.current, h.warden.poise.current, h.warden.state]).toEqual([120, 0, 'Dormant']);
+    expect([h.warden.health.current, h.warden.poise.current, h.warden.state]).toEqual([WARDEN_HP, 0, 'Dormant']);
   });
 
   it('derrotar al Custodio termina el encuentro', () => {
     const h = new Harness();
-    h.warden.health.damage(100);
+    h.warden.health.damage(WARDEN_HP - 20);
     h.press('light').run(600);
     expect(h.warden.state).toBe('Dead');
     expect(h.sim.status).toBe('won');
