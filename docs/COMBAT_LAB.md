@@ -21,10 +21,11 @@ Camino principal: A → B → D → E → F → G. El sector C es un desvío opc
 - **Guardias** (`src/data/enemies/guard.json`): 150 de vida y los golpes del Custodio con el 65 % del daño y 140 ms más de aviso. Despiertan al verte a 300 px, te siguen rodeando muros y columnas, y vuelven a su puesto si se alejan 560 px de él o si pasan 3 s seguidos sin verte o a más de 450 px.
 - **Ronda**: camina despacio por su circuito, parando en cada punto. Si la pierdes, vuelve a donde te vio y sigue.
 - **Emboscados**: agazapados o tendidos entre los caídos, solo reaccionan a menos de 140 px y con línea de visión (o si se les golpea); tardan al menos 0,9 s en levantarse.
-- **Guardián Mayor** (`elder.json`): 280 de vida, 80 % del daño del Custodio, 100 ms más de aviso y sus propios patrones. El Tañido no lo interrumpe: le suma 40 de Temple. Vencido, no vuelve.
+- **Guardián Mayor** (`elder.json`): 280 de vida, 80 % del daño del Custodio, 100 ms más de aviso y sus propios patrones. El Tañido no lo interrumpe: le suma 40 de Temple. Vencido, no vuelve al descansar ni al reintentar.
 - **Reliquias**: se conservan al morir y al descansar.
-- **Atajo**: la puerta entre el claustro y la antesala está atrancada; la tranca está del lado de la antesala y, levantada, el atajo queda abierto para siempre.
+- **Atajo**: la puerta entre el claustro y la antesala está atrancada; la tranca está del lado de la antesala y, levantada, el atajo queda abierto.
 - **Brasero**: restaura y repone a los guardias (ni el jefe ni el Guardián Mayor vencidos vuelven). Si has descansado, al morir reapareces allí.
+- **Guardado**: el avance (brasero, reliquias, atajo y Guardián Mayor) solo dura mientras no salgas al menú ni recargues la página. Entre sesiones solo se recuperan los ajustes.
 - **Portón**: el Custodio solo despierta cuando entras en su sala; el portón se sella mientras dura el combate.
 - Mientras alguien te persigue no se descansa, saquea, lee ni acciona nada.
 
@@ -161,6 +162,7 @@ GDD §9 pide que el Custodio castigue la impaciencia. Hasta P2.1 no lo hacía: e
 - Arte: Vigía sin espada; muerte propia del Custodio; efectos y HUD finales; alberca, tranca y reliquias con dibujo propio.
 - Nivel: probado con pruebas automáticas y capturas, sin playtest con personas (dificultad del Guardián Mayor, emboscadas, orientación). Guardias y Guardián Mayor no muestran vida: sin objetivo fijado, solo el jefe tiene barra ([desviación ya anotada de P2.1](P2.1_APUNTADO_Y_HUD.md)).
 - Audio: la mezcla está medida, pero nadie la ha escuchado dentro del juego, y los WAV pesan 70 MB.
+- Guardar el avance entre sesiones: no implementado.
 - Ecos como moneda y marca de muerte (GDD §10): no implementados.
 - Chrome, Edge, Firefox y Safari en equipos reales; 60 FPS con GPU; pantalla completa.
 - Playtest con personas, en especial la dificultad del jefe.

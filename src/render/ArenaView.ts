@@ -53,7 +53,7 @@ export class ArenaView {
     private readonly origins: Origins,
     private readonly art: EscenarioArt | null = null,
   ) {
-    // La sala del jefe ocupa las capas de casillas del mapa; el resto son salas de la mazmorra.
+    // La sala del jefe ocupa las capas de casillas del mapa; el resto son las salas del nivel.
     const atrium = atriumOf(arena);
     this.bakeFloor(atrium);
     // Las ilustraciones de muro van por tramos; un PNG final de muro vuelve a la rejilla del mapa.

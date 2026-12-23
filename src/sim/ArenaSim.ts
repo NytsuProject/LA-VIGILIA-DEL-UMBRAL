@@ -258,7 +258,7 @@ export class ArenaSim {
     if (options.start === 'boss' && arena.bossEntry) {
       return { pos: arena.bossEntry, facing: normalize(sub(arena.enemySpawn, arena.bossEntry)) };
     }
-    // En el mapa con salas se empieza mirando al fondo de la mazmorra; en una arena, al enemigo.
+    // En el mapa con salas se empieza mirando hacia dentro del claustro; en una arena, al enemigo.
     const facing = arena.rooms.length > 0 ? { x: 0, y: -1 } : normalize(sub(arena.enemySpawn, arena.playerSpawn));
     return { pos: arena.playerSpawn, facing };
   }
